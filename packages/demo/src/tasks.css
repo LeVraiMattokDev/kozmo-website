@@ -426,7 +426,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .kd-task-expand,
   .kd-task-children > summary svg {
-    transition: transform 140ms ease;
+    transition: transform var(--motion-fast) var(--motion-ease);
   }
 }
 .kd-reduced-motion .kd-task-expand,
@@ -456,11 +456,11 @@
     opacity: 1;
     transform: translateX(0);
     transition:
-      opacity 180ms ease,
-      transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity var(--motion-fast) var(--motion-ease),
+      transform var(--motion-fast) var(--motion-ease);
   }
   .kozmo-workspace:not(.kd-reduced-motion) .kd-run-state {
-    transition: color 180ms ease;
+    transition: color var(--motion-fast) var(--motion-ease);
   }
   @starting-style {
     .kozmo-workspace:not(.kd-reduced-motion)

@@ -1,148 +1,104 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Menu, X, ChevronRight } from "lucide-react";
 import { Logo } from "@kozmo/ui";
+
 export function Header() {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-  const menuRef = useRef<HTMLButtonElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    navRef.current?.querySelector("a")?.focus();
-    const dismiss = (event: PointerEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [open]);
   return (
     <>
       <a className="skip-link" href="#content">
         Skip to content
       </a>
-      <div className="site-masthead">
-        <header
-          className="site-header"
-          ref={headerRef}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && open) {
-              setOpen(false);
-              menuRef.current?.focus();
-            }
-          }}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              setOpen(false);
-          }}
-        >
-          <Link href="/" aria-label="Kozmo home">
-            <Logo />
-          </Link>
-          <nav
-            ref={navRef}
-            id="primary-navigation"
-            aria-label="Primary"
-            className={open ? "site-nav open" : "site-nav"}
-          >
-            {[
-              ["Features", "/features/"],
-              ["Docs", "/docs/"],
-              ["Download", "/download/"],
-              ["Community", "/community/"],
-            ].map(([name, url]) => (
-              <Link
-                key={url}
-                href={url}
-                aria-current={
-                  path.replace(/\/$/, "") === url.replace(/\/$/, "")
-                    ? "page"
-                    : url !== "/" && path.startsWith(url)
-                      ? "location"
-                      : undefined
-                }
-                onClick={() => setOpen(false)}
-              >
-                {name}
-              </Link>
-            ))}
-          </nav>
-          <div className="header-actions">
-            <Link className="site-button small" href="/demo/" prefetch={false}>
-              Try the demo
-            </Link>
-            <button
-              type="button"
-              ref={menuRef}
-              className="mobile-menu k-icon-button"
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
-              aria-controls="primary-navigation"
-              onClick={() => setOpen(!open)}
+      <header className="site-header wrap">
+        <nav className="site-nav" aria-label="Primary">
+          {[
+            ["Features", "/features/"],
+            ["Docs", "/docs/"],
+            ["Download", "/download/"],
+            ["Community", "/community/"],
+          ].map(([name, href]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={
+                path === href
+                  ? "page"
+                  : path.startsWith(href)
+                    ? "location"
+                    : undefined
+              }
             >
-              {open ? (
-                <X aria-hidden="true" size={20} />
-              ) : (
-                <Menu aria-hidden="true" size={20} />
-              )}
-            </button>
-          </div>
-        </header>
-      </div>
+              {name}
+            </Link>
+          ))}
+        </nav>
+        <Link className="site-brand" href="/" aria-label="Kozmo home">
+          <Logo size={32} />
+        </Link>
+        <Link
+          className="site-button primary header-demo"
+          href="/demo/"
+          prefetch={false}
+        >
+          Open the demo
+        </Link>
+      </header>
     </>
   );
 }
+
 export function Footer() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer wrap">
       <div className="footer-top">
-        <div>
+        <div className="footer-brand">
           <Link href="/" aria-label="Kozmo home">
-            <Logo />
+            <Logo size={32} />
           </Link>
-          <p>AI agents for your computer and your servers.</p>
+          <p>
+            Your own team of AI bots.
+            <br />
+            On your desktop. With your accounts.
+          </p>
         </div>
-        <div className="footer-links">
+        <nav className="footer-links" aria-label="Footer">
           <div>
             <span>Product</span>
             <Link href="/features/">Features</Link>
-            <Link href="/download/">Download</Link>
+            <Link href="/download/">Build from source</Link>
             <Link href="/demo/" prefetch={false}>
-              Try the demo
+              Browser demo
             </Link>
           </div>
           <div>
-            <span>Explore</span>
-            <Link href="/docs/">Documentation</Link>
+            <span>Project</span>
             <Link href="/about/">About Kozmo</Link>
             <Link href="/community/">Community</Link>
+            <Link href="/docs/">Documentation</Link>
           </div>
           <div>
-            <span>Principles</span>
+            <span>Your data</span>
             <Link href="/docs/security/">Security</Link>
             <Link href="/privacy/">Privacy</Link>
-            <Link href="/docs/architecture/">Open architecture</Link>
+            <Link href="/docs/local/">Local storage</Link>
           </div>
-        </div>
+        </nav>
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Kozmo contributors</span>
-        <span>Source available under MIT.</span>
-        <Link href="/about/">
-          About the project <ChevronRight aria-hidden="true" size={12} />
-        </Link>
+        <span>Beta. MIT licensed. Source access is currently private.</span>
       </div>
     </footer>
   );
 }
+
 export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="site">
       <Header />
-      <main id="main">{children}</main>
+      <main>{children}</main>
       <Footer />
     </div>
   );

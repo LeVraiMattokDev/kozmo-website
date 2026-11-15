@@ -28,6 +28,13 @@ export interface Agent {
   name: string;
   description: string;
   avatar: string;
+  appearance?: {
+    color: string;
+    shape: "nomi" | "round" | "square";
+    eyes: "general" | "research" | "code" | "writing";
+    accessory: "none" | "crown" | "spark";
+    image?: string;
+  };
   model: string;
   instructions: string;
   tools: string[];
@@ -234,6 +241,12 @@ export interface KozmoAdapter {
     signal?: AbortSignal,
   ): Promise<{ ok: boolean; message: string }>;
   discoverModels?(id: Id, signal?: AbortSignal): Promise<string[]>;
+  browserFrame?(agentId: Id, signal?: AbortSignal): Promise<BrowserFrame>;
+  browserControl?(
+    agentId: Id,
+    action: BrowserAction | { type: "takeover" | "resume" | "close" },
+    signal?: AbortSignal,
+  ): Promise<void>;
   disconnect(): void;
 }
 
@@ -279,3 +292,19 @@ export type TaskEvent =
   | { type: "delta"; text: string }
   | { type: "approval"; approval: Approval }
   | { type: "tool"; activity: ToolActivity };
+
+export interface BrowserFrame {
+  url: string;
+  title: string;
+  image: string;
+  width: number;
+  height: number;
+  controlled: boolean;
+}
+export type BrowserAction =
+  | { type: "navigate"; url: string }
+  | { type: "click"; x: number; y: number }
+  | { type: "type"; text: string }
+  | { type: "key"; key: string }
+  | { type: "scroll"; delta: number }
+  | { type: "read" };

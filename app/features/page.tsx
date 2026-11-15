@@ -1,182 +1,247 @@
 import Link from "next/link";
-import {
-  Brain,
-  Files,
-  Globe,
-  SquareTerminal,
-  ShieldCheck,
-  Workflow,
-  CalendarClock,
-  SlidersHorizontal,
-  ArrowUpRight,
-  Check,
-  MessageSquare,
-} from "lucide-react";
 import { SiteShell } from "../../components/SiteChrome";
-export const metadata = { title: "Features" };
-const features = [
-  {
-    id: "tasks",
-    icon: Workflow,
-    title: "Follow delegated work.",
-    text: "Start an explicit task and follow its parent and child runs. Agents can delegate within configured limits, use workspace file tools, and request approval for writes.",
-    items: [
-      "Task progress and results",
-      "Parent and child cancellation",
-      "Write approvals and manual retries",
-    ],
-    status:
-      "Requires a connected Core and model; demo activity is illustrative",
-  },
-  {
-    id: "subscriptions",
-    icon: MessageSquare,
-    title: "Use your existing accounts.",
-    text: "Connect the official Codex, Claude Code, and Gemini CLIs through the local service. Each CLI keeps control of its own sign-in.",
-    items: [
-      "Existing CLI accounts",
-      "Separate installation and sign-in checks",
-      "Your provider’s plan and limits",
-    ],
-    status: "Local text conversations; source setup required",
-  },
-  {
-    id: "agents",
-    icon: SlidersHorizontal,
-    title: "Create and edit agents.",
-    text: "Choose an agent’s name, model, and instructions. Tool and permission settings are available for backends that support them.",
-    items: [
-      "Agent creation and editing",
-      "Model and instruction settings",
-      "Visible permission controls",
-    ],
-    status: "Demo and connected workspace",
-  },
-  {
-    id: "chat",
-    icon: MessageSquare,
-    title: "Chat with the agent you choose.",
-    text: "Switch agents and models from the message box. Responses support Markdown and code blocks, and you can stop or retry a reply.",
-    items: [
-      "Markdown and highlighted code",
-      "Streaming, cancel, copy, edit, and retry",
-      "Agent selection and attachment UI",
-    ],
-    status: "Demo preview and live local CLI conversations",
-  },
-  {
-    id: "memory",
-    icon: Brain,
-    title: "Save and edit notes.",
-    text: "Keep preferences or project notes in Memory. Agents can search their own entries and propose new memories during a task. You review each proposal before it is saved.",
-    items: [
-      "Searchable memory entries",
-      "Create, edit, and delete",
-      "Saved notes and agent-scoped context",
-    ],
-    status: "Agent-scoped memory; proposed saves always require approval",
-  },
-  {
-    id: "projects",
-    icon: Files,
-    title: "Group chats by project.",
-    text: "Create a project, write its instructions, and assign agents to it. Related conversations appear in that project.",
-    items: [
-      "Project workspaces",
-      "Instructions and agent context",
-      "Conversation organization",
-    ],
-    status: "Demo and connected workspace",
-  },
-  {
-    id: "web",
-    icon: Globe,
-    title: "Browse the web.",
-    text: "Agents search the web, open pages, read their text and links, and cite the URLs they used. Addresses on your private network ask for approval first.",
-    items: [
-      "Web search with top results",
-      "Page text and links",
-      "Redirects re-checked at every hop",
-    ],
-    status: "Requires a connected Core; no JavaScript, cookies, or sign-in",
-  },
-  {
-    id: "terminal",
-    icon: SquareTerminal,
-    title: "Work on your computer or server.",
-    text: "Give an agent a terminal on this computer or on a server over SSH. Each command shows in the conversation and waits for your approval by default.",
-    items: [
-      "Local commands in the Core workspace",
-      "SSH with your existing keys",
-      "Two-minute limit per command",
-    ],
-    status: "Requires a connected Core; SSH uses BatchMode, never passwords",
-  },
-  {
-    id: "tools",
-    icon: ShieldCheck,
-    title: "Decide what needs approval.",
-    text: "Reading and browsing are free. Commands, file writes, private addresses, and new memories ask first. Change the policy per tool or per agent.",
-    items: [
-      "Per-agent capabilities",
-      "Per-tool Ask, Allow, or Deny",
-      "One-time, expiring approvals",
-    ],
-    status: "Enforced by Core",
-  },
-  {
-    id: "automations",
-    icon: CalendarClock,
-    title: "Draft scheduled tasks.",
-    text: "Save a prompt and schedule for a recurring task, such as a weekly briefing. This version saves the draft without running it.",
-    items: [
-      "Create and edit schedule drafts",
-      "Pause and resume configuration",
-      "Space for run history",
-    ],
-    status: "Schedule drafts only; execution is not enabled",
-  },
-];
+import { ProductFigure } from "../../components/ProductFigure";
+import { pageMetadata } from "../../lib/metadata";
+
+export const metadata = pageMetadata(
+  "What bots can do",
+  "Meet Kozmo’s chief of staff and specialist bots. Explore delegation, live browsing, memory, terminal commands, character editing and approval controls.",
+  "/features/",
+);
+
 export default function Features() {
   return (
     <SiteShell>
-      <div className="page-heading">
+      <header className="page-heading wrap">
         <h1 id="content" tabIndex={-1}>
-          What Kozmo can do.
+          Give your bots
+          <br />
+          real work.
         </h1>
         <p>
-          Agents with memory, a web browser, and a terminal, on your computer or
-          your own server. Each feature lists what works today.
+          A browser to look things up. A terminal to get things done. Memory to
+          keep the context. You choose the tools, and review the actions that
+          need approval.
         </p>
+      </header>
+      <div className="feature-index wrap">
+        <a href="#tasks">Delegation</a>
+        <a href="#web">Browser</a>
+        <a href="#agents">Characters</a>
+        <a href="#tools">Approvals</a>
+        <a href="#memory">Memory & files</a>
+        <a href="#subscriptions">AI accounts</a>
       </div>
-      <div className="feature-detail-list">
-        {features.map((f) => (
-          <section className="feature-detail" id={f.id} key={f.id}>
-            <div className="feature-detail-symbol">
-              <f.icon size={34} strokeWidth={1.2} />
+      <section className="feature-story wrap" id="tasks">
+        <div className="story-copy">
+          <h2>Kozmo keeps the team together.</h2>
+          <p>
+            Start a conversation with Kozmo. Your chief of staff can delegate a
+            bounded task to Atlas, Ada or Muse, run independent tasks in
+            parallel and combine their answers.
+          </p>
+          <p>
+            Follow delegated work in the conversation and Tasks. Cancelling a
+            parent task also cancels its children. A specialist’s tools are
+            limited by both its own permissions and the parent’s.
+          </p>
+          <Link className="text-link" href="/docs/bots/">
+            How the bots work together
+          </Link>
+        </div>
+        <div className="story-detail">
+          <h3>One brief, several specialists.</h3>
+          <dl className="capability-list">
+            <div>
+              <dt>Atlas</dt>
+              <dd>Code, files and server work.</dd>
             </div>
             <div>
-              <h2>{f.title}</h2>
-              <p>{f.text}</p>
-              <small className="feature-status">{f.status}</small>
+              <dt>Ada</dt>
+              <dd>Research and source comparisons.</dd>
             </div>
-            <ul>
-              {f.items.map((i) => (
-                <li key={i}>
-                  <Check aria-hidden="true" size={14} />
-                  {i}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      <div className="page-callout">
-        <h2>Try it in your browser.</h2>
-        <Link className="site-button primary" href="/demo/" prefetch={false}>
-          Open the demo <ArrowUpRight aria-hidden="true" size={16} />
-        </Link>
-      </div>
+            <div>
+              <dt>Muse</dt>
+              <dd>Writing and editing.</dd>
+            </div>
+          </dl>
+          <p>You can also talk to a specialist directly.</p>
+        </div>
+        <ProductFigure shot="delegation" className="story-wide" />
+      </section>
+      <section className="feature-story wrap" id="web">
+        <div className="story-copy">
+          <h2>Browse the actual website.</h2>
+          <p>
+            Each bot can have its own Chromium session. It can navigate, click,
+            type, scroll and read pages that run JavaScript. Open the Browser
+            panel to see the live page.
+          </p>
+          <p>
+            Take control to interact yourself. The bot waits until you select
+            Resume bot. Stop browser ends the session and clears its sign-ins.
+          </p>
+          <Link className="text-link" href="/docs/browser/">
+            Set up the live browser
+          </Link>
+        </div>
+        <div className="story-detail">
+          <h3>Know the boundaries.</h3>
+          <ul className="ruled-list">
+            <li>Install Chromium on the machine running Core.</li>
+            <li>Up to four separate bot browsers at a time.</li>
+            <li>No restored sessions after Core restarts.</li>
+            <li>Private network destinations and downloads are blocked.</li>
+            <li>
+              The separate page-reading tool can request private addresses with
+              approval.
+            </li>
+          </ul>
+        </div>
+        <ProductFigure shot="browser" className="story-wide" />
+      </section>
+      <section className="feature-story wrap" id="agents">
+        <div className="story-copy">
+          <h2>
+            Give each bot
+            <br />
+            its own character.
+          </h2>
+          <p>
+            Choose a shape, colour, expression and accessory. Or upload a PNG,
+            JPEG or WebP as its avatar. The app crops and resizes it on your
+            device. Image generation is not included.
+          </p>
+          <p>
+            Set its name, instructions and model separately. Appearance gives a
+            bot a familiar face; instructions tell it how to work.
+          </p>
+          <Link className="text-link" href="/docs/bots/">
+            Edit a bot
+          </Link>
+        </div>
+        <div className="story-detail">
+          <h3>Choose what it can use.</h3>
+          <p>
+            Memory, web browsing, terminal access and workspace files are
+            separate capabilities. Choose where terminal commands run: the Core
+            computer or a server over SSH.
+          </p>
+          <ProductFigure shot="capabilities" />
+        </div>
+        <ProductFigure shot="character" className="story-wide character-shot" />
+      </section>
+      <section className="approval-story wrap" id="tools">
+        <div className="section-heading">
+          <h2>
+            Review the action
+            <br />
+            before it runs.
+          </h2>
+          <div>
+            <p>
+              By default, terminal commands, file writes and live-browser tool
+              actions ask first. New memories always require approval. Each
+              request is shown in the conversation and can be approved once or
+              declined.
+            </p>
+            <p>
+              Global tool policies can ask, allow or deny. A bot’s permission
+              setting can add further restrictions.
+            </p>
+            <Link className="text-link" href="/docs/agent-tools/">
+              Understand tools and approvals
+            </Link>
+          </div>
+        </div>
+        <ProductFigure shot="approval" />
+        <p className="safety-note">
+          Approvals expire after five minutes. Approved shell commands are not
+          sandboxed.
+        </p>
+      </section>
+      <section className="feature-notes wrap" id="memory">
+        <div>
+          <h2>Context that stays with the bot.</h2>
+          <p>
+            Each bot searches its own memory and proposes notes for you to
+            approve. Inspect, edit and delete those entries in Memory.
+          </p>
+        </div>
+        <div id="projects">
+          <h2>A place for the work.</h2>
+          <p>
+            Group conversations in projects with their own instructions and
+            assigned bots. Bots can list, read and search the configured Core
+            workspace. File writes are a separate capability.
+          </p>
+        </div>
+        <div id="terminal">
+          <h2>
+            A terminal here.
+            <br />
+            Or on your server.
+          </h2>
+          <p>
+            Run one non-interactive command at a time, with a two-minute limit.
+            SSH uses your existing keys or SSH agent. It does not ask for a
+            password.
+          </p>
+        </div>
+        <div id="chat">
+          <h2>Talk, then put it to work.</h2>
+          <p>
+            Choose a bot and model in the composer. Keep Tools on for tool use
+            in the conversation, or turn it off for plain chat. You can also
+            start an explicit task from Tasks.
+          </p>
+        </div>
+      </section>
+      <section className="feature-story wrap" id="subscriptions">
+        <div className="story-copy">
+          <h2>
+            Your accounts.
+            <br />
+            Your choice of model.
+          </h2>
+          <p>
+            Use an installed Codex, Claude Code or Gemini CLI through its
+            existing sign-in. Or configure OpenAI, Anthropic, Google, Ollama or
+            an OpenAI-compatible API.
+          </p>
+          <p>
+            Provider plans and limits still apply. Local Ollama and the official
+            CLIs are separate installations.
+          </p>
+          <Link className="text-link" href="/docs/providers/">
+            Configure model access
+          </Link>
+        </div>
+        <div className="story-detail" id="automations">
+          <h3>What is still missing?</h3>
+          <ul className="ruled-list">
+            <li>Automations are schedule drafts. Execution is not enabled.</li>
+            <li>
+              Workspace file uploads and external integrations are not
+              implemented.
+            </li>
+            <li>No installer is published. Source access is private.</li>
+            <li>macOS and Windows still need live validation.</li>
+          </ul>
+        </div>
+      </section>
+      <section className="end-callout wrap">
+        <h2>Try the workspace.</h2>
+        <div>
+          <p>
+            The web demo uses sample data and scripted responses. Real tools
+            need a connected Core and model.
+          </p>
+          <Link className="site-button primary" href="/demo/" prefetch={false}>
+            Open the browser demo
+          </Link>
+        </div>
+      </section>
     </SiteShell>
   );
 }

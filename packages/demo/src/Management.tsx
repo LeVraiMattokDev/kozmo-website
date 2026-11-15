@@ -1,7 +1,11 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Plus,
+  MoreHorizontal,
+  Copy,
+  Archive,
+  ArrowUp,
   ArrowUpRight,
   Star,
   Pencil,
@@ -24,11 +28,35 @@ import {
 } from "lucide-react";
 import type { Agent, Automation, Memory, Project, Tool } from "@kozmo/types";
 import type { WorkspaceState } from "./useWorkspace";
-import { AgentAvatar, Dialog, Empty } from "./components";
+import { AvatarEditor } from "./AvatarEditor";
+import { AgentAvatar, Dialog, Empty, toolName } from "./components";
 const id = () => crypto.randomUUID();
 export function Agents({ s }: { s: WorkspaceState }) {
   const [editing, setEditing] = useState<Agent | null>(null);
   const [filter, setFilter] = useState("");
+  useEffect(() => {
+    const dismiss = (event: PointerEvent | KeyboardEvent) => {
+      document
+        .querySelectorAll<HTMLDetailsElement>(".kd-agent-extra-actions[open]")
+        .forEach((menu) => {
+          if (
+            event instanceof KeyboardEvent
+              ? event.key === "Escape"
+              : !menu.contains(event.target as Node)
+          ) {
+            menu.open = false;
+            if (event instanceof KeyboardEvent)
+              menu.querySelector("summary")?.focus();
+          }
+        });
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, []);
   const [search, setSearch] = useState("");
   const blank = (): Agent => ({
     id: id(),
@@ -75,7 +103,7 @@ export function Agents({ s }: { s: WorkspaceState }) {
       <div className="kd-search-input kd-gallery-search">
         <Search size={16} />
         <input
-          aria-label="Search agents"
+          aria-label="Search bots"
           placeholder="Search bots…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -86,7 +114,8 @@ export function Agents({ s }: { s: WorkspaceState }) {
           className={!filter ? "active" : ""}
           onClick={() => setFilter("")}
         >
-          All bots <span>{s.data.agents.length}</span>
+          All bots{" "}
+          <span>{s.data.agents.filter((a) => !a.archived).length}</span>
         </button>
         <button
           className={filter === "favorites" ? "active" : ""}
@@ -118,7 +147,8 @@ export function Agents({ s }: { s: WorkspaceState }) {
                 <AgentAvatar kind={a.avatar} id={a.id} size={46} />
                 <button
                   className={`kd-icon-btn ${a.favorite ? "is-pinned" : ""}`}
-                  aria-label={a.favorite ? "Remove favorite" : "Favorite agent"}
+                  aria-label={`${a.favorite ? "Unfavorite" : "Favorite"} ${a.name}`}
+                  aria-pressed={!!a.favorite}
                   onClick={() =>
                     void s.save("agents", { ...a, favorite: !a.favorite })
                   }
@@ -144,49 +174,69 @@ export function Agents({ s }: { s: WorkspaceState }) {
                   <Pencil size={14} />
                 </button>
               </div>
-              <div className="kd-agent-extra-actions">
-                <button
-                  className="kd-text-btn"
-                  onClick={() =>
-                    void s.save("agents", {
-                      ...a,
-                      id: id(),
-                      name: `${a.name} copy`,
-                      favorite: false,
-                    })
-                  }
+              <details
+                className="kd-agent-extra-actions"
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("button"))
+                    e.currentTarget.open = false;
+                }}
+              >
+                <summary
+                  className="kd-icon-btn"
+                  aria-label={`More actions for ${a.name}`}
                 >
-                  Duplicate
-                </button>
-                <button
-                  className="kd-text-btn"
-                  onClick={() =>
-                    void s.save("agents", { ...a, archived: !a.archived })
-                  }
-                >
-                  {a.archived ? "Restore" : "Archive"}
-                </button>
-                <button
-                  className="kd-text-btn"
-                  onClick={async () => {
-                    const sorted = [...s.data.agents].sort(
-                      (a, b) => (a.order ?? 0) - (b.order ?? 0),
-                    );
-                    const index = sorted.findIndex((x) => x.id === a.id);
-                    if (index > 0) {
-                      [sorted[index - 1], sorted[index]] = [
-                        sorted[index],
-                        sorted[index - 1],
-                      ];
-                      for (let n = 0; n < sorted.length; n++)
-                        await s.save("agents", { ...sorted[n], order: n });
+                  <MoreHorizontal size={18} />
+                </summary>
+                <div className="kd-agent-menu">
+                  <button
+                    className="kd-text-btn"
+                    onClick={() =>
+                      void s.save("agents", {
+                        ...a,
+                        id: id(),
+                        name: `${a.name} copy`,
+                        favorite: false,
+                      })
                     }
-                  }}
-                  aria-label={`Move ${a.name} earlier`}
-                >
-                  Move earlier
-                </button>
-              </div>
+                  >
+                    <Copy size={14} /> Duplicate
+                  </button>
+                  <button
+                    className="kd-text-btn"
+                    onClick={() =>
+                      void s.save("agents", { ...a, archived: !a.archived })
+                    }
+                  >
+                    <Archive size={14} /> {a.archived ? "Restore" : "Archive"}
+                  </button>
+                  <button
+                    className="kd-text-btn"
+                    onClick={async () => {
+                      const sorted = [...s.data.agents].sort(
+                        (a, b) => (a.order ?? 0) - (b.order ?? 0),
+                      );
+                      const index = sorted.findIndex((x) => x.id === a.id);
+                      if (index > 0) {
+                        [sorted[index - 1], sorted[index]] = [
+                          sorted[index],
+                          sorted[index - 1],
+                        ];
+                        for (let n = 0; n < sorted.length; n++)
+                          await s.save("agents", { ...sorted[n], order: n });
+                      }
+                    }}
+                    disabled={
+                      a.id ===
+                      [...s.data.agents].sort(
+                        (a, b) => (a.order ?? 0) - (b.order ?? 0),
+                      )[0]?.id
+                    }
+                    aria-label={`Move ${a.name} earlier`}
+                  >
+                    <ArrowUp size={14} /> Move earlier
+                  </button>
+                </div>
+              </details>
             </article>
           ))}
         <button className="kd-agent-create" onClick={() => setEditing(blank())}>
@@ -194,15 +244,15 @@ export function Agents({ s }: { s: WorkspaceState }) {
             <Plus size={24} />
           </span>
           <strong>Make it your own</strong>
-          <p>Build an agent around the way you work.</p>
+          <p>Build a bot around the way you work.</p>
         </button>
       </div>
       {editing && (
         <Dialog
           title={
             s.data.agents.some((a) => a.id === editing.id)
-              ? "Edit agent"
-              : "Create an agent"
+              ? "Edit bot"
+              : "Create a bot"
           }
           onClose={() => setEditing(null)}
           wide
@@ -212,38 +262,24 @@ export function Agents({ s }: { s: WorkspaceState }) {
               e.preventDefault();
               if (await s.save("agents", editing)) {
                 setEditing(null);
-                s.setNotice("Agent saved");
+                s.setNotice("Bot saved");
               }
             }}
           >
-            <div className="kd-form-two">
-              <label className="kd-field">
-                Name
-                <input
-                  required
-                  maxLength={48}
-                  value={editing.name}
-                  onChange={(e) =>
-                    setEditing({ ...editing, name: e.target.value })
-                  }
-                  placeholder="A name for your new collaborator"
-                />
-              </label>
-              <label className="kd-field">
-                Identity
-                <select
-                  value={editing.avatar}
-                  onChange={(e) =>
-                    setEditing({ ...editing, avatar: e.target.value })
-                  }
-                >
-                  <option value="general">Nomi</option>
-                  <option value="research">Research</option>
-                  <option value="code">Code</option>
-                  <option value="writing">Writing</option>
-                </select>
-              </label>
-            </div>
+            <label className="kd-field">
+              Name
+              <input
+                required
+                autoFocus
+                maxLength={48}
+                value={editing.name}
+                onChange={(e) =>
+                  setEditing({ ...editing, name: e.target.value })
+                }
+                placeholder="A name for your new collaborator"
+              />
+            </label>
+            <AvatarEditor agent={editing} onChange={setEditing} />
             <label className="kd-field">
               Description
               <input
@@ -253,7 +289,7 @@ export function Agents({ s }: { s: WorkspaceState }) {
                 onChange={(e) =>
                   setEditing({ ...editing, description: e.target.value })
                 }
-                placeholder="What does this agent do best?"
+                placeholder="What does this bot do best?"
               />
             </label>
             <label className="kd-field">
@@ -394,7 +430,7 @@ export function Agents({ s }: { s: WorkspaceState }) {
                       })
                     }
                   />
-                  Allow delegation to selected agents
+                  Allow delegation to selected bots
                 </label>
                 {editing.delegation?.enabled &&
                   s.data.agents
@@ -471,11 +507,10 @@ export function Agents({ s }: { s: WorkspaceState }) {
                   type="button"
                   className="kd-button danger"
                   onClick={async () => {
-                    await s.remove("agents", editing.id);
-                    setEditing(null);
+                    if (await s.remove("agents", editing.id)) setEditing(null);
                   }}
                 >
-                  Delete agent
+                  Delete bot
                 </button>
               )}
               <button
@@ -486,7 +521,7 @@ export function Agents({ s }: { s: WorkspaceState }) {
                 Cancel
               </button>
               <button className="kd-button primary" type="submit">
-                Save agent
+                Save bot
               </button>
             </div>
           </form>
@@ -560,8 +595,14 @@ function Capabilities({
   return (
     <fieldset className="kd-capabilities">
       <legend>Capabilities</legend>
+      {s.adapter?.mode === "demo" && (
+        <p className="kd-muted">
+          These are saved demo settings. No tools or commands run here, and live
+          browser sessions require the desktop app.
+        </p>
+      )}
       {toolsOff && (
-        <p className="kd-muted">This connection does not run agent tools.</p>
+        <p className="kd-muted">This connection does not run bot tools.</p>
       )}
       <div className="kd-capability-grid">
         <label className="kd-capability" data-on={editing.memoryEnabled}>
@@ -627,13 +668,12 @@ function Capabilities({
           <span className="kd-target-label">Commands run on</span>
           <div
             className="kd-segmented"
-            role="radiogroup"
+            role="group"
             aria-label="Where commands run"
           >
             <button
               type="button"
-              role="radio"
-              aria-checked={target.kind === "local"}
+              aria-pressed={target.kind === "local"}
               onClick={() =>
                 setEditing({ ...editing, target: { kind: "local" } })
               }
@@ -643,8 +683,7 @@ function Capabilities({
             </button>
             <button
               type="button"
-              role="radio"
-              aria-checked={target.kind === "ssh"}
+              aria-pressed={target.kind === "ssh"}
               disabled={!ssh}
               onClick={() =>
                 setEditing({
@@ -744,6 +783,7 @@ export function Projects({ s }: { s: WorkspaceState }) {
   const [editing, setEditing] = useState<Project | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [task, setTask] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
   const project = s.data.projects.find((p) => p.id === selected);
   const blank = (): Project => ({
     id: id(),
@@ -754,6 +794,26 @@ export function Projects({ s }: { s: WorkspaceState }) {
     fileIds: [],
     tasks: [],
   });
+  const startConversation = async (agentId: string) => {
+    if (!s.adapter || !project) return;
+    try {
+      const bot = s.data.agents.find((a) => a.id === agentId);
+      const c = await s.adapter.createConversation({
+        title: `${project.name} · New conversation`,
+        agentId,
+        model: bot?.model || s.model,
+        projectId: project.id,
+      });
+      await s.refresh();
+      s.openChat(c);
+    } catch (error) {
+      s.setError(
+        error instanceof Error
+          ? error.message
+          : "Could not create a conversation.",
+      );
+    }
+  };
   return (
     <div className="kd-page">
       <div className="kd-page-head">
@@ -761,7 +821,7 @@ export function Projects({ s }: { s: WorkspaceState }) {
           <h1>{project?.name || "Your projects"}</h1>
           <p>
             {project?.description ||
-              "Group related conversations and assign agents to each project."}
+              "Group related conversations and assign bots to each project."}
           </p>
         </div>
         <button
@@ -782,14 +842,17 @@ export function Projects({ s }: { s: WorkspaceState }) {
               <h2>Instructions</h2>
               <p>
                 {project.instructions ||
-                  "Add project instructions to give your agents shared context."}
+                  "Add project instructions to give your bots shared context."}
               </p>
               <h2>Crew</h2>
               <div className="kd-project-crew">
                 {s.data.agents
                   .filter((a) => project.agentIds.includes(a.id))
                   .map((a) => (
-                    <button key={a.id} onClick={() => s.newChat(a.id)}>
+                    <button
+                      key={a.id}
+                      onClick={() => void startConversation(a.id)}
+                    >
                       <AgentAvatar kind={a.avatar} id={a.id} size={28} />
                       {a.name}
                     </button>
@@ -810,25 +873,9 @@ export function Projects({ s }: { s: WorkspaceState }) {
                 ))}
               <button
                 className="kd-button"
-                onClick={async () => {
-                  if (!s.adapter) return;
-                  try {
-                    const c = await s.adapter.createConversation({
-                      title: `${project.name} · New conversation`,
-                      agentId: project.agentIds[0] || s.agentId,
-                      model: s.model,
-                      projectId: project.id,
-                    });
-                    await s.refresh();
-                    s.openChat(c);
-                  } catch (error) {
-                    s.setError(
-                      error instanceof Error
-                        ? error.message
-                        : "Could not create a conversation.",
-                    );
-                  }
-                }}
+                onClick={() =>
+                  void startConversation(project.agentIds[0] || s.agentId)
+                }
               >
                 <Plus size={14} />
                 New project conversation
@@ -839,47 +886,83 @@ export function Projects({ s }: { s: WorkspaceState }) {
                   ? `${project.fileIds.length} attached files`
                   : "No project files yet."}
               </p>
-              <label className="kd-button kd-file-label">
-                <Plus size={14} />
-                {s.adapter?.mode === "demo" ||
-                s.capabilities.includes("attachments")
-                  ? "Add a file"
-                  : "Files unavailable on this connection"}
-                <input
-                  type="file"
-                  disabled={
-                    s.adapter?.mode !== "demo" &&
-                    !s.capabilities.includes("attachments")
-                  }
-                  hidden
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (file && s.adapter) {
-                      try {
-                        const record = await s.adapter.uploadFile(
-                          file,
-                          project.id,
-                        );
-                        await s.save("projects", {
-                          ...project,
-                          fileIds: [...project.fileIds, record.id],
-                        });
-                        s.setNotice(
-                          s.adapter.mode === "demo"
-                            ? "File metadata saved in demo; contents were not uploaded."
-                            : "File uploaded",
-                        );
-                      } catch (error) {
-                        s.setError(
-                          error instanceof Error
-                            ? error.message
-                            : "Upload failed",
-                        );
+              {s.adapter?.mode === "demo" ||
+              s.capabilities.includes("attachments") ? (
+                <>
+                  <button
+                    type="button"
+                    className="kd-button kd-file-label"
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    <Plus size={14} /> Add a file
+                  </button>
+                  <input
+                    type="file"
+                    ref={fileInput}
+                    hidden
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file && s.adapter) {
+                        try {
+                          const record = await s.adapter.uploadFile(
+                            file,
+                            project.id,
+                          );
+                          await s.save("projects", {
+                            ...project,
+                            fileIds: [...project.fileIds, record.id],
+                          });
+                          s.setNotice(
+                            s.adapter.mode === "demo"
+                              ? "File metadata saved in demo; contents were not uploaded."
+                              : "File uploaded",
+                          );
+                        } catch (error) {
+                          s.setError(
+                            error instanceof Error
+                              ? error.message
+                              : "Upload failed",
+                          );
+                        }
                       }
-                    }
-                  }}
-                />
-              </label>
+                    }}
+                  />
+                  {s.adapter?.mode === "demo" && (
+                    <p className="kd-muted">
+                      Demo keeps file names only. File contents are not
+                      uploaded.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="kd-muted">
+                  File uploads are not available on this connection.
+                </p>
+              )}
+              {project.fileIds.map((fileId) => {
+                const file = s.data.files.find((f) => f.id === fileId);
+                return (
+                  <div className="kd-project-file" key={fileId}>
+                    <FileText size={15} />
+                    <span>{file?.name || "Attached file"}</span>
+                    <button
+                      className="kd-icon-btn"
+                      aria-label={`Remove ${file?.name || "file"} from project`}
+                      onClick={() =>
+                        void s.save("projects", {
+                          ...project,
+                          fileIds: project.fileIds.filter(
+                            (id) => id !== fileId,
+                          ),
+                        })
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
             </section>
             <section>
               <h2>
@@ -957,8 +1040,12 @@ export function Projects({ s }: { s: WorkspaceState }) {
               <h2>{p.name}</h2>
               <p>{p.description}</p>
               <div>
-                <span>{p.tasks.length} tasks</span>
-                <span>{p.agentIds.length} agents</span>
+                <span>
+                  {p.tasks.length} {p.tasks.length === 1 ? "task" : "tasks"}
+                </span>
+                <span>
+                  {p.agentIds.length} {p.agentIds.length === 1 ? "bot" : "bots"}
+                </span>
                 <ArrowUpRight size={16} />
               </div>
             </button>
@@ -1018,7 +1105,7 @@ export function Projects({ s }: { s: WorkspaceState }) {
               />
             </label>
             <fieldset className="kd-fieldset">
-              <legend>Project agents</legend>
+              <legend>Project bots</legend>
               {s.data.agents.map((a) => (
                 <label className="kd-check" key={a.id}>
                   <input
@@ -1043,8 +1130,8 @@ export function Projects({ s }: { s: WorkspaceState }) {
                   className="kd-button danger"
                   type="button"
                   onClick={async () => {
-                    await s.remove("projects", editing.id);
-                    setEditing(null);
+                    if (await s.remove("projects", editing.id))
+                      setEditing(null);
                     setSelected(null);
                   }}
                 >
@@ -1171,7 +1258,7 @@ export function Automations({ s }: { s: WorkspaceState }) {
               />
             </label>
             <label className="kd-field">
-              What should your agent do?
+              What should your bot do?
               <textarea
                 required
                 rows={4}
@@ -1182,7 +1269,7 @@ export function Automations({ s }: { s: WorkspaceState }) {
               />
             </label>
             <label className="kd-field">
-              Agent
+              Bot
               <select
                 value={editing.agentId}
                 onChange={(e) =>
@@ -1250,8 +1337,8 @@ export function Automations({ s }: { s: WorkspaceState }) {
                   type="button"
                   className="kd-button danger"
                   onClick={async () => {
-                    await s.remove("automations", editing.id);
-                    setEditing(null);
+                    if (await s.remove("automations", editing.id))
+                      setEditing(null);
                   }}
                 >
                   Delete
@@ -1352,7 +1439,7 @@ export function Memories({ s }: { s: WorkspaceState }) {
       {!memories.length && (
         <Empty
           title="Nothing here yet"
-          description="Add useful preferences or context that you want your agents to keep."
+          description="Add useful preferences or context that you want your bots to keep."
         />
       )}
       {editing && (
@@ -1412,8 +1499,7 @@ export function Memories({ s }: { s: WorkspaceState }) {
                   className="kd-button danger"
                   type="button"
                   onClick={async () => {
-                    await s.remove("memory", editing.id);
-                    setEditing(null);
+                    if (await s.remove("memory", editing.id)) setEditing(null);
                   }}
                 >
                   Delete memory
@@ -1440,7 +1526,7 @@ export function Tools({ s }: { s: WorkspaceState }) {
       <div className="kd-page-head">
         <div>
           <h1>Tools and permissions</h1>
-          <p>Choose what your agents can do, and when they should ask.</p>
+          <p>Choose what your bots can do, and when they should ask.</p>
         </div>
         <ShieldCheck className="kd-heading-icon" size={26} />
       </div>
@@ -1459,27 +1545,40 @@ export function Tools({ s }: { s: WorkspaceState }) {
                   <Icon size={20} />
                 </span>
                 <span>
-                  <strong>{t.name}</strong>
-                  <small>{t.description}</small>
+                  <strong>{toolName(t.id, t.name)}</strong>
+                  <small>
+                    {t.description.replace(/\bagent’s\b/g, "bot’s")}
+                  </small>
                 </span>
               </span>
               <span className="kd-status-label">
                 {t.status === "demo" ? "Demo only" : t.status}
               </span>
-              <select
-                aria-label={`${t.name} permission`}
-                value={t.permission}
-                onChange={(e) =>
-                  void s.save("tools", {
-                    ...t,
-                    permission: e.target.value as Tool["permission"],
-                  })
-                }
-              >
-                <option value="ask">Ask first</option>
-                <option value="allow">Allow</option>
-                <option value="deny">Blocked</option>
-              </select>
+              <fieldset className="kd-permission-control">
+                <legend className="kd-interaction-sr">
+                  {toolName(t.id, t.name)} permission
+                </legend>
+                {(["ask", "allow", "deny"] as const).map((permission) => (
+                  <label key={permission}>
+                    <input
+                      type="radio"
+                      name={`permission-${t.id}`}
+                      value={permission}
+                      checked={t.permission === permission}
+                      onChange={() =>
+                        void s.save("tools", { ...t, permission })
+                      }
+                    />
+                    <span>
+                      {permission === "ask"
+                        ? "Ask"
+                        : permission === "allow"
+                          ? "Allow"
+                          : "Deny"}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
             </div>
           );
         })}

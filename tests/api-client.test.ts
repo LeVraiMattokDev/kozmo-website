@@ -292,14 +292,15 @@ test("demo tool approval waits for an explicit decision and executes nothing", a
   const demo = new DemoAdapter({ delayMs: 0 });
   const conversation = await demo.createConversation({
     title: "Test",
-    agentId: "ada",
+    agentId: "atlas",
     model: "Demo model",
   });
   const events: StreamEvent[] = [];
   for await (const event of demo.streamMessage({
     conversationId: conversation.id,
     content: "Use terminal",
-    agentId: "ada",
+    agentMode: true,
+    agentId: "atlas",
     model: "Demo model",
   })) {
     events.push(event);
@@ -348,7 +349,7 @@ test("aborting a pending demo approval cancels the message and expires the appro
   const controller = new AbortController();
   const conversation = await demo.createConversation({
     title: "Approval cancellation",
-    agentId: "ada",
+    agentId: "atlas",
     model: "demo",
   });
   let approvalId = "";
@@ -357,7 +358,8 @@ test("aborting a pending demo approval cancels the message and expires the appro
       {
         conversationId: conversation.id,
         content: "Use terminal",
-        agentId: "ada",
+        agentMode: true,
+        agentId: "atlas",
         model: "demo",
       },
       controller.signal,
@@ -501,4 +503,236 @@ test("reloading a saved demo keeps the conversation and cancels an interrupted r
     !restored.messages.some((message) => message.status === "streaming"),
   );
   await stream.return(undefined);
+});
+
+test("Kozmo plays a local delegation trace with persisted parent and specialist tasks", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", () => {
+    throw new Error("Demo must not fetch");
+  });
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+  const demo = new DemoAdapter({ storage, delayMs: 0 });
+  const conversation = await demo.createConversation({
+    title: "Launch",
+    agentId: "kozmo",
+    model: "demo",
+  });
+  const events = await collect(
+    demo.streamMessage({
+      conversationId: conversation.id,
+      agentId: "kozmo",
+      model: "demo",
+      agentMode: true,
+      content: "Plan a project launch with the team",
+    }),
+  );
+  assert(
+    events.some(
+      (e) =>
+        e.type === "tool" &&
+        e.activity.name === "delegate_task" &&
+        e.activity.status === "running",
+    ),
+  );
+  assert(
+    events.some(
+      (e) =>
+        e.type === "tool" &&
+        e.activity.name === "delegate_task" &&
+        e.activity.status === "completed",
+    ),
+  );
+  const saved = new DemoAdapter({ storage });
+  const tasks = await saved.list("tasks");
+  const root = tasks.find((task) => !task.parentId)!;
+  assert.equal(root.conversationId, conversation.id);
+  assert.equal(root.children.length, 3);
+  assert.deepEqual(
+    tasks
+      .filter((task) => task.parentId === root.id)
+      .map((task) => task.agentId),
+    ["atlas", "ada", "muse"],
+  );
+  assert(
+    tasks.every(
+      (task) => task.status === "completed" && /scripted/i.test(task.output),
+    ),
+  );
+  assert.match(
+    (await saved.list("conversations"))
+      .find((c) => c.id === conversation.id)!
+      .messages.at(-1)!.content,
+    /No model, network request or command was run/,
+  );
+  assert.equal(fetch.mock.calls.length, 0);
+});
+
+test("Tools off produces no activity, approval or delegated tasks", async () => {
+  const demo = new DemoAdapter({ delayMs: 0 });
+  for (const agentId of ["kozmo", "atlas"]) {
+    const conversation = await demo.createConversation({
+      title: "Tools off",
+      agentId,
+      model: "demo",
+    });
+    const events = await collect(
+      demo.streamMessage({
+        conversationId: conversation.id,
+        agentId,
+        model: "demo",
+        agentMode: false,
+        content: "Run a command and delegate a project to the team",
+      }),
+    );
+    assert(!events.some((e) => e.type === "tool"));
+  }
+  assert.deepEqual(await demo.list("tasks"), []);
+});
+
+test("scripted task playback supports cancellation, retry, watch and saved delegation settings", async () => {
+  const demo = new DemoAdapter({ delayMs: 1 });
+  const root = await demo.startTask({
+    agentId: "kozmo",
+    prompt: "Plan the work",
+  });
+  for await (const event of demo.watchTask(root.id)) {
+    if (event.type === "task" && event.task.children.length) {
+      await demo.cancelTask(event.task.children[0]);
+      break;
+    }
+  }
+  for await (const event of demo.watchTask(root.id)) {
+    if (event.type === "task" && event.task.status === "cancelled") break;
+  }
+  assert(
+    (await demo.list("tasks")).every((task) => task.status === "cancelled"),
+  );
+  const chief = (await demo.list("agents")).find((a) => a.id === "kozmo")!;
+  await demo.save("agents", {
+    ...chief,
+    delegation: { enabled: true, agentIds: ["ada"] },
+  });
+  const retry = await demo.retryTask(root.id);
+  for await (const event of demo.watchTask(retry.id)) {
+    if (event.type === "task" && event.task.status === "completed") break;
+  }
+  const children = (await demo.list("tasks")).filter(
+    (task) => task.parentId === retry.id,
+  );
+  assert.deepEqual(
+    children.map((task) => task.agentId),
+    ["ada"],
+  );
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    async () => {
+      for await (const e of demo.watchTask(retry.id, controller.signal)) void e;
+    },
+    { name: "AbortError" },
+  );
+});
+
+test("legacy demo migration keeps characters and edits while interrupting unfinished tasks", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+  const demo = new DemoAdapter({ storage });
+  const chief = (await demo.list("agents"))[0];
+  const appearance = {
+    color: "#e85d9c",
+    shape: "square" as const,
+    eyes: "writing" as const,
+    accessory: "crown" as const,
+    image: "data:image/webp;base64,ZmFrZQ==",
+  };
+  await demo.save("agents", { ...chief, name: "My chief", appearance });
+  const legacy = JSON.parse(values.get("kozmo.demo.v2")!);
+  delete legacy.agents[0].delegation;
+  legacy.agents[1].appearance = { color: null };
+  legacy.tasks = [
+    {
+      id: "interrupted",
+      agentId: "kozmo",
+      prompt: "old run",
+      model: "demo",
+      status: "running",
+      output: "",
+      createdAt: "2026-11-15",
+      updatedAt: "2026-11-15",
+      children: [],
+    },
+  ];
+  values.set("kozmo.demo.v2", JSON.stringify(legacy));
+  const migrated = new DemoAdapter({ storage });
+  assert.equal((await migrated.list("agents"))[0].name, "My chief");
+  assert.deepEqual((await migrated.list("agents"))[0].appearance, appearance);
+  assert.deepEqual((await migrated.list("agents"))[0].delegation?.agentIds, [
+    "atlas",
+    "ada",
+    "muse",
+  ]);
+  assert.equal((await migrated.list("agents"))[1].appearance, undefined);
+  assert.equal((await migrated.list("tasks"))[0].status, "interrupted");
+});
+
+test("stopping a delegated chat cancels its scripted child tasks", async () => {
+  const demo = new DemoAdapter({ delayMs: 1 });
+  const conversation = await demo.createConversation({
+    title: "Stop",
+    agentId: "kozmo",
+    model: "demo",
+  });
+  const controller = new AbortController();
+  await assert.rejects(
+    async () => {
+      for await (const event of demo.streamMessage(
+        {
+          conversationId: conversation.id,
+          agentId: "kozmo",
+          model: "demo",
+          agentMode: true,
+          content: "Delegate this project",
+        },
+        controller.signal,
+      )) {
+        if (event.type === "tool") controller.abort();
+      }
+    },
+    { name: "AbortError" },
+  );
+  assert(
+    (await demo.list("tasks")).every((task) => task.status === "cancelled"),
+  );
+});
+
+test("disconnecting an old playback cannot overwrite a reset demo", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+  const previous = new DemoAdapter({ storage, delayMs: 1 });
+  const task = await previous.startTask({
+    agentId: "kozmo",
+    prompt: "Old task",
+  });
+  previous.disconnect();
+  values.delete("kozmo.demo.v2");
+  new DemoAdapter({ storage });
+  for await (const event of previous.watchTask(task.id)) {
+    if (event.type === "task" && event.task.status === "cancelled") break;
+  }
+  assert.deepEqual(await new DemoAdapter({ storage }).list("tasks"), []);
 });

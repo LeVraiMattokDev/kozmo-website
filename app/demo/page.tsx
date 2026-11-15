@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Logo } from "@kozmo/ui";
 import WorkspacePreview from "../../components/WorkspacePreview";
 import "@kozmo/demo/styles.css";
 
-export const metadata = {
-  title: "Demo",
-  description:
-    "Try Kozmo's agents in your browser with scripted responses. No account, model, or network access is used.",
-};
+import { pageMetadata } from "../../lib/metadata";
+export const metadata = pageMetadata(
+  "Try the browser demo",
+  "Explore Kozmo’s sample workspace with scripted responses and tool activity. No model account or API key needed. Demo records stay in your browser.",
+  "/demo/",
+);
 
 export default function Demo() {
   return (
@@ -22,14 +23,17 @@ export default function Demo() {
           <ArrowLeft aria-hidden="true" size={15} />
           <Logo size={20} />
         </Link>
-        <p className="demo-note">
-          Scripted demo. No model, network request or command is used.
-        </p>
-        <Link className="demo-download" href="/download/">
-          <Download aria-hidden="true" size={14} />
-          Install Kozmo
+        <p className="demo-note">Scripted demo. No live model or tools.</p>
+        <Link className="demo-download" href="/docs/install/">
+          Build guide
         </Link>
       </header>
+      <noscript>
+        <p className="demo-noscript">
+          The interactive demo needs JavaScript.{" "}
+          <Link href="/features/">Read what the desktop app can do</Link>.
+        </p>
+      </noscript>
       <div className="demo-stage">
         <WorkspacePreview />
       </div>

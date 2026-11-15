@@ -19,11 +19,12 @@ export function ProductScreenshot({ title, className = "", ...image }: Props) {
   const backdropPress = useRef(false);
   return (
     <>
-      <button
+      <a
+        href={image.src}
         className={`product-screenshot ${className}`}
-        type="button"
         aria-label={`Enlarge screenshot: ${title}`}
-        onClick={() => {
+        onClick={(event) => {
+          event.preventDefault();
           setZoomed(true);
           dialog.current?.showModal();
         }}
@@ -32,7 +33,7 @@ export function ProductScreenshot({ title, className = "", ...image }: Props) {
         <span className="screenshot-hint" aria-hidden="true">
           <ZoomIn size={16} /> View larger
         </span>
-      </button>
+      </a>
       <dialog
         ref={dialog}
         className="screenshot-dialog"

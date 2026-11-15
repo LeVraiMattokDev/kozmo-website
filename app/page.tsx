@@ -1,228 +1,223 @@
 import Link from "next/link";
-import { ProductScreenshot } from "../components/ProductScreenshot";
-import { ArrowRight } from "lucide-react";
 import { Mascot } from "@kozmo/ui";
 import { SiteShell } from "../components/SiteChrome";
+import { BotTeam } from "../components/BotTeam";
+import { ProductFigure } from "../components/ProductFigure";
+import { pageMetadata } from "../lib/metadata";
 
-const agents = [
-  {
-    name: "Kozmo",
-    kind: "general",
-    role: "Everyday questions and planning",
-    tools: "Web, files, memory",
-  },
-  {
-    name: "Atlas",
-    kind: "code",
-    role: "Code and servers",
-    tools: "Terminal, files, web, memory",
-  },
-  {
-    name: "Ada",
-    kind: "research",
-    role: "Research with sources",
-    tools: "Web, files, memory",
-  },
-  {
-    name: "Muse",
-    kind: "writing",
-    role: "Writing and editing",
-    tools: "Files, web, memory",
-  },
-];
-
-const capabilities = [
-  [
-    "Memory",
-    "Each agent keeps its own notes. A new memory needs your approval, and you can edit or delete any of them.",
-  ],
-  [
-    "Web",
-    "Search, open a page, follow its links. Pages are read as text, and the agent cites the URLs it used.",
-  ],
-  [
-    "Terminal",
-    "One command at a time, on this computer or on a server over SSH with the keys you already use.",
-  ],
-  [
-    "Files",
-    "Read, list and search the Core workspace folder. Writing files is a separate switch.",
-  ],
-  [
-    "Delegation",
-    "An agent can split a task between up to three others and wait for their answers.",
-  ],
-];
-
-const limits = [
-  "There is no installer yet. You build the app from source with Node.js and Rust.",
-  "The web tool reads pages as text. It can’t click, fill in forms or run JavaScript.",
-  "Commands are not sandboxed. Once approved, a command can do anything your user account can.",
-  "Automations are saved as drafts. Nothing runs on a schedule.",
-  "macOS and Windows builds have not been tested on real machines.",
-];
+export const metadata = pageMetadata(
+  "Kozmo | Your own team of AI bots",
+  "A desktop app for AI bots with memory, a real browser, a terminal and workspace files. Use your existing AI accounts. Try the scripted browser demo.",
+  "/",
+);
 
 export default function Home() {
   return (
     <SiteShell>
-      <section className="home-hero">
-        <h1 id="content" tabIndex={-1}>
-          Agents that work on your computer, and ask before they touch it.
-        </h1>
-        <div className="home-hero-side">
-          <p>
-            Kozmo is a desktop app for AI agents with their own memory, a web
-            browser and a terminal. They use the Codex, Claude Code or Gemini
-            account you already pay for, on your machine or on your own server.
+      <section className="home-hero wrap">
+        <div className="hero-copy">
+          <h1 id="content" tabIndex={-1}>
+            Your own team
+            <br />
+            of AI bots.
+          </h1>
+          <p className="hero-lead">
+            A desktop app for bots with their own memory, a real browser, a
+            terminal and files. Give Kozmo the brief. It brings the team
+            together.
           </p>
-          <div className="home-actions">
+          <div className="actions">
             <Link
               className="site-button primary"
               href="/demo/"
               prefetch={false}
             >
-              Try the demo in your browser
+              Open the browser demo
             </Link>
-            <Link className="text-link" href="/download/">
-              Install from source <ArrowRight aria-hidden="true" size={15} />
+            <Link className="site-button" href="/features/">
+              See what bots can do
             </Link>
           </div>
-          <p className="home-note">Open source under MIT. Beta.</p>
+          <p className="hero-note">
+            Scripted demo. No account or API key needed.
+          </p>
+        </div>
+        <div className="hero-character" aria-hidden="true">
+          <Mascot size={440} />
+          <span>
+            Kozmo
+            <br />
+            Your chief of staff
+          </span>
         </div>
       </section>
-
-      <section className="home-shot" aria-label="Screenshot">
-        <figure>
-          <ProductScreenshot
-            title="Chat and tool activity"
-            src="/shots/agent-chat.webp"
-            width={2880}
-            height={1800}
-            alt="Kozmo with bots in the sidebar. Atlas ran node --version after approval, searched the web, read the Node.js release page and answered that 26.x is the current LTS line, citing its source."
-          />
-          <figcaption>
-            A real run with a Codex account. Atlas asked to run{" "}
-            <code>node --version</code>, waited for approval, searched the web
-            and read the release page.
-          </figcaption>
-        </figure>
+      <div className="edition-line wrap">
+        <span>Kozmo Desktop / Beta</span>
+        <span>Your accounts. Your computer or server.</span>
+        <span>MIT licensed</span>
+      </div>
+      <section className="home-product wrap" aria-label="The real product">
+        <ProductFigure shot="chat" priority />
       </section>
 
-      <section className="home-split">
-        <div className="home-split-text">
-          <h2>Every command waits for you.</h2>
+      <section className="team-section wrap" aria-labelledby="team-title">
+        <div className="section-heading">
+          <h2 id="team-title">Meet your first four bots.</h2>
           <p>
-            When an agent wants to run something, you see the exact command and
-            where it will run. Approve it once, or decline.
+            Start with Kozmo, your chief of staff. It delegates to the others,
+            follows their tasks and brings the results back to you. Talk to any
+            specialist directly, too.
           </p>
+        </div>
+        <BotTeam />
+        <div className="team-after">
           <p>
-            Reading files and opening public pages don’t need a click. Running
-            commands, writing files, saving memories and opening addresses on
-            your local network always do, unless you change that rule.
+            Different briefs. Their own memory. Change their shape, colour,
+            expression and accessory. Edit their instructions, model and tools,
+            or create a bot of your own.
           </p>
-          <Link className="text-link" href="/docs/agent-tools/">
-            How approvals work <ArrowRight aria-hidden="true" size={15} />
+          <Link className="text-link" href="/docs/bots/">
+            Meet and customise your bots
           </Link>
         </div>
-        <ProductScreenshot
-          title="Command approval"
-          className="home-split-image"
-          src="/shots/approval.webp"
-          width={1656}
-          height={570}
-          alt="Atlas wants to run a command: this computer $ node --version, with Decline and Approve once buttons."
-          loading="lazy"
-        />
+        <ProductFigure shot="delegation" />
       </section>
 
-      <section className="home-split home-split-reverse">
-        <ProductScreenshot
-          title="Agent capabilities"
-          className="home-split-image"
-          src="/shots/capabilities.webp"
-          width={1192}
-          height={868}
-          alt="Agent settings with Memory, Web browsing, Terminal and Workspace files switched on, and commands set to run on this computer."
-          loading="lazy"
-        />
-        <div className="home-split-text">
-          <h2>Give each agent only what it needs.</h2>
-          <dl className="home-defs">
-            {capabilities.map(([term, text]) => (
-              <div key={term}>
-                <dt>{term}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
+      <section className="feature-story wrap" aria-labelledby="browser-title">
+        <div className="story-copy">
+          <h2 id="browser-title">
+            A real browser.
+            <br />
+            You can take the wheel.
+          </h2>
+          <p>
+            Bots can open websites, click, type and read pages in their own
+            Chromium sessions. Open the Browser panel to watch. Take control
+            when you need to, then hand it back.
+          </p>
+          <p>
+            Browsers run on the computer hosting Core. Their sign-ins last only
+            for that session. Private network destinations and downloads are
+            blocked.
+          </p>
+          <Link className="text-link" href="/docs/browser/">
+            How the live browser works
+          </Link>
+        </div>
+        <div className="story-detail">
+          <p className="small-label">In the desktop app</p>
+          <dl className="capability-list">
+            <div>
+              <dt>Watch</dt>
+              <dd>See the live page from the conversation.</dd>
+            </div>
+            <div>
+              <dt>Take control</dt>
+              <dd>The bot waits while you navigate, click or type.</dd>
+            </div>
+            <div>
+              <dt>Resume bot</dt>
+              <dd>Let the bot continue where you left off.</dd>
+            </div>
           </dl>
         </div>
+        <ProductFigure shot="browser" className="story-wide" />
       </section>
 
-      <section className="home-agents" aria-labelledby="agents-heading">
-        <div className="home-section-head">
-          <h2 id="agents-heading">Four agents to start with.</h2>
-          <p>
-            Rename them, rewrite their instructions, change their tools, or make
-            your own.
-          </p>
+      <section className="approval-story wrap" aria-labelledby="approval-title">
+        <div className="section-heading">
+          <h2 id="approval-title">The command is yours to approve.</h2>
+          <div>
+            <p>
+              See the exact command and where it will run. Approve it once, or
+              decline. Commands and file writes ask first by default. New
+              memories always need your approval.
+            </p>
+            <Link className="text-link" href="/docs/agent-tools/">
+              Read the approval rules
+            </Link>
+          </div>
         </div>
-        <ul>
-          {agents.map((agent) => (
-            <li key={agent.name}>
-              <Mascot kind={agent.kind} size={44} />
-              <h3>{agent.name}</h3>
-              <p>{agent.role}</p>
-              <small>{agent.tools}</small>
-            </li>
-          ))}
-        </ul>
+        <ProductFigure shot="approval" />
+        <p className="safety-note">
+          Approved commands run with Core’s operating-system permissions. They
+          are not sandboxed.
+        </p>
       </section>
 
-      <section className="home-columns">
+      <section className="feature-story wrap" aria-labelledby="tools-title">
+        <div className="story-copy">
+          <h2 id="tools-title">
+            Files and a terminal.
+            <br />
+            In the same workspace.
+          </h2>
+          <p>
+            Give each bot the tools its job needs. Keep related conversations in
+            projects. Let bots read and search the Core workspace, then review
+            their proposed changes.
+          </p>
+          <p>
+            Use a terminal on the Core computer, or connect it to a server over
+            SSH with the keys you already use.
+          </p>
+          <Link className="text-link" href="/features/">
+            Explore tools, memory and projects
+          </Link>
+        </div>
+        <ProductFigure shot="capabilities" />
+      </section>
+
+      <section className="home-bottom wrap">
         <div>
-          <h2>Bring your own model.</h2>
+          <h2>Bring the AI account you already use.</h2>
           <p>
-            Kozmo calls the official Codex, Claude Code and Gemini CLIs on your
-            computer. They keep their own sign-in, and your plan’s limits still
-            apply. You can also add an API key for OpenAI, Anthropic or Google,
-            or point it at Ollama or any OpenAI-compatible server.
+            Connect an installed Codex, Claude Code or Gemini CLI through its
+            existing sign-in. Or add a provider API key, Ollama or an
+            OpenAI-compatible endpoint.
           </p>
           <p>
-            Kozmo doesn’t sell model access and doesn’t have an account system.
+            Your provider’s eligibility, billing and usage limits still apply.
+            Kozmo does not sell model access.
           </p>
-          <Link className="text-link" href="/docs/providers/">
-            Supported providers <ArrowRight aria-hidden="true" size={15} />
+          <Link className="text-link" href="/docs/subscriptions/">
+            Connect your accounts
           </Link>
         </div>
         <div>
-          <h2>What it doesn’t do yet.</h2>
-          <ul className="home-limits">
-            {limits.map((limit) => (
-              <li key={limit}>{limit}</li>
-            ))}
+          <h2>
+            Still a beta.
+            <br />
+            Here are the limits.
+          </h2>
+          <ul className="ruled-list">
+            <li>
+              No published installer. Building needs source access, which is
+              currently private.
+            </li>
+            <li>
+              Linux is the tested development platform. macOS and Windows still
+              need live validation.
+            </li>
+            <li>
+              Automations are saved drafts. They do not run on a schedule.
+            </li>
+            <li>
+              No workspace file uploads or external service integrations. Avatar
+              image uploads are supported.
+            </li>
           </ul>
         </div>
       </section>
-
-      <section className="home-install" aria-labelledby="install-heading">
-        <h2 id="install-heading">Run it from source.</h2>
-        <p>
-          You need Node.js 26 or later, Rust, and the Tauri prerequisites for
-          your system. From the source folder:
-        </p>
-        <pre>
-          <code>npm install{"\n"}npm run desktop</code>
-        </pre>
-        <p>
-          The app starts its own Core in the background. To keep everything on a
-          server instead, run Core there and connect over HTTPS.
-        </p>
-        <div className="home-actions">
-          <Link className="site-button" href="/docs/install/">
-            Read the install guide
-          </Link>
-          <Link className="text-link" href="/docs/connection/">
-            Run Core on a server <ArrowRight aria-hidden="true" size={15} />
+      <section className="end-callout wrap">
+        <h2>See how the workspace feels.</h2>
+        <div>
+          <p>
+            Explore the scripted demo in your browser. Real tools run in the
+            desktop app with your own Core and model.
+          </p>
+          <Link className="site-button primary" href="/demo/" prefetch={false}>
+            Open the browser demo
           </Link>
         </div>
       </section>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://kozmo.ch/</loc></url>
+  <url><loc>https://kozmo.ch/features/</loc></url>
+  <url><loc>https://kozmo.ch/download/</loc></url>
+  <url><loc>https://kozmo.ch/about/</loc></url>
+  <url><loc>https://kozmo.ch/community/</loc></url>
+  <url><loc>https://kozmo.ch/privacy/</loc></url>
+  <url><loc>https://kozmo.ch/demo/</loc></url>
+  <url><loc>https://kozmo.ch/docs/</loc></url>
+  <url><loc>https://kozmo.ch/docs/bots/</loc></url>
+  <url><loc>https://kozmo.ch/docs/agent-tools/</loc></url>
+  <url><loc>https://kozmo.ch/docs/browser/</loc></url>
+  <url><loc>https://kozmo.ch/docs/subscriptions/</loc></url>
+  <url><loc>https://kozmo.ch/docs/install/</loc></url>
+  <url><loc>https://kozmo.ch/docs/connection/</loc></url>
+  <url><loc>https://kozmo.ch/docs/local/</loc></url>
+  <url><loc>https://kozmo.ch/docs/docker/</loc></url>
+  <url><loc>https://kozmo.ch/docs/providers/</loc></url>
+  <url><loc>https://kozmo.ch/docs/security/</loc></url>
+  <url><loc>https://kozmo.ch/docs/architecture/</loc></url>
+</urlset>

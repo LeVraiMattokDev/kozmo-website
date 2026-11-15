@@ -17,7 +17,14 @@ import {
 } from "lucide-react";
 import type { TaskRun, ToolActivity, Approval } from "@kozmo/types";
 import type { WorkspaceState } from "./useWorkspace";
-import { AgentAvatar, CopyButton, Dialog, Empty } from "./components";
+import {
+  AgentAvatar,
+  CopyButton,
+  Dialog,
+  Empty,
+  toolName,
+  formatApprovalPayload,
+} from "./components";
 
 const active = (task: TaskRun) =>
   ["queued", "running", "awaiting_approval"].includes(task.status);
@@ -77,16 +84,17 @@ export function Tasks({ s }: { s: WorkspaceState }) {
   const [approval, setApproval] = useState<Approval | null>(null);
   const [tools, setTools] = useState<ToolActivity[]>([]);
   const supported =
-    s.adapter?.mode === "remote" &&
-    s.capabilities.includes("tasks") &&
-    !!s.adapter.startTask;
-  const models = [
-    ...new Set(
-      s.data.providers
-        .filter((provider) => provider.configured)
-        .flatMap((provider) => provider.models),
-    ),
-  ];
+    !!s.adapter && s.capabilities.includes("tasks") && !!s.adapter.startTask;
+  const models =
+    s.adapter?.mode === "demo"
+      ? ["demo"]
+      : [
+          ...new Set(
+            s.data.providers
+              .filter((provider) => provider.configured)
+              .flatMap((provider) => provider.models),
+          ),
+        ];
   const defaultModel = (id: string) => {
     const saved = s.data.agents.find((agent) => agent.id === id)?.model;
     return saved && models.includes(saved)
@@ -218,7 +226,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
           <div>
             <h3>
               {approvalReady
-                ? `Allow ${approval.tool}?`
+                ? `Allow this bot to ${toolName(approval.tool).toLowerCase()}?`
                 : "Waiting for approval details"}
             </h3>
             <p>
@@ -226,7 +234,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
             </p>
             {approvalReady ? (
               <pre className="kd-approval-payload">
-                {JSON.stringify(approval.payload, null, 2)}
+                {formatApprovalPayload(approval.payload)}
               </pre>
             ) : (
               <p className="kd-muted">
@@ -270,9 +278,9 @@ export function Tasks({ s }: { s: WorkspaceState }) {
           ) : (
             <p className="kd-task-waiting">
               {task.status === "queued"
-                ? "Waiting for an agent to start this task."
+                ? "Waiting for a bot to start this task."
                 : active(task)
-                  ? "Output will appear here as the agent works."
+                  ? "Output will appear here as the bot works."
                   : "This run produced no output."}
             </p>
           )}
@@ -296,7 +304,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
                     )}
                   </span>
                   <div>
-                    <strong>{activity.name}</strong>
+                    <strong>{toolName(activity.name)}</strong>
                     <span className="kd-task-event-status">
                       {activity.status === "approval_required"
                         ? "Needs approval"
@@ -378,7 +386,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
             <span>
               <strong>{item.prompt}</strong>
               <small>
-                {agent?.name || "Agent"}
+                {agent?.name || "Bot"}
                 <span>{formatTime(item.createdAt)}</span>
                 {!matchesFilter(saved, filter) && <span>Parent task</span>}
               </small>
@@ -417,30 +425,40 @@ export function Tasks({ s }: { s: WorkspaceState }) {
       <div className="kd-page-head">
         <div>
           <h1>Tasks</h1>
-          <p>Follow your agents and the work they delegate.</p>
+          <p>Follow your bots and the work they delegate.</p>
         </div>
-        <button
-          className="kd-button primary"
-          disabled={!supported}
-          onClick={() => {
-            setDialogError("");
-            setModel(defaultModel(agentId));
-            setCreating(true);
-          }}
-        >
-          <Plus size={15} />
-          Delegate a task
-        </button>
+        {supported && (
+          <button
+            className="kd-button primary"
+            onClick={() => {
+              setDialogError("");
+              setModel(defaultModel(agentId));
+              setCreating(true);
+            }}
+          >
+            <Plus size={15} />
+            Delegate a task
+          </button>
+        )}
       </div>
+      {s.adapter?.mode === "demo" && (
+        <p className="kd-info-banner">
+          Scripted task playback. No models, tools or background jobs run here.
+        </p>
+      )}
       {!supported ? (
         <Empty
           title="Connect a task-capable Core"
-          description="Task execution and delegation become available when your connected service supports them."
-        />
+          description="Connect Kozmo Core to run tasks and follow the work your bots delegate."
+        >
+          <button className="kd-button" onClick={() => s.setView("Settings")}>
+            Open Settings
+          </button>
+        </Empty>
       ) : s.data.tasks.length === 0 ? (
         <Empty
           title="No tasks yet"
-          description="Give an agent a task. Its progress, tools, and result will appear here."
+          description="Give a bot a task. Its progress, tools, and result will appear here."
         />
       ) : (
         <>
@@ -522,7 +540,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
             }}
           >
             <label className="kd-field">
-              Agent
+              Bot
               <select
                 value={agentId}
                 onChange={(e) => {
@@ -531,7 +549,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
                 }}
                 required
               >
-                <option value="">Choose an agent</option>
+                <option value="">Choose a bot</option>
                 {s.data.agents
                   .filter((a) => !a.archived)
                   .map((a) => (
@@ -551,7 +569,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
                 <option value="">Choose a model</option>
                 {models.map((id) => (
                   <option key={id} value={id}>
-                    {id}
+                    {id === "demo" ? "Demo model" : id}
                   </option>
                 ))}
               </select>
@@ -578,8 +596,9 @@ export function Tasks({ s }: { s: WorkspaceState }) {
               </p>
             )}
             <p className="kd-muted">
-              This run uses the selected model and the agent’s saved tool
-              permissions and delegation settings.
+              {s.adapter?.mode === "demo"
+                ? "This plays a scripted example using the bot’s delegation settings. No model or tools are called."
+                : "This run uses the selected model and the bot’s saved tool permissions and delegation settings."}
             </p>
             <div className="kd-dialog-actions">
               <button
@@ -596,7 +615,7 @@ export function Tasks({ s }: { s: WorkspaceState }) {
         <Dialog title="Delete this task?" onClose={() => setDeleting(null)}>
           <p className="kd-muted">
             This removes the saved task and its output. Your conversations and
-            agents are kept.
+            bots are kept.
           </p>
           <p className="kd-task-prompt">{deleting.prompt.slice(0, 160)}</p>
           <div className="kd-dialog-actions">

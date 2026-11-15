@@ -87,7 +87,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     let client: KozmoAdapter | null = null;
     void (async () => {
       try {
-        if (embedded) {
+        if (embedded || !isNativeDesktop()) {
           let storage: Storage | undefined;
           try {
             storage = window.localStorage;
@@ -95,6 +95,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
             /* Private browsing may disable storage. */
           }
           client = new DemoAdapter({ storage, delayMs: 26 });
+          setCapabilities((await client.status()).capabilities);
         } else {
           const local = await bootstrapLocalCore();
           if (disposed) return;
@@ -149,7 +150,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
           client.list("tools", signal),
           client.list("providers", signal),
           client.list("files", signal),
-          client.mode === "remote" && client.startTask
+          client.startTask
             ? client.list("tasks", signal).catch(() => [] as TaskRun[])
             : Promise.resolve([] as TaskRun[]),
         ]);
@@ -293,9 +294,8 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   useEffect(() => {
     if (
       !adapter?.startTask ||
-      adapter.mode !== "remote" ||
       connectionState !== "online" ||
-      !["Tasks", "Home"].includes(view)
+      !["Tasks", "Home", "Chats"].includes(view)
     )
       return;
     const abort = new AbortController();
@@ -310,9 +310,15 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
         }
       }
       if (!abort.signal.aborted)
-        timer = setTimeout(() => void poll(), view === "Tasks" ? 1800 : 10000);
+        timer = setTimeout(
+          () => void poll(),
+          adapter.mode === "demo" ? 250 : view === "Home" ? 10000 : 1800,
+        );
     };
-    timer = setTimeout(() => void poll(), view === "Tasks" ? 1800 : 10000);
+    timer = setTimeout(
+      () => void poll(),
+      adapter.mode === "demo" ? 250 : view === "Home" ? 10000 : 1800,
+    );
     return () => {
       clearTimeout(timer);
       abort.abort();
@@ -339,13 +345,15 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     }
   };
   const remove = async (resource: ResourceName, id: string) => {
-    if (!adapter) return;
+    if (!adapter) return false;
     try {
       await adapter.remove(resource, id);
       await refresh();
       setNotice("Deleted");
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not delete.");
+      return false;
     }
   };
   const selectAgent = (id: string) => {
@@ -381,21 +389,38 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   // While an approval is pending, Core's keep-alive progress labels must not hide "Waiting for your approval".
   const awaitingApproval = useRef(false);
   const newChat = (a?: string, initialPrompt?: string) => {
-    if (busy) return;
-    const nextAgent = a || agentId || data.agents[0]?.id || "";
+    if (busy) {
+      setNotice(
+        "Stop the current response before starting a new conversation.",
+      );
+      return;
+    }
+    const nextAgent =
+      a ||
+      data.agents.find((a) => a.id === "kozmo" && !a.archived)?.id ||
+      agentId ||
+      data.agents[0]?.id ||
+      "";
     rememberDraft();
     setConversationId(null);
     restoreDraft(null, nextAgent);
     if (initialPrompt?.trim()) {
       setPrompt(initialPrompt);
-      setFiles([]);
+      // Home's composer already owns the selected model and attachments.
+      // Keep them when moving that draft into its new conversation.
+      setFiles(nextAgent === agentId ? files : []);
       pendingSend.current = initialPrompt;
     }
     setActivity([]);
     setView("Chats");
     selectAgent(nextAgent);
+    if (initialPrompt?.trim() && nextAgent === agentId) setModel(model);
   };
   const openChat = (c: Conversation) => {
+    if (busy && c.id === conversationId) {
+      setView("Chats");
+      return;
+    }
     if (busy) {
       setNotice("Stop the current response before switching conversations.");
       return;
@@ -586,7 +611,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
             event.activity.status === "running" ||
             event.activity.status === "started"
           )
-            setProgress("Agent is working");
+            setProgress("Bot is working");
           setActivity((a) => [
             ...a.filter((x) => x.id !== event.activity.id),
             event.activity,
@@ -598,7 +623,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
         }
       }
       await refresh();
-      setProgress("Agent finished");
+      setProgress("Bot finished");
     } catch (e) {
       if (abort.signal.aborted) {
         setProgress("Response stopped");
@@ -641,46 +666,10 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
       controller.current = null;
     }
   };
-  const connect = async (url: string, token: string) => {
-    if (busy)
-      throw new Error("Stop the current response before switching backends.");
-    const previousOrigin = connectionOrigin.current;
-    connectionOrigin.current = "manual";
-    const epoch = ++connectionEpoch.current;
-    setConnectionState("connecting");
-    let client: HttpAdapter | null = null;
-    try {
-      client = new HttpAdapter({ baseUrl: url, token });
-      const status = await client.status();
-      if (epoch !== connectionEpoch.current) {
-        client.disconnect();
-        return;
-      }
-      if (!(await refresh(client))) {
-        client.disconnect();
-        throw new Error(
-          "Core responded, but its workspace could not be loaded. Check the API contract and access permissions.",
-        );
-      }
-      adapter?.disconnect();
-      drafts.current.clear();
-      setPrompt("");
-      setFiles([]);
-      setAdapter(client);
-      setCapabilities(status.capabilities);
-      setConversationId(null);
-      setModel("");
-      setNotice("Connected to Kozmo Core");
-      setConnectionState("online");
-    } catch (error) {
-      client?.disconnect();
-      if (epoch === connectionEpoch.current) {
-        connectionOrigin.current = previousOrigin;
-        setConnectionState("offline");
-        setConnectionRevision((value) => value + 1);
-      }
-      throw error;
-    }
+  const connect = async (_url: string, _token: string) => {
+    throw new Error(
+      "Core connections are available in the desktop app. This website only plays scripted responses.",
+    );
   };
   const useDemo = () => {
     if (busy) {
@@ -703,7 +692,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     setAdapter(new DemoAdapter({ storage, delayMs: 26 }));
     setConversationId(null);
     setModel("demo");
-    setCapabilities([]);
+    setCapabilities(["demo", "local-editing", "tasks"]);
     setNotice("Demo workspace opened");
   };
   const resetDemo = () => {
@@ -711,13 +700,12 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
       setError("Stop the current response before resetting the demo.");
       return false;
     }
-    if (!embedded) {
-      try {
-        localStorage.removeItem("kozmo.demo.v2");
-      } catch {
-        setError("Could not reset local storage. Check browser permissions.");
-        return false;
-      }
+    adapter?.disconnect();
+    try {
+      localStorage.removeItem("kozmo.demo.v2");
+    } catch {
+      setError("Could not reset local storage. Check browser permissions.");
+      return false;
     }
     useDemo();
     return true;
@@ -743,7 +731,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
       a.map((t) => (t.approvalId === id ? { ...t, status: next } : t)),
     );
     if (!allowed) setProgress("Request declined");
-    else if (!demo) setProgress("Agent is working");
+    else if (!demo) setProgress("Bot is working");
     try {
       await adapter?.approve(id, allowed);
     } catch (e) {

@@ -1,4 +1,6 @@
 import type {
+  BrowserAction,
+  BrowserFrame,
   Agent,
   BackendStatus,
   Conversation,
@@ -68,6 +70,19 @@ export function validateBackendUrl(input: string): string {
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+function validAppearance(value: unknown): boolean {
+  return (
+    record(value) &&
+    typeof value.color === "string" &&
+    /^#[0-9a-f]{6}$/i.test(value.color) &&
+    ["nomi", "round", "square"].includes(String(value.shape)) &&
+    ["general", "research", "code", "writing"].includes(String(value.eyes)) &&
+    ["none", "crown", "spark"].includes(String(value.accessory)) &&
+    (value.image === undefined ||
+      (typeof value.image === "string" &&
+        /^data:image\/(png|jpeg|webp);base64,/.test(value.image)))
+  );
+}
 function validResource(resource: ResourceName, value: unknown): boolean {
   if (!record(value) || typeof value.id !== "string") return false;
   const strings = (...keys: string[]) =>
@@ -109,6 +124,7 @@ function validResource(resource: ResourceName, value: unknown): boolean {
     case "agents":
       return (
         strings("name", "description", "avatar", "model", "instructions") &&
+        (value.appearance === undefined || validAppearance(value.appearance)) &&
         stringArray("tools") &&
         permission() &&
         typeof value.memoryEnabled === "boolean" &&
@@ -485,6 +501,23 @@ export class HttpAdapter implements KozmoAdapter {
       throw error;
     }
   }
+  async browserFrame(
+    agentId: string,
+    signal?: AbortSignal,
+  ): Promise<BrowserFrame> {
+    return this.request(`/browser/${encodeURIComponent(agentId)}`, {}, signal);
+  }
+  async browserControl(
+    agentId: string,
+    action: BrowserAction | { type: "takeover" | "resume" | "close" },
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.request(
+      `/browser/${encodeURIComponent(agentId)}`,
+      { method: "POST", body: JSON.stringify(action) },
+      signal,
+    );
+  }
   async status(signal?: AbortSignal): Promise<BackendStatus> {
     return backendStatus(await this.request("/status", {}, signal));
   }
@@ -843,12 +876,27 @@ export const demoAgents: Agent[] = [
   {
     id: "kozmo",
     name: "Kozmo",
-    description: "General questions and planning.",
+    description:
+      "Your chief of staff. Coordinates your team and brings the results together.",
     avatar: "general",
     model: "demo",
     instructions:
       "Be clear, resourceful and thoughtful. Ask before taking consequential actions.",
-    tools: ["web_search", "web_fetch", "file_read", "file_list"],
+    tools: [
+      "web_search",
+      "web_fetch",
+      "file_read",
+      "file_list",
+      "file_write",
+      "text_search",
+      "shell_run",
+    ],
+    delegation: {
+      enabled: true,
+      agentIds: ["atlas", "ada", "muse"],
+      maxDepth: 2,
+      maxSteps: 8,
+    },
     permissions: "ask",
     memoryEnabled: true,
     favorite: true,
@@ -856,7 +904,7 @@ export const demoAgents: Agent[] = [
   {
     id: "atlas",
     name: "Atlas",
-    description: "Code review and programming help.",
+    description: "Software engineering and code review.",
     avatar: "code",
     model: "demo",
     instructions: "Review code carefully and explain technical tradeoffs.",
@@ -876,7 +924,7 @@ export const demoAgents: Agent[] = [
   {
     id: "ada",
     name: "Ada",
-    description: "Research and source summaries.",
+    description: "Research and evidence synthesis.",
     avatar: "research",
     model: "demo",
     instructions:
@@ -1016,6 +1064,12 @@ function seed(): { [K in ResourceName]: ResourceMap[K][] } {
     ],
     tools: [
       [
+        "browser",
+        "Live browser sessions require the desktop app and are unavailable in this demo",
+        "browser",
+        "ask",
+      ],
+      [
         "web_search",
         "Search the web and return the top results",
         "browser",
@@ -1058,7 +1112,7 @@ function seed(): { [K in ResourceName]: ResourceMap[K][] } {
       name: id.replaceAll("_", " "),
       description,
       kind: kind as Tool["kind"],
-      status: "demo" as const,
+      status: id === "browser" ? ("unavailable" as const) : ("demo" as const),
       permission: permission as Permission,
     })),
     providers: [
@@ -1131,6 +1185,8 @@ export class DemoAdapter implements KozmoAdapter {
   private readonly storage?: Pick<Storage, "getItem" | "setItem">;
   private readonly delayMs: number;
   private approvals = new Map<string, (approved: boolean) => void>();
+  private runs = new Map<string, AbortController>();
+  private closed = false;
   constructor(options: DemoAdapterOptions = {}) {
     this.storage = options.storage;
     this.delayMs = options.delayMs ?? 20;
@@ -1139,6 +1195,24 @@ export class DemoAdapter implements KozmoAdapter {
         this.storage?.getItem(DEMO_STORAGE_KEY) ?? "null",
       );
       if (record(saved) && saved.tasks === undefined) saved.tasks = [];
+      // Additive v2 migration keeps returning visitors' edits, including characters.
+      if (record(saved) && Array.isArray(saved.agents)) {
+        for (const agent of saved.agents) {
+          if (!record(agent)) continue;
+          if (
+            agent.appearance !== undefined &&
+            !validAppearance(agent.appearance)
+          )
+            delete agent.appearance;
+          if (agent.id === "kozmo" && agent.delegation === undefined)
+            agent.delegation = structuredClone(demoAgents[0].delegation);
+          if (
+            agent.id === "kozmo" &&
+            agent.description === "General questions and planning."
+          )
+            agent.description = demoAgents[0].description;
+        }
+      }
       if (
         record(saved) &&
         Object.keys(this.data).every(
@@ -1150,6 +1224,20 @@ export class DemoAdapter implements KozmoAdapter {
         )
       ) {
         this.data = saved as typeof this.data;
+        if (!this.data.tools.some((tool) => tool.id === "browser"))
+          this.data.tools.unshift(
+            seed().tools.find((tool) => tool.id === "browser")!,
+          );
+        for (const task of this.data.tasks) {
+          if (
+            ["queued", "running", "awaiting_approval"].includes(task.status)
+          ) {
+            task.status = "interrupted";
+            task.error =
+              "Scripted playback stopped when the demo was reloaded. Retry the parent task to play it again.";
+            delete task.pendingApprovalId;
+          }
+        }
         for (const conversation of this.data.conversations) {
           for (const message of conversation.messages) {
             if (message.status === "streaming") message.status = "cancelled";
@@ -1168,8 +1256,10 @@ export class DemoAdapter implements KozmoAdapter {
     } catch {
       /* Corrupted or unavailable browser storage falls back to the explicit demo seed. */
     }
+    this.persist();
   }
   private persist(): void {
+    if (this.closed) return;
     try {
       this.storage?.setItem(DEMO_STORAGE_KEY, JSON.stringify(this.data));
     } catch {
@@ -1177,8 +1267,15 @@ export class DemoAdapter implements KozmoAdapter {
     }
   }
   disconnect(): void {
+    if (this.closed) return;
+    for (const controller of this.runs.values()) controller.abort();
+    for (const task of this.data.tasks)
+      if (["queued", "running", "awaiting_approval"].includes(task.status))
+        task.status = "cancelled";
     for (const approve of this.approvals.values()) approve(false);
     this.approvals.clear();
+    this.persist();
+    this.closed = true;
   }
   async status(signal?: AbortSignal): Promise<BackendStatus> {
     checkAbort(signal);
@@ -1187,7 +1284,7 @@ export class DemoAdapter implements KozmoAdapter {
       version: "0.1.0",
       apiVersion: API_VERSION,
       mode: "demo",
-      capabilities: ["demo", "local-editing"],
+      capabilities: ["demo", "local-editing", "tasks"],
     };
   }
   async list<K extends ResourceName>(
@@ -1206,6 +1303,11 @@ export class DemoAdapter implements KozmoAdapter {
     if (!value.id)
       throw new ApiError(
         "This item needs an ID before it can be saved.",
+        "INVALID_INPUT",
+      );
+    if (!validResource(resource, value))
+      throw new ApiError(
+        "This demo record has an invalid shape.",
         "INVALID_INPUT",
       );
     const items = this.data[resource] as ResourceMap[K][];
@@ -1241,6 +1343,196 @@ export class DemoAdapter implements KozmoAdapter {
     this.data.conversations.unshift(conversation);
     this.persist();
     return structuredClone(conversation);
+  }
+  async startTask(input: NewTask, signal?: AbortSignal): Promise<TaskRun> {
+    checkAbort(signal);
+    const agent = this.data.agents.find(
+      (a) => a.id === input.agentId && !a.archived,
+    );
+    if (!agent || !input.prompt.trim())
+      throw new ApiError(
+        "Choose a bot and describe a task to play.",
+        "INVALID_INPUT",
+      );
+    const now = new Date().toISOString();
+    const task: TaskRun = {
+      ...input,
+      id: makeId(),
+      model: "demo",
+      status: "queued",
+      output: "",
+      children: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.tasks.push(task);
+    const controller = new AbortController();
+    this.runs.set(task.id, controller);
+    this.persist();
+    void this.playTask(task, agent, controller.signal);
+    return structuredClone(task);
+  }
+  /** A local playback clock, never a model call, subprocess or network request. */
+  private async playTask(
+    task: TaskRun,
+    agent: Agent,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const children: TaskRun[] = [];
+    const update = (
+      item: TaskRun,
+      status: TaskRun["status"],
+      output = item.output,
+    ) => {
+      item.status = status;
+      item.output = output;
+      item.updatedAt = new Date().toISOString();
+      this.persist();
+    };
+    try {
+      update(task, "running");
+      await delay(this.delayMs * 25, signal);
+      const eligible = agent.delegation?.enabled
+        ? this.data.agents
+            .filter(
+              (a) =>
+                !a.archived &&
+                a.id !== agent.id &&
+                agent.delegation!.agentIds.includes(a.id),
+            )
+            .slice(0, 3)
+        : [];
+      const assignments: Record<string, [string, string]> = {
+        atlas: [
+          "Outline implementation and checks",
+          "Implementation outline: build one useful flow, add explicit error handling, and check the result at desktop and phone widths. No code was executed.",
+        ],
+        ada: [
+          "Compare the research and flag open questions",
+          "Research outline: compare primary sources, keep links beside each claim, and flag assumptions before making a decision. No sources were fetched.",
+        ],
+        muse: [
+          "Draft the launch message",
+          "Launch draft: Meet your new workspace. Bring your ideas, give each bot a clear job, and keep the next step close to the work. This is a sample draft.",
+        ],
+      };
+      for (const specialist of eligible) {
+        const now = new Date().toISOString();
+        const child: TaskRun = {
+          id: makeId(),
+          parentId: task.id,
+          agentId: specialist.id,
+          model: "demo",
+          prompt: `Scripted: ${assignments[specialist.id]?.[0] ?? "Prepare a specialist outline"}`,
+          status: "queued",
+          output: "",
+          children: [],
+          createdAt: now,
+          updatedAt: now,
+        };
+        children.push(child);
+        task.children.push(child.id);
+        this.data.tasks.push(child);
+      }
+      if (children.length) {
+        task.activities = [
+          {
+            id: makeId(),
+            name: "delegate_task",
+            status: "running",
+            description: `Scripted handoff to ${eligible.map((a) => a.name).join(", ")}. No bots or models are called.`,
+          },
+        ];
+        this.persist();
+        await delay(this.delayMs * 25, signal);
+        for (const child of children) update(child, "running");
+        for (const child of children) {
+          await delay(this.delayMs * 40, signal);
+          update(
+            child,
+            "completed",
+            `${assignments[child.agentId]?.[1] ?? "Specialist outline prepared for review."}\n\n*Scripted demo result. No model or tools were called.*`,
+          );
+        }
+        task.activities[0].status = "completed";
+      } else {
+        await delay(this.delayMs * 40, signal);
+      }
+      checkAbort(signal);
+      update(
+        task,
+        "completed",
+        children.length
+          ? `## Scripted team summary\n\n${children.map((child) => `**${eligible.find((a) => a.id === child.agentId)!.name}**\n\n${child.output.split("\n\n")[0]}`).join("\n\n")}\n\nKozmo brings these sample contributions together: confirm the goal, review the evidence, build the first flow, then refine the launch draft.\n\n*Demo response: delegation and results are scripted. No model, network request or command was run.*`
+          : `## Scripted task result\n\nA sample outline: clarify the goal, identify the smallest useful next step, and review the result.\n\n*Demo response: no model, network request or command was run.*`,
+      );
+    } catch (error) {
+      const status = signal.aborted ? "cancelled" : "failed";
+      for (const child of children)
+        if (["queued", "running"].includes(child.status)) update(child, status);
+      for (const activity of task.activities ?? [])
+        if (activity.status === "running") activity.status = "failed";
+      if (!signal.aborted)
+        task.error =
+          error instanceof Error ? error.message : "Scripted playback failed.";
+      update(task, status);
+    } finally {
+      this.runs.delete(task.id);
+    }
+  }
+  async *watchTask(
+    id: string,
+    signal?: AbortSignal,
+  ): AsyncGenerator<TaskEvent> {
+    let previous = "";
+    while (true) {
+      checkAbort(signal);
+      const task = this.data.tasks.find((t) => t.id === id);
+      if (!task)
+        throw new ApiError("This demo task no longer exists.", "NOT_FOUND");
+      const current = JSON.stringify(task);
+      if (current !== previous) {
+        yield { type: "task", task: structuredClone(task) };
+        previous = current;
+      }
+      if (
+        ["completed", "failed", "cancelled", "interrupted"].includes(
+          task.status,
+        )
+      )
+        return;
+      await delay(Math.max(1, this.delayMs * 2), signal);
+    }
+  }
+  async cancelTask(id: string, signal?: AbortSignal): Promise<void> {
+    checkAbort(signal);
+    const task = this.data.tasks.find((t) => t.id === id);
+    if (!task)
+      throw new ApiError("This demo task no longer exists.", "NOT_FOUND");
+    // A delegated branch shares one playback clock, so stopping it stops its parent too.
+    this.runs.get(task.parentId ?? task.id)?.abort();
+  }
+  async retryTask(id: string, signal?: AbortSignal): Promise<TaskRun> {
+    checkAbort(signal);
+    const task = this.data.tasks.find((t) => t.id === id);
+    if (!task)
+      throw new ApiError("This demo task no longer exists.", "NOT_FOUND");
+    if (
+      task.parentId ||
+      ["queued", "running", "awaiting_approval"].includes(task.status)
+    )
+      throw new ApiError(
+        "Stop the playback first, then retry its parent task.",
+        "INVALID_INPUT",
+      );
+    return this.startTask(
+      {
+        agentId: task.agentId,
+        prompt: task.prompt,
+        conversationId: task.conversationId,
+      },
+      signal,
+    );
   }
   async *streamMessage(
     input: SendMessageInput,
@@ -1283,13 +1575,46 @@ export class DemoAdapter implements KozmoAdapter {
         ),
         activity,
       ];
+      this.persist();
     };
     let completed = false;
+    let playbackId: string | undefined;
     try {
       yield { type: "start", messageId };
       let response = demoResponse(input.content);
       const agent = this.data.agents.find((a) => a.id === input.agentId);
+      const delegating =
+        input.agentMode &&
+        agent?.delegation?.enabled &&
+        /\b(delegat\w*|team|coordinate|plan|project|launch|atlas|ada|muse)\b/i.test(
+          input.content,
+        );
+      if (delegating) {
+        const task = await this.startTask(
+          {
+            agentId: agent.id,
+            prompt: input.content,
+            conversationId: conversation.id,
+          },
+          signal,
+        );
+        playbackId = task.id;
+        for await (const event of this.watchTask(task.id, signal)) {
+          if (event.type !== "task") continue;
+          for (const activity of event.task.activities ?? []) {
+            record(activity);
+            yield { type: "tool", activity };
+          }
+          if (event.task.status === "completed") response = event.task.output;
+          else if (
+            ["cancelled", "failed", "interrupted"].includes(event.task.status)
+          )
+            response =
+              "Scripted playback stopped. No model or tools were called. You can retry the parent task in Tasks.";
+        }
+      }
       if (
+        !delegating &&
         input.agentMode &&
         agent?.tools.some((t) => t.startsWith("web_")) &&
         !/\b(terminal|execute|delete|run|command)\b/i.test(input.content)
@@ -1321,10 +1646,12 @@ export class DemoAdapter implements KozmoAdapter {
         response = demoAgentResponse(query);
       }
       if (
+        !delegating &&
         /\b(terminal|execute|delete|run code|run|command)\b/i.test(
           input.content,
         ) &&
-        (!input.agentMode || agent?.tools.includes("shell_run"))
+        input.agentMode &&
+        agent?.tools.includes("shell_run")
       ) {
         const approvalId = makeId();
         const activity = {
@@ -1393,8 +1720,17 @@ export class DemoAdapter implements KozmoAdapter {
       };
       yield { type: "done", messageId };
     } finally {
+      if (!completed && playbackId) await this.cancelTask(playbackId);
       if (!completed)
         assistant.status = signal?.aborted ? "cancelled" : "failed";
+      for (const activity of assistant.activities ?? []) {
+        if (
+          ["running", "started", "approval_required"].includes(activity.status)
+        ) {
+          activity.status = "failed";
+          delete activity.approvalId;
+        }
+      }
       this.persist();
     }
   }
@@ -1444,13 +1780,13 @@ export class DemoAdapter implements KozmoAdapter {
   }
 }
 function demoAgentResponse(query: string): string {
-  return `Here is what I found for **${query}**.\n\n1. I searched the web and opened the most relevant page.\n2. I compared the main points and kept the source link beside each one.\n3. Anything I could not confirm is marked as uncertain.\n\nIn a connected workspace, this answer would quote the real pages it read, with their URLs.\n\n*Demo response: the search and page read above are scripted. No model, network request, or command was run.*`;
+  return `## Scripted search example\n\nFor **${query}**, the desktop app would search the web, open relevant pages, compare their evidence and cite the original URLs.\n\nThe activity above plays that sequence without fetching any pages. It contains no real search results.\n\n*Demo response: the search and page read above are scripted. No model, network request, or command was run.*`;
 }
 function demoResponse(content: string): string {
   if (/\b(terminal|execute|run|command|deploy|server|vps)\b/i.test(content))
     return "In a connected workspace, the approved command would run on this computer or on the agent’s SSH server, and I would read its output before answering. Each command waits for your approval first.\n\n*Demo response: nothing was executed. No model, network request, or command was run.*";
   const suffix =
-    "\n\n*Demo response. No model or backend was called. Connect the local service to use your own account.*";
+    "\n\n*Demo response. No model or backend was called. Use the desktop app to connect your own account.*";
   if (/\b(code|build|function|typescript|python|app)\b/i.test(content)) {
     return (
       "A good place to start is a small, clear contract. Here’s a TypeScript example you can build on:\n\n```typescript\ninterface Project {\n  name: string;\n  goal: string;\n}\n\nfunction nextStep(project: Project): string {\n  return `Define the first milestone for ${project.name}.`;\n}\n```\n\nKeep the first milestone focused: one useful flow, explicit error handling, and a way to verify it." +
@@ -1464,7 +1800,7 @@ function demoResponse(content: string): string {
     );
   }
   return (
-    "You can try creating an agent from the sidebar. Set its name and instructions, then start a conversation with it.\n\nTo group related conversations, create a project and assign agents to it. The standalone demo saves your changes in this browser when local storage is available; the homepage preview is temporary." +
+    "You can try creating a bot from the sidebar. Set its name, character and instructions, then start a conversation with it.\n\nAsk Kozmo to plan a project with the team to see scripted delegation to Atlas, Ada and Muse.\n\nYour demo changes are saved in this browser when local storage is available." +
     suffix
   );
 }

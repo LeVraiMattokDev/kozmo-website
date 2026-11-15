@@ -1,7 +1,8 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   ArrowRight,
+  X,
   Check,
   ChevronRight,
   HardDrive,
@@ -25,7 +26,7 @@ const sections = [
   "Subscriptions",
   "AI providers",
   "Models",
-  "Agent defaults",
+  "Bot defaults",
   "Security",
   "Storage",
   "About Kozmo",
@@ -37,29 +38,37 @@ export function ConnectionForm({
   s: WorkspaceState;
   onConnected?: () => void;
 }) {
-  const [url, setUrl] = useState("http://localhost:8080");
+  const [url, setUrl] = useState("http://127.0.0.1:8080");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
   const [local, setLocal] = useState(true);
+  if (s.adapter?.mode === "demo")
+    return (
+      <p className="kd-settings-note">
+        Core connections are available in the desktop app. This website only
+        plays scripted responses and never connects to a backend.
+      </p>
+    );
   return (
     <div className="kd-connection-form">
       <div className="kd-connection-choices">
         <button
           className={local ? "active" : ""}
+          aria-pressed={local}
           onClick={() => {
             setLocal(true);
-            setUrl("http://localhost:8080");
+            setUrl("http://127.0.0.1:8080");
             setMessage("");
           }}
         >
           <Laptop size={22} />
           <strong>On this computer</strong>
-          <small>Connect to local Core</small>
         </button>
         <button
           className={!local ? "active" : ""}
+          aria-pressed={!local}
           onClick={() => {
             setLocal(false);
             setUrl("https://");
@@ -68,15 +77,17 @@ export function ConnectionForm({
         >
           <Server size={22} />
           <strong>On your server</strong>
-          <small>VPS, NAS, or home server</small>
         </button>
       </div>
       {local && (
-        <p className="kd-settings-note">
-          Run npm run dev:core from the Kozmo source. Use the printed address,
-          then open the private session-token file at the path printed by Core
-          and paste its contents below.
-        </p>
+        <details className="kd-core-help">
+          <summary>Starting Core from source</summary>
+          <p>
+            Run <code>npm run dev:core</code> from the Kozmo source. Use the
+            printed address and paste the contents of its private{" "}
+            <code>session-token</code> file below.
+          </p>
+        </details>
       )}
       <form
         onSubmit={async (e) => {
@@ -103,7 +114,7 @@ export function ConnectionForm({
         }}
       >
         <label className="kd-field">
-          Backend URL
+          Core URL
           <input
             type="url"
             required
@@ -231,10 +242,10 @@ export function Settings({
   const [providerError, setProviderError] = useState("");
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState({
-    name: "Your workspace",
+    name: "Personal workspace",
     compact: false,
     reduceMotion: false,
-    theme: "system",
+    theme: "dark",
     defaultAgent: "",
     remember: true,
   });
@@ -304,6 +315,7 @@ export function Settings({
           <button
             className={section === item ? "active" : ""}
             key={item}
+            aria-current={section === item ? "page" : undefined}
             onClick={() => changeSection(item)}
           >
             {item}
@@ -483,7 +495,7 @@ export function Settings({
             {!s.data.providers.some((p) => p.source !== "subscription") && (
               <p className="kd-settings-note">
                 Add an API provider or a local Ollama connection to choose its
-                models in your agents.
+                models in your bots.
               </p>
             )}
             {s.data.providers
@@ -595,10 +607,10 @@ export function Settings({
             ))}
           </>
         )}
-        {section === "Agent defaults" && (
+        {section === "Bot defaults" && (
           <>
             <label className="kd-field">
-              Default agent
+              Default bot
               <select
                 value={settings.defaultAgent || s.agentId}
                 onChange={(e) => {
@@ -617,14 +629,14 @@ export function Settings({
               <div>
                 <strong>Tool approval</strong>
                 <p>
-                  New agents ask before sensitive actions. Customize permissions
-                  in each agent’s editor.
+                  New bots ask before sensitive actions. Customize permissions
+                  in each bot’s editor.
                 </p>
               </div>
               <ShieldCheck size={20} />
             </div>
             <button className="kd-button" onClick={() => s.setView("Agents")}>
-              Manage agents
+              Manage bots
             </button>
           </>
         )}
@@ -676,23 +688,26 @@ export function Settings({
                   {s.capabilities.includes("ephemeral-storage")
                     ? "These records are held in memory and disappear when the local service stops."
                     : s.adapter?.mode === "remote"
-                      ? "Your agents, conversations, memory, and tasks are stored by the connected service."
-                      : "Sample conversations, agent configurations, projects, drafts, and notes are saved in this browser."}
+                      ? "Your bots, conversations, memory, and tasks are stored by the connected service."
+                      : "Sample conversations, bot configurations, projects, drafts, and notes are saved in this browser."}
                 </p>
               </div>
               <HardDrive size={22} />
             </div>
             <p className="kd-settings-note">
-              Demo data is not encrypted. Keep sensitive information out of the
-              demo. Remote conversations are managed by your backend.
+              {s.adapter?.mode === "demo"
+                ? "Demo data is not encrypted. Keep sensitive information out of the demo."
+                : "Your connected Core manages storage. Disconnecting this app keeps its saved records."}
             </p>
-            <button
-              className="kd-button danger"
-              disabled={s.busy || s.adapter?.mode !== "demo"}
-              onClick={() => setConfirmReset(true)}
-            >
-              Reset demo workspace
-            </button>
+            {s.adapter?.mode === "demo" && (
+              <button
+                className="kd-button danger"
+                disabled={s.busy}
+                onClick={() => setConfirmReset(true)}
+              >
+                Reset demo workspace
+              </button>
+            )}
           </>
         )}
         {section === "About Kozmo" && (
@@ -702,13 +717,13 @@ export function Settings({
             <p>Your AI, your universe.</p>
             <span>Developer preview · 0.1.0</span>
             <p>
-              A self-hostable workspace for personal AI agents.
+              A self-hostable workspace for personal AI bots.
               <br />
               Built with React, TypeScript, and Tauri.
             </p>
             <p className="kd-settings-note">
-              The local service supports text conversations with official agent
-              CLIs. Signed desktop releases are not available yet.
+              The local service supports text conversations with official CLIs.
+              Signed desktop releases are not available yet.
             </p>
           </div>
         )}
@@ -899,8 +914,8 @@ export function Settings({
           onClose={() => setConfirmReset(false)}
         >
           <p className="kd-muted">
-            This removes local demo conversations, agents, projects, memories,
-            and automation drafts. Your connected backend is unaffected.
+            This removes local demo conversations, bots, projects, memories, and
+            automation drafts. Your connected backend is unaffected.
           </p>
           <div className="kd-dialog-actions">
             <button
@@ -925,46 +940,39 @@ export function Settings({
 }
 export function Onboarding({ s }: { s: WorkspaceState }) {
   const [step, setStep] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement;
-    function trap(e: KeyboardEvent) {
-      if (e.key !== "Tab") return;
-      const items = ref.current?.querySelectorAll<HTMLElement>(
-        "button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)",
-      );
-      if (!items?.length) return;
-      const first = items[0],
-        last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", trap);
-    return () => {
-      document.removeEventListener("keydown", trap);
-      previous?.focus();
-    };
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    el?.showModal();
+    return () => el?.close();
   }, []);
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    const heading = ref.current?.querySelector("h1");
+    heading?.setAttribute("tabindex", "-1");
+    heading?.focus({ preventScroll: true });
   }, [step]);
   return (
-    <div
+    <dialog
       ref={ref}
       className="kd-onboarding"
-      role="dialog"
-      aria-modal="true"
       aria-label="Welcome to Kozmo"
+      onCancel={(e) => {
+        e.preventDefault();
+        e.currentTarget.close();
+        s.finishOnboarding();
+      }}
     >
       <div className="kd-onboarding-brand">
         <Logo size={28} wordmark={false} />
         <strong>kozmo</strong>
         <span>First things first</span>
+        <button
+          className="kd-icon-btn"
+          aria-label="Close welcome tour"
+          onClick={s.finishOnboarding}
+        >
+          <X size={18} />
+        </button>
       </div>
       <div className="kd-onboarding-content">
         {step === 0 ? (
@@ -978,7 +986,7 @@ export function Onboarding({ s }: { s: WorkspaceState }) {
               in one workspace.
             </h1>
             <p>
-              Create agents with their own instructions and group related
+              Create bots with their own instructions and group related
               conversations into projects.
             </p>
             <button className="kd-button primary" onClick={() => setStep(1)}>
@@ -1015,7 +1023,7 @@ export function Onboarding({ s }: { s: WorkspaceState }) {
         ) : step === 2 ? (
           <>
             <span className="kd-step-label">Your intelligence</span>
-            <h1>Choose the account you want to use.</h1>
+            <h1>Bring your AI accounts.</h1>
             <p>
               Connect the official Codex, Claude Code, or Gemini CLI through the
               local service to use your existing account. API providers remain
@@ -1046,8 +1054,8 @@ export function Onboarding({ s }: { s: WorkspaceState }) {
             <h1>Your workspace is ready.</h1>
             <p>
               {s.adapter?.mode === "demo"
-                ? "Try a conversation or create an agent. The demo uses sample responses."
-                : "Your Core is connected. Configure a model provider in Settings to start working with your agents."}
+                ? "Try a conversation or create a bot. The demo uses sample responses."
+                : "Your Core is connected. Start a conversation with a connected account, or add one in Settings."}
             </p>
             <button className="kd-button primary" onClick={s.finishOnboarding}>
               Enter your workspace <ArrowRight size={16} />
@@ -1069,6 +1077,6 @@ export function Onboarding({ s }: { s: WorkspaceState }) {
           <span className={step >= i ? "active" : ""} key={i} />
         ))}
       </div>
-    </div>
+    </dialog>
   );
 }

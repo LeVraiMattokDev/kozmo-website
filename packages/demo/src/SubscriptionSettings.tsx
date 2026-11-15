@@ -89,7 +89,7 @@ export function SubscriptionSettings({
       <p className="kd-settings-note">
         Bring the accounts you already use. Kozmo talks to the official CLIs on
         the computer running its local service. Sign in there; your account
-        credentials never go into the website.
+        credentials stay with those CLIs.
       </p>
       {!remote && (
         <div className="kd-subscription-intro">
@@ -199,9 +199,9 @@ export function SubscriptionSettings({
       </div>
       <p className="kd-settings-note">
         A subscription is subject to the provider’s eligibility and usage
-        limits. The browser demo uses sample responses. Use Chats for
-        conversations and Tasks for work with permitted tools. File attachments
-        and scheduled runs are not available.
+        limits. The demo uses sample responses. Your bots can work with
+        permitted tools in conversations and Tasks. File attachments and
+        scheduled runs are not available.
       </p>
     </>
   );

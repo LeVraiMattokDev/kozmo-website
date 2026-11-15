@@ -574,14 +574,14 @@
 @media (prefers-reduced-motion: no-preference) {
   .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent {
     transition:
-      border-color 180ms,
-      box-shadow 180ms;
+      border-color var(--motion-fast) var(--motion-ease),
+      box-shadow var(--motion-fast) var(--motion-ease);
   }
   .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent:hover {
     box-shadow: 0 7px 22px #00000008;
   }
   .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent-open .agent-avatar {
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform var(--motion-fast) var(--motion-ease);
   }
   .kozmo-workspace:not(.kd-reduced-motion)
     .kd-home-agent-open:is(:hover, :focus-visible)
@@ -589,7 +589,7 @@
     transform: translateY(-3px) rotate(-3deg);
   }
   .kozmo-workspace:not(.kd-reduced-motion) .kd-home-card-footer > svg {
-    transition: transform 180ms;
+    transition: transform var(--motion-fast) var(--motion-ease);
   }
   .kozmo-workspace:not(.kd-reduced-motion)
     .kd-home-agent-open:is(:hover, :focus-visible)
@@ -670,4 +670,46 @@
   overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Delegated work summary above a conversation. */
+.kd-team-work {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--kd-border);
+  max-height: 210px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.kd-team-work h2 {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.kd-team-work > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 6px 0;
+}
+.kd-team-work-copy {
+  flex: 1;
+  min-width: 0;
+}
+.kd-team-work > div > .agent-avatar {
+  flex: 0 0 auto;
+}
+.kd-team-work-state {
+  color: var(--kd-muted);
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+.kd-team-work [data-status="completed"] > .kd-team-work-state {
+  color: var(--kd-success);
+}
+.kd-team-work small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--kd-muted);
 }

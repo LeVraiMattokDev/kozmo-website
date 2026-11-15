@@ -1,54 +1,72 @@
 import Link from "next/link";
-import { Github, ArrowUpRight, BookOpen, Code2 } from "lucide-react";
 import { SiteShell } from "../../components/SiteChrome";
-export const metadata = { title: "Community" };
+import { pageMetadata } from "../../lib/metadata";
+export const metadata = pageMetadata(
+  "Community and source access",
+  "Kozmo’s repositories are currently private. Find the working demo, build documentation and architecture notes. No public community channel has been announced.",
+  "/community/",
+);
 export default function Community() {
   return (
     <SiteShell>
-      <div className="page-heading">
-        <Github aria-hidden="true" size={38} strokeWidth={1.2} />
+      <header className="page-heading wrap">
         <h1 id="content" tabIndex={-1}>
-          Contribute to Kozmo.
+          A project
+          <br />
+          taking shape.
         </h1>
         <p>
-          Kozmo’s source is provided under the MIT license. A public GitHub
-          repository and community channels have not been announced yet.
+          Kozmo is MIT licensed and in beta. Its source repositories are
+          currently private. No public community channel or contribution route
+          has been announced.
         </p>
-      </div>
-      <div className="community-content">
-        <div className="info-band">
-          <Code2 aria-hidden="true" size={23} />
-          <div>
-            <h2>Run the source locally.</h2>
-            <p>
-              The website and application have separate source repositories.
-              Each includes its own dependencies and development commands.
-              Access to the repositories is currently private.
-            </p>
-          </div>
+      </header>
+      <div className="community-body wrap">
+        <div className="community-statement">
+          <h2>
+            For now, <br />
+            come take a look.
+          </h2>
+          <p>
+            The demo is available without an account. The docs explain what the
+            product does today and what building it requires. Public source
+            access is not available yet.
+          </p>
         </div>
-        <div className="community-links">
-          <Link href="/docs/install/">
-            <BookOpen aria-hidden="true" size={20} />
+        <nav className="resource-links" aria-label="Explore Kozmo">
+          <Link href="/demo/" prefetch={false}>
             <span>
-              Build from source
-              <small>Set up a local development environment.</small>
+              Try the browser demo
+              <small>Explore a sample workspace with scripted responses.</small>
             </span>
-            <ArrowUpRight aria-hidden="true" size={18} />
+            <span aria-hidden="true">↗</span>
+          </Link>
+          <Link href="/docs/install/">
+            <span>
+              Read the build guide
+              <small>
+                Requirements and commands for people with source access.
+              </small>
+            </span>
+            <span aria-hidden="true">↗</span>
           </Link>
           <Link href="/docs/architecture/">
-            <Code2 aria-hidden="true" size={20} />
             <span>
               Understand the architecture
-              <small>Understand the app and website repositories.</small>
+              <small>
+                How the desktop, Core, providers and tools fit together.
+              </small>
             </span>
-            <ArrowUpRight aria-hidden="true" size={18} />
+            <span aria-hidden="true">↗</span>
           </Link>
-        </div>
-        <p className="muted">
-          We’ll link the official repository here when it’s available. No
-          unofficial downloads or substitute repositories.
-        </p>
+          <Link href="/docs/security/">
+            <span>
+              Read the security notes
+              <small>Permissions, storage and the limits of approvals.</small>
+            </span>
+            <span aria-hidden="true">↗</span>
+          </Link>
+        </nav>
       </div>
     </SiteShell>
   );

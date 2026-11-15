@@ -26,13 +26,20 @@ const display = localFont({
   display: "swap",
 });
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kozmo.ch"),
   title: {
-    default: "Kozmo: Your agents. Your universe.",
+    default: "Kozmo | Your own team of AI bots",
     template: "%s | Kozmo",
   },
   description:
-    "Use Codex, Claude Code, and Gemini in one workspace. Create agents, organize conversations by project, and connect your existing accounts locally.",
-  icons: { icon: "/favicon.svg" },
+    "AI bots with memory, a real browser, a terminal and files in one desktop workspace.",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: "/brand/apple-touch-icon.png",
+  },
 };
 export default function RootLayout({
   children,

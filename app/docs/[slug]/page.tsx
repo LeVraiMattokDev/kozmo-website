@@ -1,3 +1,4 @@
+import { pageMetadata } from "../../../lib/metadata";
 import { notFound } from "next/navigation";
 import { DocsContent, docPages } from "../../../components/DocsContent";
 
@@ -14,7 +15,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const page = docPages.find((item) => item.slug === slug);
-  return { title: page?.title ?? "Documentation", description: page?.lead };
+  if (!page) notFound();
+  return pageMetadata(
+    page.title.replace(/\.$/, ""),
+    page.lead,
+    `/docs/${slug}/`,
+  );
 }
 
 export default async function DocumentationPage({ params }: PageProps) {

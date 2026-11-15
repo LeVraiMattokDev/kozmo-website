@@ -19,12 +19,27 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
-import { AgentAvatar, Composer, CopyButton, Dialog, Empty } from "./components";
-import type { ToolActivity } from "@kozmo/types";
+import {
+  AgentAvatar,
+  Composer,
+  CopyButton,
+  Dialog,
+  Empty,
+  toolName,
+  formatApprovalPayload,
+} from "./components";
+import type { ToolActivity, Approval } from "@kozmo/types";
 import type { WorkspaceState } from "./useWorkspace";
 /** Suggestions that match what the selected agent can actually do. */
 function suggestionsFor(tools: string[] = [], kind = "general") {
   const items: { Icon: typeof Globe; label: string; prompt: string }[] = [];
+  if (kind === "general")
+    items.push({
+      Icon: ListTodo,
+      label: "Coordinate the team",
+      prompt:
+        "Plan a project launch. Delegate research to Ada, implementation to Atlas and a launch draft to Muse.",
+    });
   if (tools.some((t) => t.startsWith("web_")))
     items.push({
       Icon: Globe,
@@ -35,7 +50,8 @@ function suggestionsFor(tools: string[] = [], kind = "general") {
     items.push({
       Icon: Terminal,
       label: "Check this computer",
-      prompt: "How much free disk space and memory does this computer have?",
+      prompt:
+        "Run a command to check free disk space and memory on this computer.",
     });
   if (tools.some((t) => t.startsWith("file_")))
     items.push({
@@ -133,7 +149,16 @@ function Landing({ s, onSend }: { s: WorkspaceState; onSend: () => void }) {
       <div className="kd-landing-bot">
         <AgentAvatar kind={agent?.avatar} id={agent?.id} size={84} />
         <h1>{agent?.name ?? "Kozmo"}</h1>
-        <p>{agent?.description || "Choose a bot in the sidebar."}</p>
+        <p>
+          {agent?.id === "kozmo"
+            ? "Tell me the goal. I’ll coordinate your team."
+            : agent?.description || "Choose a bot in the sidebar."}
+        </p>
+        {agent?.id !== "kozmo" && (
+          <button className="kd-text-btn" onClick={() => s.newChat("kozmo")}>
+            Talk to Kozmo, your chief of staff
+          </button>
+        )}
       </div>
       <WorkspaceComposer s={s} onSend={onSend} hero />
       <div className="kd-landing-pills">
@@ -150,7 +175,7 @@ function Landing({ s, onSend }: { s: WorkspaceState; onSend: () => void }) {
         <button className="kd-landing-work" onClick={() => s.setView("Tasks")}>
           <span className="kd-work-indicator" />
           {working.length === 1
-            ? "An agent is working"
+            ? "An bot is working"
             : `${working.length} tasks in progress`}
           <ArrowRight size={13} />
         </button>
@@ -208,7 +233,7 @@ export function ConversationHistory({
           ref={input}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a conversation or agent"
+          placeholder="Find a conversation or bot"
           aria-label="Search conversation history"
         />
       </div>
@@ -230,8 +255,7 @@ export function ConversationHistory({
               <span>
                 <strong>{c.title}</strong>
                 <small>
-                  {s.data.agents.find((a) => a.id === c.agentId)?.name ||
-                    "Agent"}{" "}
+                  {s.data.agents.find((a) => a.id === c.agentId)?.name || "Bot"}{" "}
                   · {c.messages.length} messages
                 </small>
               </span>
@@ -253,12 +277,54 @@ export function ConversationHistory({
           title={query ? "No matching conversations" : "No conversations yet"}
           description={
             query
-              ? "Try another name or search by agent."
+              ? "Try another name or search by bot."
               : "Your conversations will appear here."
           }
         />
       )}
     </Dialog>
+  );
+}
+function TeamWork({ s }: { s: WorkspaceState }) {
+  const roots = s.data.tasks.filter(
+    (t) => t.conversationId === s.conversationId,
+  );
+  const ids = new Set(roots.map((t) => t.id));
+  for (let depth = 0; depth < 3; depth++)
+    for (const t of s.data.tasks)
+      if (t.parentId && ids.has(t.parentId)) ids.add(t.id);
+  const tasks = s.data.tasks
+    .filter((t) => ids.has(t.id) && t.parentId)
+    .slice(-12);
+  if (!tasks.length) return null;
+  return (
+    <section className="kd-team-work" aria-label="Delegated work">
+      <h2>
+        {s.adapter?.mode === "demo"
+          ? "Team progress · Scripted"
+          : "Team progress"}
+      </h2>
+      {tasks.map((t) => {
+        const agent = s.data.agents.find((a) => a.id === t.agentId);
+        return (
+          <div key={t.id} data-status={t.status}>
+            <AgentAvatar id={t.agentId} kind={agent?.avatar} size={26} />
+            <span className="kd-team-work-copy">
+              <strong>{agent?.name || t.agentId}</strong>
+              <small>{t.prompt.slice(0, 160)}</small>
+            </span>
+            <span className="kd-team-work-state">
+              {t.status.replaceAll("_", " ")}
+            </span>
+            {t.pendingApprovalId && t.status === "awaiting_approval" && (
+              <button className="kd-button" onClick={() => s.setView("Tasks")}>
+                Review action
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 export function Chats({ s }: { s: WorkspaceState }) {
@@ -267,7 +333,7 @@ export function Chats({ s }: { s: WorkspaceState }) {
     (c) => c.id === s.conversationId,
   ) || {
     id: "",
-    title: `Chat with ${agent?.name || "your agent"}`,
+    title: `Chat with ${agent?.name || "your bot"}`,
     agentId: s.agentId,
     model: s.model,
     pinned: false,
@@ -300,8 +366,19 @@ export function Chats({ s }: { s: WorkspaceState }) {
     if (el && following.current) el.scrollTop = el.scrollHeight;
     else if (s.busy) setUnread(true);
   }, [lastContent, conversation.messages.length, s.busy]);
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    const resize = new ResizeObserver(() => {
+      if (following.current) el.scrollTop = el.scrollHeight;
+      else if (s.busy) setUnread(true);
+    });
+    for (const child of el.children) resize.observe(child);
+    return () => resize.disconnect();
+  }, [conversation.id, conversation.messages.length, s.busy]);
   return (
     <div className="kd-chat" data-motion-panel>
+      <TeamWork s={s} />
       <div
         className="kd-chat-scroll"
         ref={scroll}
@@ -318,6 +395,22 @@ export function Chats({ s }: { s: WorkspaceState }) {
         ) : (
           <Landing s={s} onSend={() => void s.send()} />
         )}
+        {conversation.messages[0] && (
+          <time
+            className="kd-chat-date"
+            dateTime={conversation.messages[0].createdAt}
+          >
+            {new Date(conversation.messages[0].createdAt).toLocaleString(
+              undefined,
+              {
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              },
+            )}
+          </time>
+        )}
         {conversation.messages.map((m, i) => (
           <article className={`kd-message ${m.role}`} key={m.id}>
             <div className="kd-message-avatar">
@@ -327,6 +420,7 @@ export function Chats({ s }: { s: WorkspaceState }) {
                     s.data.agents.find((a) => a.id === conversation.agentId)
                       ?.avatar
                   }
+                  id={conversation.agentId}
                   size={30}
                 />
               ) : (
@@ -363,7 +457,7 @@ export function Chats({ s }: { s: WorkspaceState }) {
               {m.role === "assistant" &&
                 !m.content &&
                 m.status === "streaming" && (
-                  <span className="kd-thinking" aria-label="Agent is working">
+                  <span className="kd-thinking" aria-label="Bot is working">
                     <i />
                     <i />
                     <i />
@@ -463,15 +557,18 @@ export function Chats({ s }: { s: WorkspaceState }) {
         <div className="kd-chat-composer">
           {s.busy && (
             <div className="kd-live-status">
-              <span className="kd-pulse" />
-              {s.progress}
+              <AgentAvatar kind={agent?.avatar} id={agent?.id} size={20} />
+              {s.progress.startsWith("Waiting for ") &&
+              s.progress !== "Waiting for your approval"
+                ? "Thinking"
+                : s.progress}
             </div>
           )}
           <WorkspaceComposer s={s} />
           <p className="kd-composer-note">
             {s.adapter?.mode === "demo"
               ? "Demo responses are scripted. No AI provider is connected."
-              : "Agents can make mistakes. Check important answers."}
+              : "Bots can make mistakes. Check important answers."}
           </p>
         </div>
       )}
@@ -518,6 +615,7 @@ export function Chats({ s }: { s: WorkspaceState }) {
   );
 }
 const toolLabels: Record<string, [string, string]> = {
+  browser: ["Used the browser", "Using the browser"],
   web_search: ["Searched the web", "Searching the web"],
   web_fetch: ["Read a page", "Reading a page"],
   shell_run: ["Ran a command", "Running a command"],
@@ -527,6 +625,13 @@ const toolLabels: Record<string, [string, string]> = {
   text_search: ["Searched a file", "Searching a file"],
   memory_search: ["Checked memory", "Checking memory"],
   memory_save: ["Saved a memory", "Saving a memory"],
+  browser_navigate: ["Opened a website", "Opening a website"],
+  browser_read: ["Read the browser", "Reading the browser"],
+  browser_click: ["Clicked a page", "Clicking a page"],
+  browser_type: ["Typed into a page", "Typing into a page"],
+  browser_key: ["Pressed a browser key", "Using a browser key"],
+  browser_scroll: ["Scrolled the page", "Scrolling the page"],
+  delegate_task: ["Delegated a task", "Delegating a task"],
 };
 function ActivityTrail({
   s,
@@ -538,17 +643,19 @@ function ActivityTrail({
   live: boolean;
 }) {
   return (
-    <ol className="kd-trail" aria-label="Agent actions">
+    <ol className="kd-trail" aria-label="Bot actions">
       {items.map((t) => {
         const [done, doing] = toolLabels[t.name] ?? [t.name, t.name];
-        const Icon = t.name.startsWith("web_")
-          ? Globe
-          : t.name === "shell_run"
-            ? Terminal
-            : t.name.startsWith("memory_")
-              ? Brain
-              : FileText;
+        const Icon =
+          t.name === "browser" || t.name.startsWith("web_")
+            ? Globe
+            : t.name === "shell_run"
+              ? Terminal
+              : t.name.startsWith("memory_")
+                ? Brain
+                : FileText;
         const asks: Record<string, string> = {
+          browser: "Wants to use the browser",
           shell_run: "Wants to run a command",
           file_write: "Wants to write a file",
           web_fetch: "Wants to open a private address",
@@ -572,31 +679,103 @@ function ActivityTrail({
               <Icon size={13} />
             </span>
             <span className="kd-trail-text">
-              <strong>{label}</strong>
+              <strong>
+                {s.adapter?.mode === "demo" ? `Scripted: ${label}` : label}
+              </strong>
               {t.description && t.description !== "." && (
-                <code>{t.description}</code>
+                <code>
+                  {t.description.replace("Agent-scoped memory", "Bot memory")}
+                </code>
               )}
             </span>
             {live && t.status === "approval_required" && t.approvalId && (
-              <span className="kd-trail-actions">
-                <button
-                  className="kd-button"
-                  onClick={() => void s.approve(t.approvalId!, false)}
-                >
-                  Decline
-                </button>
-                <button
-                  className="kd-button primary"
-                  onClick={() => void s.approve(t.approvalId!, true)}
-                >
-                  Approve once
-                </button>
-              </span>
+              <ApprovalActions s={s} activity={t} />
             )}
           </li>
         );
       })}
     </ol>
+  );
+}
+function ApprovalActions({
+  s,
+  activity,
+}: {
+  s: WorkspaceState;
+  activity: ToolActivity;
+}) {
+  const [request, setRequest] = useState<Approval | null>(null);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const taskId = s.data.tasks.find(
+    (task) => task.pendingApprovalId === activity.approvalId,
+  )?.id;
+  useEffect(() => {
+    if (!taskId || !s.adapter?.watchTask) return;
+    const abort = new AbortController();
+    setError("");
+    void (async () => {
+      try {
+        for await (const event of s.adapter!.watchTask!(taskId, abort.signal)) {
+          if (abort.signal.aborted) break;
+          if (
+            event.type === "approval" &&
+            event.approval.id === activity.approvalId
+          ) {
+            setRequest(event.approval);
+            return;
+          }
+        }
+        if (!abort.signal.aborted)
+          setError(
+            "This request is no longer pending. Reopen the task to see its status.",
+          );
+      } catch {
+        if (!abort.signal.aborted)
+          setError("Could not load the exact request. Retry to review it.");
+      }
+    })();
+    return () => abort.abort();
+  }, [taskId, activity.approvalId, s.adapter, revision]);
+  const demo = s.adapter?.mode === "demo";
+  return (
+    <div className="kd-inline-approval">
+      <div>
+        <strong>{toolName(activity.name)}</strong>
+        {demo ? (
+          <p>Demo request. No action will run.</p>
+        ) : request ? (
+          <pre className="kd-approval-payload">
+            {formatApprovalPayload(request.payload)}
+          </pre>
+        ) : (
+          <p role="status">{error || "Loading the exact request…"}</p>
+        )}
+        {error && (
+          <button
+            className="kd-text-btn"
+            onClick={() => setRevision((n) => n + 1)}
+          >
+            Retry request
+          </button>
+        )}
+      </div>
+      <div className="kd-trail-actions">
+        <button
+          className="kd-button"
+          onClick={() => void s.approve(activity.approvalId!, false)}
+        >
+          Decline
+        </button>
+        <button
+          className="kd-button primary"
+          disabled={!demo && request?.status !== "pending"}
+          onClick={() => void s.approve(activity.approvalId!, true)}
+        >
+          Approve once
+        </button>
+      </div>
+    </div>
   );
 }
 function extractText(node: React.ReactNode): string {
@@ -627,7 +806,7 @@ export function ContextPanel({
       </div>
       <div className="kd-context-state">
         <span className={s.busy ? "kd-pulse" : "kd-status-dot"} />
-        {s.busy ? "Agent working" : s.progress || "Ready when you are"}
+        {s.busy ? "Bot working" : s.progress || "Ready when you are"}
       </div>
       <div className="kd-activity-list">
         {s.activity.length === 0 ? (
@@ -646,25 +825,14 @@ export function ContextPanel({
                 ) : (
                   <Terminal size={15} />
                 )}
-                <strong>{t.name}</strong>
+                <strong>{toolName(t.name)}</strong>
               </div>
               <small>{t.status.replaceAll("_", " ")}</small>
-              <p>{t.description}</p>
+              <p>
+                {t.description.replace("Agent-scoped memory", "Bot memory")}
+              </p>
               {t.status === "approval_required" && t.approvalId && (
-                <div className="kd-approval-actions">
-                  <button
-                    className="kd-button"
-                    onClick={() => void s.approve(t.approvalId!, false)}
-                  >
-                    Decline
-                  </button>
-                  <button
-                    className="kd-button primary"
-                    onClick={() => void s.approve(t.approvalId!, true)}
-                  >
-                    Approve once
-                  </button>
-                </div>
+                <ApprovalActions s={s} activity={t} />
               )}
             </div>
           ))
@@ -680,6 +848,10 @@ export function ContextPanel({
           <p>No files in this context.</p>
         )}
       </div>
+      <p className="kd-browser-explanation">
+        Browser sessions require the desktop app and are unavailable in this
+        demo.
+      </p>
       <div className="kd-runtime">
         <span>Runtime</span>
         <strong>

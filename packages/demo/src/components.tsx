@@ -1,5 +1,12 @@
 "use client";
-import React, { useEffect, useId, useRef } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+} from "react";
 import {
   ArrowUp,
   Paperclip,
@@ -13,6 +20,8 @@ import {
   Globe,
   SquareTerminal,
   FileText,
+  Crown,
+  Sparkles,
 } from "lucide-react";
 import { Logo, Mascot } from "@kozmo/ui";
 import "./interactions.css";
@@ -41,29 +50,145 @@ export function agentColor(id?: string) {
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return botPalette[hash % botPalette.length];
 }
+export const AppearanceContext = createContext<import("@kozmo/types").Agent[]>(
+  [],
+);
 export function AgentAvatar({
   kind = "general",
   size = 36,
   id,
+  appearance: preview,
 }: {
   kind?: string;
   size?: number;
   id?: string;
+  appearance?: import("@kozmo/types").Agent["appearance"];
 }) {
+  const agents = useContext(AppearanceContext);
+  const appearance = preview || agents.find((a) => a.id === id)?.appearance;
   return (
     <span
       className={`agent-avatar avatar-${kind}`}
       style={{
         width: size,
         height: size,
-        ["--agent-color" as string]: agentColor(id),
+        ["--agent-color" as string]: appearance?.color || agentColor(id),
+        position: "relative",
       }}
       aria-hidden="true"
     >
-      <Mascot kind={kind} size={size} />
+      {appearance?.image ? (
+        <img
+          src={appearance.image}
+          alt=""
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            borderRadius: "25%",
+          }}
+        />
+      ) : appearance && appearance.shape !== "nomi" ? (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 100 100"
+          fill="var(--agent-color)"
+        >
+          <rect
+            x="10"
+            y="10"
+            width="80"
+            height="80"
+            rx={appearance.shape === "round" ? 40 : 18}
+          />
+          <g fill="white">
+            {appearance.eyes === "code" ? (
+              <path d="M38 34L25 48L38 62L43 56L35 48L43 40ZM62 34L75 48L62 62L57 56L65 48L57 40Z" />
+            ) : (
+              <>
+                <ellipse
+                  cx="36"
+                  cy="48"
+                  rx="6"
+                  ry={appearance.eyes === "writing" ? 3 : 10}
+                />
+                <ellipse
+                  cx="64"
+                  cy="48"
+                  rx={appearance.eyes === "research" ? 10 : 6}
+                  ry="10"
+                />
+              </>
+            )}
+          </g>
+        </svg>
+      ) : (
+        <Mascot kind={appearance?.eyes || kind} size={size} />
+      )}
+      {appearance?.accessory && appearance.accessory !== "none" && (
+        <span
+          style={{
+            position: "absolute",
+            top: -5,
+            right: -3,
+            color: "var(--agent-color)",
+            lineHeight: 1,
+          }}
+        >
+          {appearance.accessory === "crown" ? (
+            <Crown size={size * 0.3} />
+          ) : (
+            <Sparkles size={size * 0.3} />
+          )}
+        </span>
+      )}
     </span>
   );
 }
+const toolNames: Record<string, string> = {
+  browser: "Use the browser",
+  web_search: "Search the web",
+  web_fetch: "Read web pages",
+  shell_run: "Run commands",
+  file_read: "Read files",
+  file_list: "Browse folders",
+  text_search: "Search files",
+  file_write: "Write files",
+  memory_search: "Search memory",
+  memory_save: "Save memories",
+  delegate_task: "Delegate tasks",
+  browser_navigate: "Open a website",
+  browser_click: "Click a page",
+  browser_type: "Type in a page",
+  browser_key: "Use browser keys",
+  browser_scroll: "Scroll a page",
+  browser_read: "Read the browser",
+};
+export function toolName(id: string, fallback = id) {
+  return (
+    toolNames[id] ||
+    fallback.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase())
+  );
+}
+
+export function formatApprovalPayload(payload: Record<string, string>) {
+  return JSON.stringify(
+    payload,
+    (key, value: unknown) => {
+      if (key === "action" && typeof value === "string") {
+        try {
+          return JSON.parse(value) as unknown;
+        } catch {
+          /* Keep the original request if it is not JSON. */
+        }
+      }
+      return value;
+    },
+    2,
+  );
+}
+
 export function Dialog({
   title,
   children,
@@ -78,7 +203,7 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const backdropPress = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     el?.showModal();
     return () => el?.close();
@@ -90,6 +215,7 @@ export function Dialog({
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
+        e.currentTarget.close();
         onClose();
       }}
       onPointerDown={(e) => {
@@ -257,13 +383,13 @@ export function Composer({
       className={`kd-composer kd-composer-surface ${compact ? "compact" : ""} ${hero ? "hero" : ""}`}
     >
       <label className="kd-interaction-sr" htmlFor={composerId}>
-        Message {current?.name ?? "your agent"}
+        Message {current?.name ?? "your bot"}
       </label>
       <textarea
         id={composerId}
         ref={textarea}
         aria-describedby={`${composerId}-hint`}
-        placeholder={`Message ${current?.name ?? "your agent"}`}
+        placeholder={`Message ${current?.name ?? "your bot"}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -330,9 +456,10 @@ export function Composer({
               type="button"
               className="kd-agent-toggle"
               aria-pressed={!!agentMode}
+              aria-label="Use tools"
               title={
                 agentMode
-                  ? "Tools on: the agent can search, browse, and act. Risky actions ask first."
+                  ? "Tools on: the bot can search, browse, and act. Risky actions ask first."
                   : "Tools off: plain chat."
               }
               onClick={() => onAgentMode(!agentMode)}
@@ -360,7 +487,7 @@ export function Composer({
               <AgentAvatar size={20} kind={current?.avatar} id={current?.id} />
               <select
                 id={`${composerId}-agent`}
-                aria-label="Select agent"
+                aria-label="Select bot"
                 value={agentId}
                 onChange={(e) => onAgent(e.target.value)}
               >
@@ -491,7 +618,7 @@ export function SearchDialog({
                 onSelect(item.id, item.type);
               }
             }}
-            placeholder="Find a conversation, agent or page…"
+            placeholder="Find a conversation, bot or page…"
           />
           {q && (
             <button
@@ -549,7 +676,7 @@ export function SearchDialog({
           <div className="kd-command-empty">
             <Search size={24} aria-hidden="true" />
             <h3>No matches</h3>
-            <p>Try another name or search for a page, agent or conversation.</p>
+            <p>Try another name or search for a page, bot or conversation.</p>
           </div>
         )}
         <div className="kd-command-footer">
