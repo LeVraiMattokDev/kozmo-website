@@ -1,0 +1,1713 @@
+@supports (color: light-dark(white, black)) {
+  .kozmo-workspace {
+    --kd-bg: light-dark(#f6f6f3, #050507);
+    --kd-side: light-dark(#efefeb, #000000);
+    --kd-surface: light-dark(#ffffff, #0e0f13);
+    --kd-surface-raised: light-dark(#e9e9e4, #18191f);
+    --kd-border: light-dark(#0000001a, #ffffff14);
+    --kd-border-strong: light-dark(#00000033, #ffffff2b);
+    --kd-text: light-dark(#0b0b10, #f2f2ef);
+    --kd-muted: light-dark(#585a64, #9b9da7);
+    --kd-subtle: light-dark(#666873, #858893);
+    --kd-accent: light-dark(#2430e0, #a3abff);
+    --kd-accent-soft: light-dark(#2f3cff14, #2f3cff2b);
+    --kd-danger: light-dark(#b0233a, #ff9aa5);
+    --kd-success: light-dark(#17704a, #6fe0a8);
+  }
+}
+.kozmo-workspace {
+  --kd-signal: #2f3cff;
+  --kd-signal-deep: #1f27c9;
+  --kd-display:
+    var(--website-display, "Barlow Condensed"), "Barlow Condensed",
+    "Manrope Variable", sans-serif;
+  --kd-mono:
+    ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  scrollbar-color: var(--kd-border-strong) transparent;
+}
+.kozmo-workspace .kd-sidebar {
+  scrollbar-color: var(--kd-border-strong) transparent;
+}
+
+/* Type: condensed caps for page titles, mono for metadata. */
+.kozmo-workspace h1 {
+  font-family: var(--kd-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.kozmo-workspace .kd-gallery-heading h1 {
+  font-size: 40px;
+  letter-spacing: -0.01em !important;
+  font-weight: 500 !important;
+}
+.kozmo-workspace .kd-chat-welcome h1 {
+  font-family: var(--kd-display);
+  letter-spacing: -0.01em;
+  font-weight: 500;
+  font-size: clamp(32px, 4.5cqi, 44px);
+}
+.kozmo-workspace .kd-chat-welcome-role,
+.kozmo-workspace .kd-home-agent-role,
+.kozmo-workspace .kd-prompt-hint {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.kozmo-workspace .kd-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  color: var(--kd-accent);
+}
+.kozmo-workspace .kd-eyebrow::before {
+  content: "";
+  width: 16px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* Signal blue only as a fill. */
+.kozmo-workspace .kd-button.primary,
+.kozmo-workspace .kd-send {
+  background: var(--kd-signal);
+  border-color: var(--kd-signal);
+  color: #fff !important;
+}
+.kozmo-workspace .kd-button.primary:hover,
+.kozmo-workspace .kd-send:hover {
+  background: var(--kd-signal-deep);
+  border-color: var(--kd-signal-deep);
+}
+.kozmo-workspace .kd-button {
+  border-radius: 4px;
+}
+.kozmo-workspace .kd-button.primary {
+  font-weight: 550;
+}
+.kozmo-workspace .kd-send {
+  border-radius: 50%;
+}
+
+/* Sidebar: pure black, active item marked with a blue rule instead of a filled pill. */
+.kozmo-workspace .kd-nav button.active,
+.kozmo-workspace .kd-settings-link.active {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text) !important;
+  box-shadow: inset 2px 0 var(--kd-signal);
+  border-radius: 2px 6px 6px 2px;
+}
+.kozmo-workspace .kd-nav button.active svg {
+  color: var(--kd-accent);
+}
+
+/* Cards: hairlines, small radius, blue edge on hover. */
+.kozmo-workspace .kd-home-agent,
+.kozmo-workspace .kd-home-agent-open {
+  border-radius: 4px;
+}
+.kozmo-workspace .kd-home-agent:hover {
+  border-color: var(--kd-signal);
+  box-shadow: 0 0 0 1px var(--kd-signal);
+}
+.kozmo-workspace .kd-home-agent-role {
+  color: var(--kd-muted);
+  margin-top: 6px;
+}
+.kozmo-workspace .kd-agent-identity strong {
+  font-family: var(--kd-display);
+  font-weight: 500;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+.kozmo-workspace .agent-avatar {
+  border-radius: 50%;
+}
+.kozmo-workspace .kd-chat-starters button {
+  border-radius: 4px;
+}
+.kozmo-workspace .kd-chat-starters button:hover {
+  border-color: var(--kd-signal);
+}
+.kozmo-workspace .kd-demo-connection {
+  border-radius: 4px;
+  border-style: dashed;
+}
+
+/* Chat composer: a rounded, centered capsule. */
+.kozmo-workspace .kd-composer {
+  background: var(--kd-surface);
+  border: 1px solid var(--kd-border-strong);
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 5px light-dark(#0000000a, #ffffff05),
+    0 24px 60px -32px light-dark(#2f3cff40, #2f3cff90);
+}
+.kozmo-workspace .kd-composer:focus-within {
+  border-color: light-dark(#0000004d, #ffffff4d);
+}
+.kozmo-workspace .kd-composer textarea {
+  padding: 18px 22px 8px;
+}
+.kozmo-workspace .kd-composer textarea::placeholder {
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-composer-toolbar {
+  padding: 6px 10px 10px 14px;
+}
+.kozmo-workspace .kd-composer-note {
+  text-align: center;
+  color: var(--kd-subtle);
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Messages: user turns sit in a quiet bubble, agent turns stay on the canvas. */
+.kozmo-workspace .kd-message.user {
+  justify-content: flex-end;
+}
+.kozmo-workspace .kd-message.user .kd-message-avatar {
+  display: none;
+}
+.kozmo-workspace .kd-message.user .kd-message-body {
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: 0 1 auto;
+  max-width: 78%;
+  margin-left: auto;
+}
+.kozmo-workspace .kd-message.user .kd-message-author {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: clip;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kozmo-workspace .kd-message.user .kd-markdown {
+  background: var(--kd-surface-raised);
+  border: 1px solid var(--kd-border);
+  border-radius: 22px 22px 6px 22px;
+  padding: 10px 18px;
+}
+.kozmo-workspace .kd-message.user .kd-markdown > :first-child {
+  margin-top: 0;
+}
+.kozmo-workspace .kd-message.user .kd-markdown > :last-child {
+  margin-bottom: 0;
+}
+.kozmo-workspace .kd-code-block {
+  border-radius: 4px;
+  background: light-dark(#f0f0ec, #000);
+  border: 1px solid var(--kd-border);
+}
+.kozmo-workspace .kd-code-block,
+.kozmo-workspace .kd-code-block code,
+.kozmo-workspace .kd-markdown code {
+  font-family: var(--kd-mono);
+}
+
+/* Home prompt: the first thing on Home. */
+.kozmo-workspace .kd-home-prompt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(28px, 7vh, 72px) 0 clamp(36px, 7vh, 64px);
+  margin-bottom: 36px;
+  border-bottom: 1px solid var(--kd-border);
+  isolation: isolate;
+}
+.kozmo-workspace .kd-home-prompt::before {
+  content: "";
+  position: absolute;
+  inset: -40px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 70%,
+    light-dark(#2f3cff1a, #2f3cff33) 0deg 0.4deg,
+    transparent 0.4deg 5deg
+  );
+  mask: radial-gradient(ellipse 55% 75% at 50% 70%, #000 0, transparent 70%);
+}
+.kozmo-workspace .kd-home-prompt h2 {
+  font-family: var(--kd-display);
+  font-size: clamp(30px, 4.2cqi, 46px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.kozmo-workspace .kd-prompt-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 680px);
+  min-height: 60px;
+  margin-top: 26px;
+  padding: 7px 7px 7px 8px;
+  border: 1px solid var(--kd-border-strong);
+  border-radius: 999px;
+  background: var(--kd-surface);
+  box-shadow:
+    0 0 0 5px light-dark(#0000000a, #ffffff05),
+    0 30px 70px -34px light-dark(#2f3cff55, #2f3cffaa);
+  transition: border-color 0.2s;
+}
+.kozmo-workspace .kd-prompt-pill:focus-within {
+  border-color: light-dark(#00000055, #ffffff55);
+}
+.kozmo-workspace .kd-prompt-agent {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-prompt-agent .agent-avatar {
+  width: 26px;
+  height: 26px;
+}
+.kozmo-workspace .kd-prompt-agent select {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 0 14px 0 0;
+  margin-right: -14px;
+  cursor: pointer;
+}
+.kozmo-workspace .kd-prompt-agent select:focus-visible {
+  outline: none;
+}
+.kozmo-workspace .kd-prompt-agent:focus-within {
+  box-shadow: 0 0 0 2px var(--kd-accent);
+}
+.kozmo-workspace .kd-prompt-agent > svg {
+  pointer-events: none;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-prompt-pill input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kd-text);
+  font-size: 15px;
+  outline: none !important;
+}
+.kozmo-workspace .kd-prompt-pill input::placeholder {
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-prompt-send {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kd-text);
+  color: var(--kd-bg) !important;
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
+}
+.kozmo-workspace .kd-prompt-send:not(:disabled):hover {
+  background: var(--kd-signal);
+  color: #fff !important;
+}
+.kozmo-workspace .kd-prompt-send:disabled {
+  opacity: 0.25;
+}
+.kozmo-workspace .kd-prompt-hint {
+  margin-top: 14px;
+  color: var(--kd-subtle);
+}
+
+.kozmo-workspace .kd-modal-host::backdrop {
+  background: #000000b8;
+}
+
+@media (max-width: 760px) {
+  .kozmo-workspace .kd-gallery-heading h1 {
+    font-size: 34px;
+  }
+  .kozmo-workspace .kd-prompt-pill {
+    min-height: 54px;
+  }
+  .kozmo-workspace .kd-prompt-send {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ───────── Agent mode toggle (composer) ───────── */
+.kozmo-workspace .kd-agent-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px 0 10px;
+  border: 1px solid var(--kd-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: 12px;
+  font-weight: 550;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
+.kozmo-workspace .kd-agent-toggle:hover {
+  color: var(--kd-text);
+  border-color: light-dark(#00000055, #ffffff55);
+}
+.kozmo-workspace .kd-agent-toggle[aria-pressed="true"] {
+  background: var(--kd-accent-soft);
+  border-color: color-mix(in srgb, var(--kd-signal) 70%, transparent);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-agent-toggle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kd-subtle);
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s;
+}
+.kozmo-workspace .kd-agent-toggle[aria-pressed="true"] .kd-agent-toggle-dot {
+  background: var(--kd-signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kd-signal) 30%, transparent);
+}
+.kozmo-workspace .kd-agent-toggle-tools {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--kd-subtle);
+}
+.kozmo-workspace .kd-agent-toggle[aria-pressed="true"] .kd-agent-toggle-tools {
+  color: var(--kd-accent);
+}
+
+/* ───────── Inline action trail (chat) ───────── */
+.kozmo-workspace .kd-trail {
+  list-style: none;
+  margin: 4px 0 14px;
+  padding: 0 0 0 2px;
+  display: grid;
+  gap: 2px;
+  position: relative;
+}
+.kozmo-workspace .kd-trail::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--kd-border-strong);
+}
+.kozmo-workspace .kd-trail:has(> :only-child)::before {
+  display: none;
+}
+.kozmo-workspace .kd-trail-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 12.5px;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-trail-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--kd-bg);
+  border: 1px solid var(--kd-border-strong);
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-trail-step[data-status="completed"] .kd-trail-icon {
+  color: var(--kd-accent);
+  border-color: color-mix(in srgb, var(--kd-signal) 55%, transparent);
+}
+.kozmo-workspace .kd-trail-step[data-status="failed"] .kd-trail-icon {
+  color: var(--kd-danger);
+}
+.kozmo-workspace
+  .kd-trail-step[data-status="approval_required"]
+  .kd-trail-icon {
+  color: #fff;
+  background: var(--kd-signal);
+  border-color: var(--kd-signal);
+}
+.kozmo-workspace .kd-trail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  padding-top: 2px;
+}
+.kozmo-workspace .kd-trail-text strong {
+  font-weight: 550;
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-trail-text code {
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  color: var(--kd-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.kozmo-workspace .kd-trail-step[data-status="approval_required"] {
+  padding: 10px 12px 10px 0;
+}
+.kozmo-workspace .kd-trail-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: 32px;
+  flex-basis: 100%;
+}
+.kozmo-workspace .kd-trail-actions .kd-button {
+  min-height: 30px;
+  padding: 4px 12px;
+}
+
+/* Thinking indicator before the first words arrive. */
+.kozmo-workspace .kd-thinking {
+  display: inline-flex;
+  gap: 5px;
+  padding: 10px 0;
+}
+.kozmo-workspace .kd-thinking i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kd-muted);
+  opacity: 0.35;
+}
+
+/* ───────── Capabilities (agent editor) ───────── */
+.kozmo-workspace .kd-capabilities {
+  border: 0;
+  padding: 0;
+  margin: 20px 0 8px;
+  min-width: 0;
+}
+.kozmo-workspace .kd-capabilities legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-capability-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.kozmo-workspace .kd-capability {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 3px 12px;
+  padding: 12px 40px 12px 12px;
+  border: 1px solid var(--kd-border);
+  border-radius: 6px;
+  background: var(--kd-surface);
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    background-color 0.18s;
+}
+.kozmo-workspace .kd-capability:hover {
+  border-color: var(--kd-border-strong);
+}
+.kozmo-workspace .kd-capability[data-on="true"] {
+  border-color: color-mix(in srgb, var(--kd-signal) 65%, transparent);
+  background: var(--kd-accent-soft);
+}
+.kozmo-workspace .kd-capability input {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--kd-signal);
+}
+.kozmo-workspace .kd-capability-icon {
+  grid-row: 1 / 3;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--kd-surface-raised);
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-capability[data-on="true"] .kd-capability-icon {
+  background: var(--kd-signal);
+  color: #fff;
+}
+.kozmo-workspace .kd-capability strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.kozmo-workspace .kd-capability small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-capabilities > .kd-check {
+  margin-top: 12px;
+}
+.kozmo-workspace .kd-target {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px dashed var(--kd-border-strong);
+  border-radius: 6px;
+}
+.kozmo-workspace .kd-target-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--kd-surface-raised);
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.kozmo-workspace .kd-segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: 12px;
+}
+.kozmo-workspace .kd-segmented button[aria-checked="true"] {
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  box-shadow: 0 1px 2px #0003;
+}
+.kozmo-workspace .kd-target-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 0.7fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.kozmo-workspace .kd-target-fields > :nth-child(4) {
+  grid-column: 1 / -1;
+}
+.kozmo-workspace .kd-target-fields > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11.5px;
+}
+@media (max-width: 620px) {
+  .kozmo-workspace .kd-capability-grid {
+    grid-template-columns: 1fr;
+  }
+  .kozmo-workspace .kd-target-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ───────── Motion ───────── */
+@media (prefers-reduced-motion: no-preference) {
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-home-prompt {
+    animation: kd-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent {
+    animation: kd-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent:nth-child(n + 4) {
+    animation-delay: 180ms;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent {
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-home-agent:hover {
+    transform: translateY(-2px);
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-message {
+    animation: kd-rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-trail-step {
+    animation: kd-slide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion)
+    .kd-trail-step[data-status="running"]
+    .kd-trail-icon,
+  .kozmo-workspace:not(.kd-reduced-motion)
+    .kd-trail-step[data-status="started"]
+    .kd-trail-icon {
+    animation: kd-ping 1.4s ease-out infinite;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion)
+    .kd-trail-step[data-status="approval_required"]
+    .kd-trail-icon {
+    animation: kd-ping-signal 1.6s ease-out infinite;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-thinking i {
+    animation: kd-dot 1.2s ease-in-out infinite;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-thinking i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-thinking i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion)
+    .kd-prompt-send:not(:disabled):active,
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-send:not(:disabled):active {
+    transform: scale(0.92);
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-capability {
+    transition:
+      border-color 0.18s,
+      background-color 0.18s,
+      transform 0.2s;
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-capability:active {
+    transform: scale(0.985);
+  }
+  .kozmo-workspace:not(.kd-reduced-motion) .kd-capability-icon {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+}
+@keyframes kd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kd-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kd-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes kd-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--kd-muted) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@keyframes kd-ping-signal {
+  0% {
+    box-shadow: 0 0 0 0 #2f3cff99;
+  }
+  100% {
+    box-shadow: 0 0 0 10px #2f3cff00;
+  }
+}
+
+/* ───────── Fixes ───────── */
+/* Headings receive focus after navigation for screen readers; no visible ring for that programmatic focus. */
+.kozmo-workspace [tabindex="-1"]:focus {
+  outline: none;
+}
+/* One focus ring for the composer selects: on the wrapper, not on the select too. */
+.kozmo-workspace .kd-select-wrap select:focus-visible {
+  outline: none;
+}
+.kozmo-workspace .kd-composer-surface .kd-select-wrap:focus-within {
+  outline: none;
+}
+.kozmo-workspace
+  .kd-composer-surface
+  .kd-select-wrap:has(select:focus-visible) {
+  outline: 2px solid var(--kd-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.kozmo-workspace .kd-select-wrap select {
+  background: transparent;
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-select-wrap option {
+  background: var(--kd-surface);
+  color: var(--kd-text);
+}
+/* Conversations list: the whole sidebar scrolls instead of a cramped inner box. */
+.kozmo-workspace .kd-sidebar-conversations,
+.kozmo-workspace.kd-embedded .kd-sidebar-conversations {
+  flex: 1 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+/* Agents page: quieter cards, one accent. */
+.kozmo-workspace .kd-gallery-search + .kd-filter-tabs {
+  margin-top: 18px;
+}
+.kozmo-workspace .kd-filter-tabs button {
+  font-size: 12px;
+}
+.kozmo-workspace .kd-filter-tabs button.active {
+  color: var(--kd-text);
+  border-color: var(--kd-signal);
+}
+.kozmo-workspace .kd-agent-card {
+  border-radius: 6px;
+  background: var(--kd-surface);
+  transition: border-color 0.18s;
+}
+.kozmo-workspace .kd-agent-card:hover {
+  border-color: var(--kd-border-strong);
+}
+.kozmo-workspace .kd-agent-card h2 {
+  font-size: 18px;
+}
+.kozmo-workspace .kd-agent-card p {
+  color: var(--kd-muted);
+  font-size: 12.5px;
+}
+.kozmo-workspace .kd-agent-meta,
+.kozmo-workspace .kd-agent-meta span + span:before {
+  color: var(--kd-subtle);
+  font-family: var(--kd-mono);
+  font-size: 10px;
+}
+.kozmo-workspace .kd-agent-card-actions > button:first-child {
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-agent-extra-actions .kd-text-btn {
+  color: var(--kd-muted) !important;
+  font-size: 12px;
+}
+.kozmo-workspace .kd-agent-extra-actions .kd-text-btn:hover {
+  color: var(--kd-text) !important;
+}
+.kozmo-workspace .kd-page-head h1 {
+  font-size: 40px;
+}
+
+/* ═════════ Grok-style shell (overrides the layers above) ═════════
+   Neutral greys, pill controls, one centered composer, a narrow reading column.
+   Blue appears only for the Tools switch, primary buttons and approval cards. */
+@supports (color: light-dark(white, black)) {
+  .kozmo-workspace {
+    --kd-bg: light-dark(#ffffff, #000000);
+    --kd-side: light-dark(#f7f7f8, #0b0b0c);
+    --kd-surface: light-dark(#ffffff, #141416);
+    --kd-surface-raised: light-dark(#efeff1, #1d1d20);
+    --kd-border: light-dark(#0000001a, #ffffff14);
+    --kd-border-strong: light-dark(#00000029, #ffffff24);
+    --kd-text: light-dark(#0a0a0b, #f6f6f7);
+    --kd-muted: light-dark(#5e5e66, #a1a1aa);
+    --kd-subtle: light-dark(#76767e, #7c7c85);
+  }
+}
+.kozmo-workspace {
+  font-size: 14px;
+}
+
+/* Sidebar */
+.kozmo-workspace .kd-sidebar {
+  width: 252px;
+  padding: 14px 10px 10px;
+  background: var(--kd-side);
+  border-right: 1px solid var(--kd-border);
+}
+.kozmo-workspace .kd-sidebar-brand {
+  padding: 2px 8px 18px;
+}
+.kozmo-workspace .kd-brand-button strong {
+  font-size: 21px;
+}
+.kozmo-workspace .kd-new-chat,
+.kozmo-workspace .kd-nav button,
+.kozmo-workspace .kd-settings-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--kd-muted) !important;
+  font-size: 14px !important;
+  font-weight: 450;
+  text-align: left;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.kozmo-workspace .kd-new-chat {
+  color: var(--kd-text) !important;
+  font-weight: 550;
+  margin-bottom: 2px;
+}
+.kozmo-workspace .kd-new-chat:hover,
+.kozmo-workspace .kd-nav button:hover,
+.kozmo-workspace .kd-settings-link:hover {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text) !important;
+}
+.kozmo-workspace .kd-nav button.active,
+.kozmo-workspace .kd-settings-link.active {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text) !important;
+  box-shadow: none;
+  border-radius: 999px;
+}
+.kozmo-workspace .kd-nav button.active svg {
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-new-chat kbd,
+.kozmo-workspace .kd-nav-kbd {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--kd-subtle);
+  background: none;
+  border: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.kozmo-workspace .kd-new-chat:hover kbd,
+.kozmo-workspace .kd-nav button:hover .kd-nav-kbd {
+  opacity: 1;
+}
+.kozmo-workspace .kd-nav {
+  gap: 1px;
+}
+.kozmo-workspace .kd-nav-gap {
+  display: block;
+  height: 10px;
+}
+.kozmo-workspace .kd-nav button small {
+  color: var(--kd-subtle);
+  font-size: 11px;
+}
+.kozmo-workspace .kd-sidebar-conversations {
+  padding: 18px 2px 8px;
+}
+.kozmo-workspace .kd-sidebar-conversations h3 {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--kd-subtle);
+}
+.kozmo-workspace .kd-sidebar-conversations h3 ~ h3 {
+  margin-top: 14px;
+}
+.kozmo-workspace .kd-sidebar-conversations button {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--kd-muted);
+  font-size: 13.5px;
+}
+.kozmo-workspace .kd-sidebar-conversations button:hover,
+.kozmo-workspace .kd-sidebar-conversations button.selected {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-sidebar-conversations .kd-mini-dot {
+  display: none;
+}
+.kozmo-workspace .kd-sidebar-empty {
+  padding: 0 12px;
+  font-size: 12.5px;
+  color: var(--kd-subtle);
+}
+.kozmo-workspace .kd-backend-button {
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+}
+.kozmo-workspace .kd-backend-button:hover {
+  background: var(--kd-surface-raised);
+}
+
+/* Top bar: nearly invisible */
+.kozmo-workspace .kd-topbar {
+  min-height: 52px;
+  height: 52px;
+  border-bottom: 0;
+  background: transparent;
+  padding: 0 16px;
+}
+.kozmo-workspace .kd-topbar-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kd-muted);
+  max-width: 50vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmo-workspace .kd-topbar-divider {
+  display: none;
+}
+.kozmo-workspace .kd-topbar-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+  font-size: 12px;
+}
+
+/* Landing */
+.kozmo-workspace .kd-home {
+  max-width: none;
+  padding: 0;
+  height: 100%;
+}
+.kozmo-workspace .kd-landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  min-height: 100%;
+  padding: 24px 24px 12vh;
+  width: 100%;
+}
+.kozmo-workspace .kd-landing-mark {
+  margin: 0 0 14px;
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-landing-mark .k-logo {
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-landing > .kd-composer {
+  width: min(100%, 760px);
+}
+.kozmo-workspace .kd-landing-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 760px;
+}
+.kozmo-workspace .kd-landing-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: 13.5px;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.kozmo-workspace .kd-landing-pills button:hover {
+  background: var(--kd-surface-raised);
+  border-color: var(--kd-border-strong);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-landing-work {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: var(--kd-accent);
+  font-size: 13px;
+}
+.kozmo-workspace .kd-landing-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--kd-subtle);
+}
+
+/* Composer */
+.kozmo-workspace .kd-composer.kd-composer-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 12px 10px 18px;
+  border: 1px solid var(--kd-border-strong);
+  border-radius: 26px;
+  background: var(--kd-surface);
+  box-shadow: 0 1px 2px light-dark(#0000000a, #0000);
+  overflow: visible;
+}
+.kozmo-workspace .kd-composer.kd-composer-surface:focus-within {
+  border-color: light-dark(#00000045, #ffffff3d);
+}
+.kozmo-workspace .kd-composer.hero {
+  border-radius: 28px;
+  padding: 18px 14px 12px 22px;
+}
+.kozmo-workspace .kd-composer.kd-composer-surface textarea {
+  min-height: 26px;
+  max-height: 220px;
+  padding: 2px 6px 6px 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-composer.hero textarea {
+  min-height: 54px;
+  font-size: 16.5px;
+}
+.kozmo-workspace .kd-composer.kd-composer-surface textarea::placeholder {
+  color: var(--kd-subtle);
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+.kozmo-workspace .kd-composer-left,
+.kozmo-workspace .kd-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kozmo-workspace .kd-composer-round {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--kd-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-composer-round:hover {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-agent-toggle {
+  height: 36px;
+  padding: 0 14px 0 12px;
+  gap: 7px;
+  font-size: 13.5px;
+  border-color: var(--kd-border);
+  color: var(--kd-muted);
+}
+.kozmo-workspace
+  .kd-composer.kd-composer-surface
+  .kd-agent-toggle[aria-pressed="true"] {
+  color: var(--kd-text);
+  background: var(--kd-accent-soft);
+  border-color: color-mix(in srgb, var(--kd-signal) 55%, transparent);
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-select-wrap:hover {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-select-wrap select {
+  min-height: 0;
+  max-width: 140px;
+  padding: 0;
+  border: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--kd-text);
+  appearance: none;
+  cursor: pointer;
+}
+.kozmo-workspace
+  .kd-composer.kd-composer-surface
+  .kd-agent-select
+  .agent-avatar {
+  width: 22px;
+  height: 22px;
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-send {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kd-text);
+  color: var(--kd-bg) !important;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-send:hover {
+  background: var(--kd-text);
+  opacity: 0.85;
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-send:disabled {
+  opacity: 0.25;
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-send.is-busy {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text) !important;
+  opacity: 1;
+}
+.kozmo-workspace .kd-composer-foot {
+  display: none;
+}
+
+/* Conversation: one centered column */
+.kozmo-workspace .kd-chat-scroll {
+  padding: 8px 24px 32px;
+}
+.kozmo-workspace .kd-chat-scroll > * {
+  max-width: 780px;
+  margin-inline: auto;
+}
+.kozmo-workspace .kd-chat-scroll > .kd-landing {
+  max-width: none;
+}
+.kozmo-workspace .kd-chat-composer {
+  width: 100%;
+  max-width: 828px;
+  margin-inline: auto;
+  padding: 0 24px 10px;
+  border: 0;
+  background: transparent;
+}
+.kozmo-workspace .kd-composer-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+}
+.kozmo-workspace .kd-live-status {
+  max-width: 780px;
+  margin: 0 auto 8px;
+  font-size: 12.5px;
+}
+.kozmo-workspace .kd-message.assistant .kd-message-avatar {
+  display: none;
+}
+.kozmo-workspace .kd-message.assistant .kd-message-author {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--kd-subtle);
+}
+.kozmo-workspace .kd-message.assistant .kd-message-author strong {
+  font-weight: 500;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-chat .kd-markdown {
+  font-size: 15.5px;
+  line-height: 1.75;
+}
+.kozmo-workspace .kd-message.user .kd-markdown {
+  border: 0;
+  border-radius: 22px;
+  padding: 10px 18px;
+  background: var(--kd-surface-raised);
+}
+.kozmo-workspace .kd-message-actions {
+  opacity: 0.7;
+}
+
+@media (max-width: 760px) {
+  .kozmo-workspace .kd-landing {
+    padding: 16px 12px 8vh;
+  }
+  .kozmo-workspace .kd-landing-mark .k-logo svg {
+    height: 40px;
+    width: auto;
+  }
+  .kozmo-workspace
+    .kd-composer.kd-composer-surface
+    .kd-select-wrap.model-select {
+    display: none;
+  }
+  .kozmo-workspace .kd-chat-scroll {
+    padding-inline: 14px;
+  }
+  .kozmo-workspace .kd-chat-composer {
+    padding-inline: 10px;
+  }
+}
+.kozmo-workspace .kd-landing > .kd-composer.kd-composer-surface {
+  margin: 0;
+}
+.kozmo-workspace .kd-landing-mark {
+  margin-bottom: 18px;
+}
+.kozmo-workspace .kd-sidebar-conversations button {
+  max-width: none;
+}
+.kozmo-workspace .kd-sidebar-conversations .kd-conversation-title {
+  flex: 1;
+}
+.kozmo-workspace .kd-sidebar-conversations button {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* ═════════ Grok Bot layout: bots live in the sidebar, each chat is a DM ═════════ */
+/* Bot avatars: the mascot itself in the bot's colour, eyes cut out. */
+.kozmo-workspace .agent-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--agent-color, var(--kd-accent));
+}
+.kozmo-workspace .agent-avatar > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Sidebar */
+.kozmo-workspace .kd-sidebar {
+  width: 272px;
+  padding: 12px 10px 10px;
+  gap: 0;
+}
+.kozmo-workspace .kd-sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 16px 10px;
+}
+.kozmo-workspace .kd-sidebar-brand .k-logo {
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-brand-actions {
+  display: flex;
+  gap: 6px;
+}
+.kozmo-workspace .kd-round-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--kd-border);
+  border-radius: 50%;
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  transition: background-color 0.15s;
+}
+.kozmo-workspace .kd-round-btn:hover {
+  background: var(--kd-surface-raised);
+}
+.kozmo-workspace .kd-bots {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kozmo-workspace .kd-bot-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.kozmo-workspace .kd-bot-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: 12.5px;
+  text-align: center;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.kozmo-workspace .kd-bot-tile span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmo-workspace .kd-bot-tile:hover,
+.kozmo-workspace .kd-bot-tile.active {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-bot-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--kd-text);
+  text-align: left;
+  transition: background-color 0.15s;
+}
+.kozmo-workspace .kd-bot-row:hover,
+.kozmo-workspace .kd-bot-row.active {
+  background: var(--kd-surface-raised);
+}
+.kozmo-workspace .kd-bot-row > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kozmo-workspace .kd-bot-row strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+.kozmo-workspace .kd-bot-row small {
+  font-size: 12.5px;
+  color: var(--kd-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmo-workspace .kd-bot-new strong {
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-bot-new-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px dashed var(--kd-border-strong);
+  border-radius: 50%;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-side-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--kd-border);
+}
+.kozmo-workspace .kd-side-tools button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: 13.5px;
+  text-align: left;
+}
+.kozmo-workspace .kd-side-tools button:hover,
+.kozmo-workspace .kd-side-tools button.active {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-side-tools .kd-nav-work-count {
+  margin-left: auto;
+}
+.kozmo-workspace .kd-sidebar-bottom {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--kd-border);
+}
+.kozmo-workspace .kd-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--kd-muted);
+  text-align: left;
+}
+.kozmo-workspace .kd-user-row:hover,
+.kozmo-workspace .kd-user-row.active {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-user-row > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.kozmo-workspace .kd-user-row strong {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--kd-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmo-workspace .kd-user-row small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--kd-subtle);
+}
+.kozmo-workspace .kd-user-row .kd-personal-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.kozmo-workspace .kd-user-row[data-connection="online"] .kd-status-dot {
+  background: var(--kd-success);
+}
+
+/* Top bar: the bot you are talking to, centered */
+.kozmo-workspace .kd-topbar > div:first-child {
+  flex: 1;
+  justify-content: center;
+}
+.kozmo-workspace .kd-topbar-bot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  background: var(--kd-surface-raised);
+  font-size: 13.5px;
+  max-width: 60%;
+}
+.kozmo-workspace .kd-topbar-bot strong {
+  font-weight: 550;
+}
+.kozmo-workspace .kd-topbar-bot small {
+  color: var(--kd-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmo-workspace .kd-topbar-bot small::before {
+  content: "·";
+  margin-right: 8px;
+}
+.kozmo-workspace .kd-topbar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kd-text);
+  font-size: 13px;
+}
+.kozmo-workspace .kd-topbar-pill:hover {
+  background: var(--kd-surface-raised);
+}
+.kozmo-workspace .kd-topbar-actions {
+  position: absolute;
+  right: 16px;
+}
+.kozmo-workspace .kd-topbar {
+  position: relative;
+}
+
+/* Empty DM */
+.kozmo-workspace .kd-landing-bot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 10px;
+}
+.kozmo-workspace .kd-landing-bot h1 {
+  margin: 16px 0 6px;
+  font-family: var(--kd-display);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-landing-bot p {
+  margin: 0;
+  color: var(--kd-muted);
+  font-size: 15px;
+}
+
+/* Messages: bubbles, bot on the left, you on the right */
+.kozmo-workspace .kd-message.assistant .kd-markdown {
+  display: inline-block;
+  max-width: 100%;
+  padding: 12px 16px;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--kd-surface-raised);
+}
+.kozmo-workspace .kd-message.assistant .kd-markdown > :first-child {
+  margin-top: 0;
+}
+.kozmo-workspace .kd-message.assistant .kd-markdown > :last-child {
+  margin-bottom: 0;
+}
+.kozmo-workspace .kd-message.user .kd-markdown {
+  background: light-dark(#18181b, #ececed);
+  color: light-dark(#fafafa, #0a0a0b);
+  border-radius: 20px 20px 6px 20px;
+}
+.kozmo-workspace .kd-message.user .kd-markdown :is(p, li, strong, em, a) {
+  color: inherit;
+}
+.kozmo-workspace .kd-message.assistant .kd-message-author {
+  padding-left: 4px;
+}
+
+/* Composer in a conversation: one pill row */
+.kozmo-workspace .kd-composer.kd-composer-surface.compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 7px 7px 7px;
+  border-radius: 28px;
+}
+.kozmo-workspace .kd-composer.compact .kd-composer-toolbar {
+  display: contents;
+}
+.kozmo-workspace .kd-composer.compact .kd-composer-left {
+  order: 0;
+}
+.kozmo-workspace .kd-composer.compact textarea {
+  order: 1;
+  flex: 1;
+  min-width: 160px;
+  min-height: 24px;
+  padding: 6px 4px;
+}
+.kozmo-workspace .kd-composer.compact .kd-composer-right {
+  order: 2;
+}
+.kozmo-workspace .kd-composer.compact .kd-attachments {
+  order: 3;
+  flex-basis: 100%;
+}
+.kozmo-workspace .kd-composer.compact .kd-agent-toggle {
+  padding: 0 12px 0 10px;
+}
+@media (max-width: 760px) {
+  .kozmo-workspace .kd-composer.compact .kd-agent-toggle {
+    font-size: 0;
+    gap: 0;
+    padding: 0 10px;
+  }
+  .kozmo-workspace .kd-topbar-bot small {
+    display: none;
+  }
+}
+.kozmo-workspace .kd-message.assistant .kd-message-author {
+  display: none;
+}
+@media (max-width: 620px) {
+  .kozmo-workspace .kd-sidebar {
+    width: min(296px, 86vw) !important;
+  }
+}
+@media (min-width: 621px) and (max-width: 1000px) {
+  .kozmo-workspace .kd-sidebar {
+    width: 236px;
+  }
+  .kozmo-workspace .kd-bot-tile {
+    font-size: 11.5px;
+  }
+}
+.kozmo-workspace .kd-composer.kd-composer-surface .kd-select-wrap select {
+  field-sizing: content;
+  width: auto;
+}
+.kozmo-workspace .kd-message.assistant .kd-markdown:empty {
+  display: none;
+}

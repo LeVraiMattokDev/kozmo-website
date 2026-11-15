@@ -1,0 +1,12 @@
+{
+  "name": "@kozmo/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint.mjs"
+  },
+  "peerDependencies": {
+    "typescript-eslint": "^8.46.0"
+  }
+}

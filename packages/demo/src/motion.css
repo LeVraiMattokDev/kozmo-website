@@ -1,0 +1,161 @@
+:root {
+  --motion-fast: 180ms;
+  --motion-view: 340ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-motion-part="name"] {
+  width: fit-content;
+}
+html[data-kozmo-motion]::view-transition {
+  pointer-events: none;
+}
+html[data-kozmo-motion]::view-transition-group(*) {
+  animation-duration: var(--motion-view);
+  animation-timing-function: var(--motion-ease);
+}
+html[data-kozmo-motion]::view-transition-old(root),
+html[data-kozmo-motion]::view-transition-new(root) {
+  animation: none;
+}
+html[data-kozmo-motion]::view-transition-old(kozmo-view) {
+  animation: kozmo-view-out var(--motion-fast) ease both;
+}
+html[data-kozmo-motion]::view-transition-new(kozmo-view) {
+  animation: kozmo-view-in var(--motion-view) var(--motion-ease) both;
+}
+html[data-kozmo-motion="back"] {
+  --motion-offset: -10px;
+}
+html[data-kozmo-motion="forward"] {
+  --motion-offset: 10px;
+}
+html[data-kozmo-motion]::view-transition-old(kozmo-agent-avatar),
+html[data-kozmo-motion]::view-transition-new(kozmo-agent-avatar) {
+  height: 100%;
+  object-fit: contain;
+}
+@keyframes kozmo-view-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes kozmo-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-offset, 10px));
+  }
+}
+.kd-task-motion {
+  transition:
+    border-color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+.kd-task-motion-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kd-task-motion[data-status="completed"] .kd-task-motion-dot {
+  color: var(--success, #408b66);
+}
+.kd-task-motion[data-status="failed"] .kd-task-motion-dot {
+  color: var(--danger, #ce6666);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kd-task-motion[data-status="running"] .kd-task-motion-dot {
+    animation: kozmo-working 1.8s ease-in-out infinite;
+  }
+}
+@keyframes kozmo-working {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-kozmo-motion]::view-transition-group(*),
+  html[data-kozmo-motion]::view-transition-old(*),
+  html[data-kozmo-motion]::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+/* The selected card surface becomes the chat pane; identity snapshots stay above it. */
+.kd-chat[data-motion-panel] {
+  background: var(--kd-bg);
+}
+html[data-kozmo-motion]::view-transition-group(kozmo-view) {
+  z-index: 0;
+}
+html[data-kozmo-motion]::view-transition-group(kozmo-agent-panel) {
+  z-index: 1;
+  overflow: clip;
+}
+html[data-kozmo-motion]::view-transition-group(kozmo-agent-avatar),
+html[data-kozmo-motion]::view-transition-group(kozmo-agent-name) {
+  z-index: 2;
+}
+html[data-kozmo-motion]::view-transition-image-pair(kozmo-agent-panel) {
+  height: 100%;
+  overflow: clip;
+}
+html[data-kozmo-motion="forward"]::view-transition-image-pair(
+    kozmo-agent-panel
+  ) {
+  animation: kozmo-panel-expand var(--motion-view) var(--motion-ease) both;
+}
+html[data-kozmo-motion="back"]::view-transition-image-pair(kozmo-agent-panel) {
+  animation: kozmo-panel-contract var(--motion-view) var(--motion-ease) both;
+}
+html[data-kozmo-motion]::view-transition-old(kozmo-agent-panel),
+html[data-kozmo-motion]::view-transition-new(kozmo-agent-panel) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+html[data-kozmo-motion]::view-transition-old(kozmo-agent-panel) {
+  animation: kozmo-view-out var(--motion-fast) ease both;
+}
+html[data-kozmo-motion]::view-transition-new(kozmo-agent-panel) {
+  animation: kozmo-panel-in var(--motion-view) var(--motion-ease) both;
+}
+@keyframes kozmo-panel-expand {
+  from {
+    border-radius: 16px;
+  }
+  to {
+    border-radius: 0;
+  }
+}
+@keyframes kozmo-panel-contract {
+  from {
+    border-radius: 0;
+  }
+  to {
+    border-radius: 16px;
+  }
+}
+@keyframes kozmo-panel-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.kd-home-agent-state {
+  color: var(--kd-muted);
+  font-size: 11px;
+  margin-top: 8px;
+}
+.kd-home-agent-state[data-state="running"],
+.kd-home-agent-state[data-state="awaiting_approval"] {
+  color: var(--kd-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-kozmo-motion]::view-transition-image-pair(kozmo-agent-panel) {
+    animation: none;
+  }
+}

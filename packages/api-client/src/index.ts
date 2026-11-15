@@ -1,0 +1,1456 @@
+import type {
+  Agent,
+  BackendStatus,
+  Conversation,
+  FileRecord,
+  KozmoAdapter,
+  NewConversation,
+  NewTask,
+  TaskRun,
+  TaskEvent,
+  Provider,
+  ProviderConfiguration,
+  ResourceMap,
+  ResourceName,
+  SendMessageInput,
+  StreamEvent,
+  SubscriptionConnection,
+  Tool,
+  ToolActivity,
+  Permission,
+} from "@kozmo/types";
+
+export type { KozmoAdapter } from "@kozmo/types";
+export const API_VERSION = 1;
+const DEMO_STORAGE_KEY = "kozmo.demo.v2";
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly code = "REQUEST_FAILED",
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+/** Reject insecure remote origins and URLs containing credentials, fragments or query strings. */
+export function validateBackendUrl(input: string): string {
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    throw new ApiError(
+      "Enter a complete backend URL, such as https://core.example.com.",
+      "INVALID_URL",
+    );
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new ApiError(
+      "Use a backend URL without embedded credentials, query parameters or fragments.",
+      "INVALID_URL",
+    );
+  }
+  const loopback =
+    url.hostname === "localhost" ||
+    url.hostname === "[::1]" ||
+    /^127\.\d+\.\d+\.\d+$/.test(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
+    throw new ApiError(
+      "Remote connections require HTTPS. HTTP is supported only on localhost.",
+      "INSECURE_URL",
+    );
+  }
+  return url.toString().replace(/\/+$/, "");
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function validResource(resource: ResourceName, value: unknown): boolean {
+  if (!record(value) || typeof value.id !== "string") return false;
+  const strings = (...keys: string[]) =>
+    keys.every((key) => typeof value[key] === "string");
+  const array = (key: string) => Array.isArray(value[key]);
+  const stringArray = (key: string) =>
+    array(key) && (value[key] as unknown[]).every((x) => typeof x === "string");
+  const permission = () =>
+    ["ask", "allow", "deny"].includes(
+      String(value.permission ?? value.permissions),
+    );
+  switch (resource) {
+    case "tasks":
+      return (
+        strings(
+          "agentId",
+          "prompt",
+          "model",
+          "output",
+          "createdAt",
+          "updatedAt",
+        ) &&
+        stringArray("children") &&
+        (value.activities === undefined ||
+          (Array.isArray(value.activities) &&
+            value.activities.every((activity) =>
+              validEvent({ type: "tool", activity }),
+            ))) &&
+        [
+          "queued",
+          "running",
+          "awaiting_approval",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted",
+        ].includes(String(value.status))
+      );
+    case "agents":
+      return (
+        strings("name", "description", "avatar", "model", "instructions") &&
+        stringArray("tools") &&
+        permission() &&
+        typeof value.memoryEnabled === "boolean" &&
+        typeof value.favorite === "boolean"
+      );
+    case "conversations":
+      return (
+        strings("title", "agentId", "model", "updatedAt") &&
+        typeof value.pinned === "boolean" &&
+        array("messages") &&
+        (value.messages as unknown[]).every(
+          (m) =>
+            record(m) &&
+            typeof m.id === "string" &&
+            typeof m.content === "string" &&
+            typeof m.createdAt === "string" &&
+            ["user", "assistant"].includes(String(m.role)),
+        )
+      );
+    case "projects":
+      return (
+        strings("name", "description", "instructions") &&
+        stringArray("agentIds") &&
+        stringArray("fileIds") &&
+        array("tasks") &&
+        (value.tasks as unknown[]).every(
+          (t) =>
+            record(t) &&
+            typeof t.id === "string" &&
+            typeof t.title === "string" &&
+            typeof t.completed === "boolean",
+        )
+      );
+    case "automations":
+      return (
+        strings("name", "prompt", "agentId", "schedule", "timezone") &&
+        typeof value.enabled === "boolean" &&
+        array("runs") &&
+        (value.runs as unknown[]).every(
+          (r) =>
+            record(r) &&
+            typeof r.id === "string" &&
+            typeof r.startedAt === "string" &&
+            typeof r.summary === "string" &&
+            ["completed", "failed", "running"].includes(String(r.status)),
+        )
+      );
+    case "memory":
+      return (
+        strings("title", "content", "updatedAt") &&
+        ["preference", "project", "context"].includes(String(value.category))
+      );
+    case "tools":
+      return (
+        strings("name", "description") &&
+        ["terminal", "filesystem", "browser", "code", "integration"].includes(
+          String(value.kind),
+        ) &&
+        ["available", "unavailable", "demo"].includes(String(value.status)) &&
+        permission()
+      );
+    case "providers":
+      return (
+        strings("name") &&
+        ["openai", "anthropic", "google", "ollama", "compatible"].includes(
+          String(value.kind),
+        ) &&
+        typeof value.configured === "boolean" &&
+        stringArray("models")
+      );
+    case "files":
+      return (
+        strings("name", "mimeType", "createdAt") &&
+        typeof value.size === "number" &&
+        Number.isFinite(value.size) &&
+        value.size >= 0
+      );
+  }
+}
+function backendStatus(value: unknown): BackendStatus {
+  if (
+    !record(value) ||
+    typeof value.name !== "string" ||
+    typeof value.version !== "string" ||
+    typeof value.apiVersion !== "number" ||
+    !Array.isArray(value.capabilities) ||
+    !value.capabilities.every((x) => typeof x === "string")
+  ) {
+    throw new ApiError(
+      "The server did not return a valid Kozmo Core status response.",
+      "INVALID_RESPONSE",
+    );
+  }
+  if (value.apiVersion !== API_VERSION) {
+    throw new ApiError(
+      `This desktop requires Core API v${API_VERSION}; the server reports v${value.apiVersion}.`,
+      "INCOMPATIBLE_VERSION",
+    );
+  }
+  return {
+    name: value.name,
+    version: value.version,
+    apiVersion: value.apiVersion,
+    capabilities: value.capabilities,
+    mode: "remote",
+  };
+}
+
+function validEvent(value: unknown): value is StreamEvent {
+  if (!record(value)) return false;
+  switch (value.type) {
+    case "start":
+    case "done":
+      return typeof value.messageId === "string";
+    case "delta":
+    case "replace":
+      return typeof value.text === "string";
+    case "error":
+      return (
+        typeof value.message === "string" &&
+        (value.code === undefined || typeof value.code === "string")
+      );
+    case "progress":
+      return (
+        typeof value.completed === "number" &&
+        typeof value.total === "number" &&
+        Number.isFinite(value.completed) &&
+        Number.isFinite(value.total) &&
+        value.completed >= 0 &&
+        value.total >= value.completed &&
+        typeof value.label === "string"
+      );
+    case "tool":
+      return (
+        record(value.activity) &&
+        typeof value.activity.id === "string" &&
+        typeof value.activity.name === "string" &&
+        typeof value.activity.description === "string" &&
+        [
+          "started",
+          "running",
+          "completed",
+          "approval_required",
+          "failed",
+        ].includes(String(value.activity.status)) &&
+        (value.activity.status !== "approval_required" ||
+          typeof value.activity.approvalId === "string")
+      );
+    default:
+      return false;
+  }
+}
+
+function validTaskEvent(value: unknown): value is TaskEvent {
+  if (!record(value)) return false;
+  if (value.type === "task") return validResource("tasks", value.task);
+  if (value.type === "delta" || value.type === "tool") return validEvent(value);
+  if (value.type === "approval") {
+    const item = value.approval;
+    return (
+      record(item) &&
+      ["id", "taskId", "tool", "expiresAt"].every(
+        (key) => typeof item[key] === "string",
+      ) &&
+      record(item.payload) &&
+      Object.values(item.payload).every((value) => typeof value === "string") &&
+      ["pending", "approved", "denied", "expired"].includes(String(item.status))
+    );
+  }
+  return false;
+}
+
+function parseEvent<T>(
+  text: string,
+  validate: (value: unknown) => value is T,
+): T | undefined {
+  if (!text.trim() || text.trim() === "[DONE]") return undefined;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new ApiError(
+      "Core sent an unreadable stream event. Retry this response.",
+      "INVALID_STREAM",
+    );
+  }
+  if (!validate(value))
+    throw new ApiError(
+      "Core sent an unsupported stream event. Check the backend version.",
+      "INVALID_STREAM",
+    );
+  return value;
+}
+
+/** Handles UTF-8 chunks, CRLF, SSE comments/multiline data and newline-delimited JSON. */
+export async function* decodeEventStream<T = StreamEvent>(
+  stream: ReadableStream<Uint8Array>,
+  format: "sse" | "ndjson",
+  signal?: AbortSignal,
+  validate: (value: unknown) => value is T = validEvent as (
+    value: unknown,
+  ) => value is T,
+): AsyncGenerator<T> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let data: string[] = [];
+  const cancel = () => {
+    void reader.cancel(signal?.reason).catch(() => undefined);
+  };
+  signal?.addEventListener("abort", cancel, { once: true });
+  function line(value: string): T | undefined {
+    if (format === "ndjson") return parseEvent(value, validate);
+    if (!value) {
+      const event = parseEvent(data.join("\n"), validate);
+      data = [];
+      return event;
+    }
+    if (value.startsWith("data:")) data.push(value.slice(5).replace(/^ /, ""));
+    return undefined;
+  }
+  try {
+    while (true) {
+      signal?.throwIfAborted();
+      const { done, value } = await reader.read();
+      signal?.throwIfAborted();
+      buffer += done
+        ? decoder.decode()
+        : decoder.decode(value, { stream: true });
+      if (buffer.length > 1_048_576 || data.join("").length > 1_048_576)
+        throw new ApiError(
+          "Core sent an oversized stream event.",
+          "INVALID_STREAM",
+        );
+      let end: number;
+      while ((end = buffer.indexOf("\n")) >= 0) {
+        const event = line(buffer.slice(0, end).replace(/\r$/, ""));
+        buffer = buffer.slice(end + 1);
+        if (event) yield event;
+      }
+      if (done) {
+        if (buffer) {
+          const event = line(buffer.replace(/\r$/, ""));
+          if (event) yield event;
+        }
+        if (data.length) {
+          const event = parseEvent(data.join("\n"), validate);
+          if (event) yield event;
+        }
+        break;
+      }
+    }
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
+export interface HttpAdapterOptions {
+  baseUrl: string;
+  token?: string;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}
+export class HttpAdapter implements KozmoAdapter {
+  readonly mode = "remote" as const;
+  readonly baseUrl: string;
+  private token: string;
+  private readonly fetcher: typeof fetch;
+  private readonly timeoutMs: number;
+  constructor(options: HttpAdapterOptions) {
+    this.baseUrl = validateBackendUrl(options.baseUrl);
+    this.token = options.token ?? "";
+    this.fetcher = options.fetch ?? globalThis.fetch.bind(globalThis);
+    this.timeoutMs = options.timeoutMs ?? 12000;
+  }
+  disconnect(): void {
+    this.token = "";
+  }
+  private headers(json = true): Headers {
+    const headers = new Headers({ Accept: "application/json" });
+    if (json) headers.set("Content-Type", "application/json");
+    if (this.token) headers.set("Authorization", `Bearer ${this.token}`);
+    return headers;
+  }
+  private async response(
+    path: string,
+    init: RequestInit,
+    signal?: AbortSignal,
+  ): Promise<Response> {
+    try {
+      const response = await this.fetcher(`${this.baseUrl}/v1${path}`, {
+        ...init,
+        headers: init.headers ?? this.headers(),
+        credentials: "omit",
+        redirect: "error",
+        signal: signal ?? AbortSignal.timeout(this.timeoutMs),
+      });
+      if (!response.ok) {
+        const messages: Record<number, string> = {
+          401: "Authentication failed. Check your backend access token.",
+          403: "Core denied this action. Check your account permissions.",
+          404: "This Core endpoint was not found. Check the backend URL and API version.",
+          409: "This item changed on the server. Reload it before trying again.",
+          413: "This file is too large for the backend.",
+          429: "Core is receiving too many requests. Wait a moment and retry.",
+        };
+        let detail: string | undefined;
+        if (
+          response.status >= 400 &&
+          response.status < 500 &&
+          response.headers.get("content-type")?.includes("application/json")
+        ) {
+          const payload: unknown = await response.json().catch(() => undefined);
+          if (
+            record(payload) &&
+            typeof payload.error === "string" &&
+            payload.error.length <= 500 &&
+            !/[\r\n]/.test(payload.error)
+          )
+            detail = payload.error;
+        }
+        throw new ApiError(
+          detail ??
+            messages[response.status] ??
+            `Core returned an error (${response.status}). Try again or check the server logs.`,
+          `HTTP_${response.status}`,
+          response.status,
+        );
+      }
+      return response;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (signal?.aborted)
+        throw (
+          signal.reason ?? new DOMException("Request cancelled", "AbortError")
+        );
+      if (error instanceof Error && error.name === "TimeoutError")
+        throw new ApiError(
+          "Core did not respond in time. Check that the server is running.",
+          "TIMEOUT",
+        );
+      throw new ApiError(
+        "Could not reach Core. Check the URL, network connection and backend CORS settings.",
+        "NETWORK_ERROR",
+      );
+    }
+  }
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const deadline = AbortSignal.timeout(this.timeoutMs);
+    const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    try {
+      const response = await this.response(path, init, combined);
+      if (response.status === 204) return undefined as T;
+      try {
+        return (await response.json()) as T;
+      } catch {
+        throw new ApiError(
+          "Core returned an unreadable response.",
+          "INVALID_RESPONSE",
+        );
+      }
+    } catch (error) {
+      if (deadline.aborted && !signal?.aborted)
+        throw new ApiError(
+          "Core did not respond in time. Check that the server is running.",
+          "TIMEOUT",
+        );
+      throw error;
+    }
+  }
+  async status(signal?: AbortSignal): Promise<BackendStatus> {
+    return backendStatus(await this.request("/status", {}, signal));
+  }
+  async listSubscriptions(
+    signal?: AbortSignal,
+  ): Promise<SubscriptionConnection[]> {
+    const result = await this.request<unknown>("/subscriptions", {}, signal);
+    if (
+      !Array.isArray(result) ||
+      !result.every(
+        (item) =>
+          record(item) &&
+          ["codex", "claude", "gemini"].includes(String(item.id)) &&
+          typeof item.name === "string" &&
+          typeof item.installed === "boolean" &&
+          ["authenticated", "required", "unknown"].includes(
+            String(item.authentication),
+          ) &&
+          ["loginCommand", "installUrl", "docsUrl"].every(
+            (key) => typeof item[key] === "string",
+          ),
+      )
+    ) {
+      throw new ApiError(
+        "Core returned invalid subscription information.",
+        "INVALID_RESPONSE",
+      );
+    }
+    return result as SubscriptionConnection[];
+  }
+  async list<K extends ResourceName>(
+    resource: K,
+    signal?: AbortSignal,
+  ): Promise<ResourceMap[K][]> {
+    const result = await this.request<unknown>(`/${resource}`, {}, signal);
+    if (
+      !Array.isArray(result) ||
+      !result.every((x) => validResource(resource, x))
+    )
+      throw new ApiError(
+        "Core returned an invalid resource list.",
+        "INVALID_RESPONSE",
+      );
+    return result as ResourceMap[K][];
+  }
+  async save<K extends ResourceName>(
+    resource: K,
+    value: ResourceMap[K],
+    signal?: AbortSignal,
+  ): Promise<ResourceMap[K]> {
+    const result = await this.request<ResourceMap[K]>(
+      `/${resource}/${encodeURIComponent(value.id)}`,
+      { method: "PUT", body: JSON.stringify(value) },
+      signal,
+    );
+    if (!validResource(resource, result))
+      throw new ApiError(
+        "Core returned an invalid saved resource.",
+        "INVALID_RESPONSE",
+      );
+    return result;
+  }
+  async remove(
+    resource: ResourceName,
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.request(
+      `/${resource}/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+      signal,
+    );
+  }
+  async createConversation(
+    input: NewConversation,
+    signal?: AbortSignal,
+  ): Promise<Conversation> {
+    const result = await this.request<Conversation>(
+      "/conversations",
+      { method: "POST", body: JSON.stringify(input) },
+      signal,
+    );
+    if (!validResource("conversations", result))
+      throw new ApiError(
+        "Core returned an invalid conversation.",
+        "INVALID_RESPONSE",
+      );
+    return result;
+  }
+  async *streamMessage(
+    input: SendMessageInput,
+    signal?: AbortSignal,
+  ): AsyncGenerator<StreamEvent> {
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    if (signal?.aborted) signal.throwIfAborted();
+    signal?.addEventListener("abort", abort, { once: true });
+    let timer = setTimeout(
+      () =>
+        controller.abort(
+          new DOMException("Core stream timed out", "TimeoutError"),
+        ),
+      this.timeoutMs,
+    );
+    let finished = false;
+    try {
+      const headers = this.headers();
+      headers.set("Accept", "text/event-stream, application/x-ndjson");
+      const response = await this.response(
+        `/conversations/${encodeURIComponent(input.conversationId)}/messages`,
+        { method: "POST", body: JSON.stringify(input), headers },
+        controller.signal,
+      );
+      clearTimeout(timer);
+      if (!response.body)
+        throw new ApiError(
+          "Core returned an empty response stream.",
+          "INVALID_STREAM",
+        );
+      const contentType = response.headers.get("content-type") ?? "";
+      const format = contentType.includes("text/event-stream")
+        ? "sse"
+        : contentType.includes("ndjson")
+          ? "ndjson"
+          : null;
+      if (!format)
+        throw new ApiError(
+          "Core must stream SSE or newline-delimited JSON.",
+          "INVALID_STREAM",
+        );
+      timer = setTimeout(
+        () =>
+          controller.abort(
+            new DOMException("Core stream timed out", "TimeoutError"),
+          ),
+        60000,
+      );
+      for await (const event of decodeEventStream(
+        response.body,
+        format,
+        controller.signal,
+      )) {
+        clearTimeout(timer);
+        timer = setTimeout(
+          () =>
+            controller.abort(
+              new DOMException("Core stream timed out", "TimeoutError"),
+            ),
+          event.type === "tool" && event.activity.status === "approval_required"
+            ? 300000
+            : 60000,
+        );
+        yield event;
+        if (event.type === "done" || event.type === "error") {
+          finished = true;
+          break;
+        }
+      }
+      if (!finished)
+        throw new ApiError(
+          "The connection ended before the response finished. Retry to continue.",
+          "INTERRUPTED_STREAM",
+        );
+    } catch (error) {
+      if (
+        controller.signal.reason instanceof DOMException &&
+        controller.signal.reason.name === "TimeoutError"
+      ) {
+        throw new ApiError(
+          "Core stopped responding. Retry or check the backend connection.",
+          "TIMEOUT",
+        );
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      controller.abort();
+    }
+  }
+  async startTask(input: NewTask, signal?: AbortSignal): Promise<TaskRun> {
+    const value = await this.request<unknown>(
+      "/tasks",
+      { method: "POST", body: JSON.stringify(input) },
+      signal,
+    );
+    if (!validResource("tasks", value))
+      throw new ApiError("Core returned an invalid task.", "INVALID_RESPONSE");
+    return value as TaskRun;
+  }
+  async *watchTask(
+    id: string,
+    signal?: AbortSignal,
+  ): AsyncGenerator<TaskEvent> {
+    const controller = new AbortController();
+    const combined = signal
+      ? AbortSignal.any([signal, controller.signal])
+      : controller.signal;
+    const timer = setTimeout(
+      () =>
+        controller.abort(
+          new DOMException(
+            "Task connection timed out. Reopen the task to reconnect.",
+            "TimeoutError",
+          ),
+        ),
+      1_800_000,
+    );
+    try {
+      const response = await this.response(
+        `/tasks/${encodeURIComponent(id)}/events`,
+        { headers: this.headers() },
+        combined,
+      );
+      if (
+        !response.body ||
+        !response.headers.get("content-type")?.includes("text/event-stream")
+      )
+        throw new ApiError(
+          "Core returned an invalid task stream.",
+          "INVALID_STREAM",
+        );
+      let terminal = false;
+      for await (const event of decodeEventStream(
+        response.body,
+        "sse",
+        combined,
+        validTaskEvent,
+      )) {
+        yield event;
+        if (
+          event.type === "task" &&
+          ["completed", "failed", "cancelled", "interrupted"].includes(
+            event.task.status,
+          )
+        ) {
+          terminal = true;
+          break;
+        }
+      }
+      if (!terminal)
+        throw new ApiError(
+          "Task connection interrupted. Reopen the task to reconnect; the run continues on Core.",
+          "INTERRUPTED_STREAM",
+        );
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
+    }
+  }
+  async cancelTask(id: string, signal?: AbortSignal): Promise<void> {
+    await this.request(
+      `/tasks/${encodeURIComponent(id)}/cancel`,
+      { method: "POST" },
+      signal,
+    );
+  }
+  async retryTask(id: string, signal?: AbortSignal): Promise<TaskRun> {
+    const value = await this.request<unknown>(
+      `/tasks/${encodeURIComponent(id)}/retry`,
+      { method: "POST" },
+      signal,
+    );
+    if (!validResource("tasks", value))
+      throw new ApiError("Core returned an invalid task.", "INVALID_RESPONSE");
+    return value as TaskRun;
+  }
+  async testProvider(
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<{ ok: boolean; message: string }> {
+    const value = await this.request<unknown>(
+      `/providers/${encodeURIComponent(id)}/test`,
+      { method: "POST" },
+      signal,
+    );
+    if (
+      !record(value) ||
+      typeof value.ok !== "boolean" ||
+      typeof value.message !== "string"
+    )
+      throw new ApiError(
+        "Core returned an invalid connection test.",
+        "INVALID_RESPONSE",
+      );
+    return { ok: value.ok, message: value.message };
+  }
+  async discoverModels(id: string, signal?: AbortSignal): Promise<string[]> {
+    const value = await this.request<unknown>(
+      `/providers/${encodeURIComponent(id)}/models`,
+      {},
+      signal,
+    );
+    if (
+      !Array.isArray(value) ||
+      !value.every((item) => typeof item === "string")
+    )
+      throw new ApiError(
+        "Core returned an invalid model list.",
+        "INVALID_RESPONSE",
+      );
+    return value;
+  }
+  async approve(
+    approvalId: string,
+    approved: boolean,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.request(
+      `/approvals/${encodeURIComponent(approvalId)}`,
+      { method: "POST", body: JSON.stringify({ approved }) },
+      signal,
+    );
+  }
+  async configureProvider(
+    id: string,
+    configuration: ProviderConfiguration,
+    signal?: AbortSignal,
+  ): Promise<Provider> {
+    const result = await this.request<Provider>(
+      `/providers/${encodeURIComponent(id)}/configuration`,
+      { method: "PUT", body: JSON.stringify(configuration) },
+      signal,
+    );
+    if (!validResource("providers", result))
+      throw new ApiError(
+        "Core returned invalid provider metadata.",
+        "INVALID_RESPONSE",
+      );
+    return result;
+  }
+  async uploadFile(
+    file: File,
+    projectId?: string,
+    signal?: AbortSignal,
+  ): Promise<FileRecord> {
+    const body = new FormData();
+    body.set("file", file);
+    if (projectId) body.set("projectId", projectId);
+    const result = await this.request<FileRecord>(
+      "/files",
+      { method: "POST", body, headers: this.headers(false) },
+      signal,
+    );
+    if (!validResource("files", result))
+      throw new ApiError(
+        "Core returned invalid file metadata.",
+        "INVALID_RESPONSE",
+      );
+    return result;
+  }
+}
+
+const stamp = "2026-01-01T12:00:00.000Z";
+export const demoAgents: Agent[] = [
+  {
+    id: "kozmo",
+    name: "Kozmo",
+    description: "General questions and planning.",
+    avatar: "general",
+    model: "demo",
+    instructions:
+      "Be clear, resourceful and thoughtful. Ask before taking consequential actions.",
+    tools: ["web_search", "web_fetch", "file_read", "file_list"],
+    permissions: "ask",
+    memoryEnabled: true,
+    favorite: true,
+  },
+  {
+    id: "atlas",
+    name: "Atlas",
+    description: "Code review and programming help.",
+    avatar: "code",
+    model: "demo",
+    instructions: "Review code carefully and explain technical tradeoffs.",
+    tools: [
+      "file_read",
+      "file_list",
+      "text_search",
+      "file_write",
+      "shell_run",
+      "web_search",
+      "web_fetch",
+    ],
+    permissions: "ask",
+    memoryEnabled: true,
+    favorite: true,
+  },
+  {
+    id: "ada",
+    name: "Ada",
+    description: "Research and source summaries.",
+    avatar: "research",
+    model: "demo",
+    instructions:
+      "Find primary sources, compare them, and say how confident you are.",
+    tools: ["web_search", "web_fetch", "file_read", "file_list", "text_search"],
+    permissions: "ask",
+    memoryEnabled: true,
+    favorite: true,
+  },
+  {
+    id: "muse",
+    name: "Muse",
+    description: "Writing and editing.",
+    avatar: "writing",
+    model: "demo",
+    instructions:
+      "Write with clarity and personality. Preserve the writer’s voice.",
+    tools: ["file_read", "file_list", "web_search"],
+    permissions: "ask",
+    memoryEnabled: true,
+    favorite: false,
+  },
+];
+function seed(): { [K in ResourceName]: ResourceMap[K][] } {
+  return {
+    tasks: [],
+    agents: structuredClone(demoAgents),
+    conversations: [
+      {
+        id: "demo-welcome",
+        title: "Set up a project workspace",
+        agentId: "kozmo",
+        model: "demo",
+        updatedAt: stamp,
+        pinned: true,
+        messages: [
+          {
+            id: "welcome-user",
+            role: "user",
+            content: "Help me set up a workspace for my next project.",
+            createdAt: stamp,
+          },
+          {
+            id: "welcome-assistant",
+            role: "assistant",
+            content:
+              "Create a project from the sidebar, then add its instructions and assign an agent. Conversations created for that project will appear together.\n\nYou can edit the instructions later from the project page.\n\n*This is a sample conversation in demo mode. No model or tools were called.*",
+            createdAt: stamp,
+            status: "complete",
+          },
+        ],
+      },
+      {
+        id: "demo-research",
+        title: "Explore a weekend in Copenhagen",
+        agentId: "ada",
+        model: "demo",
+        updatedAt: stamp,
+        pinned: false,
+        messages: [
+          {
+            id: "research-assistant",
+            role: "assistant",
+            content:
+              "This sample workspace shows how a research conversation could look. Connect Kozmo Core to research with your own models and sources.",
+            createdAt: stamp,
+            status: "complete",
+          },
+        ],
+      },
+      {
+        id: "demo-reading",
+        title: "Build a personal reading list",
+        agentId: "ada",
+        model: "demo",
+        updatedAt: stamp,
+        pinned: false,
+        messages: [
+          {
+            id: "reading-assistant",
+            role: "assistant",
+            content:
+              "A sample conversation for collecting the ideas you want to return to. In a connected workspace, your agent can help you organize sources and reading notes.",
+            createdAt: stamp,
+            status: "complete",
+          },
+        ],
+      },
+    ],
+    projects: [
+      {
+        id: "demo-project",
+        name: "A new beginning",
+        description: "A sample project for your next good idea.",
+        instructions: "Keep the work focused, accessible and well documented.",
+        agentIds: ["kozmo", "ada"],
+        fileIds: [],
+        tasks: [
+          {
+            id: "demo-task",
+            title: "Define the project goal",
+            completed: false,
+          },
+        ],
+      },
+    ],
+    automations: [
+      {
+        id: "demo-automation",
+        name: "Morning reading",
+        prompt:
+          "Summarize the topics I am following and link to the original sources.",
+        agentId: "ada",
+        schedule: "0 8 * * 1-5",
+        timezone: "UTC",
+        enabled: false,
+        runs: [],
+      },
+    ],
+    memory: [
+      {
+        id: "demo-memory-1",
+        title: "A little context goes a long way",
+        content:
+          "Sample memory: prefer concise explanations with practical examples.",
+        category: "preference",
+        updatedAt: stamp,
+      },
+      {
+        id: "demo-memory-2",
+        title: "Your workspace, remembered",
+        content:
+          "Sample memory: keep project decisions close to the work they belong to.",
+        category: "project",
+        updatedAt: stamp,
+      },
+    ],
+    tools: [
+      [
+        "web_search",
+        "Search the web and return the top results",
+        "browser",
+        "allow",
+      ],
+      [
+        "web_fetch",
+        "Open a web page and read its text and links",
+        "browser",
+        "allow",
+      ],
+      [
+        "shell_run",
+        "Run a terminal command on this computer or an SSH server",
+        "terminal",
+        "ask",
+      ],
+      ["file_read", "Read a text file in the workspace", "filesystem", "allow"],
+      ["file_list", "List a workspace folder", "filesystem", "allow"],
+      [
+        "text_search",
+        "Search a workspace file for literal text",
+        "filesystem",
+        "allow",
+      ],
+      [
+        "file_write",
+        "Create or replace a file in the workspace",
+        "filesystem",
+        "ask",
+      ],
+      [
+        "memory_search",
+        "Search only this agent’s saved memory",
+        "integration",
+        "allow",
+      ],
+    ].map(([id, description, kind, permission]) => ({
+      id,
+      name: id.replaceAll("_", " "),
+      description,
+      kind: kind as Tool["kind"],
+      status: "demo" as const,
+      permission: permission as Permission,
+    })),
+    providers: [
+      {
+        id: "openai",
+        name: "OpenAI",
+        kind: "openai",
+        configured: false,
+        models: [],
+      },
+      {
+        id: "anthropic",
+        name: "Anthropic",
+        kind: "anthropic",
+        configured: false,
+        models: [],
+      },
+      {
+        id: "google",
+        name: "Google Gemini",
+        kind: "google",
+        configured: false,
+        models: [],
+      },
+      {
+        id: "ollama",
+        name: "Ollama",
+        kind: "ollama",
+        configured: false,
+        models: [],
+      },
+      {
+        id: "compatible",
+        name: "OpenAI-compatible",
+        kind: "compatible",
+        configured: false,
+        models: [],
+      },
+    ],
+    files: [],
+  };
+}
+function makeId(): string {
+  return globalThis.crypto.randomUUID();
+}
+function checkAbort(signal?: AbortSignal): void {
+  signal?.throwIfAborted();
+}
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  checkAbort(signal);
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason ?? new DOMException("Cancelled", "AbortError"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+}
+export interface DemoAdapterOptions {
+  storage?: Pick<Storage, "getItem" | "setItem">;
+  delayMs?: number;
+}
+export class DemoAdapter implements KozmoAdapter {
+  readonly mode = "demo" as const;
+  private data = seed();
+  private readonly storage?: Pick<Storage, "getItem" | "setItem">;
+  private readonly delayMs: number;
+  private approvals = new Map<string, (approved: boolean) => void>();
+  constructor(options: DemoAdapterOptions = {}) {
+    this.storage = options.storage;
+    this.delayMs = options.delayMs ?? 20;
+    try {
+      const saved: unknown = JSON.parse(
+        this.storage?.getItem(DEMO_STORAGE_KEY) ?? "null",
+      );
+      if (record(saved) && saved.tasks === undefined) saved.tasks = [];
+      if (
+        record(saved) &&
+        Object.keys(this.data).every(
+          (key) =>
+            Array.isArray(saved[key]) &&
+            (saved[key] as unknown[]).every((x) =>
+              validResource(key as ResourceName, x),
+            ),
+        )
+      ) {
+        this.data = saved as typeof this.data;
+      }
+    } catch {
+      /* Corrupted or unavailable browser storage falls back to the explicit demo seed. */
+    }
+  }
+  private persist(): void {
+    try {
+      this.storage?.setItem(DEMO_STORAGE_KEY, JSON.stringify(this.data));
+    } catch {
+      /* The demo remains usable when storage is full or blocked. */
+    }
+  }
+  disconnect(): void {
+    for (const approve of this.approvals.values()) approve(false);
+    this.approvals.clear();
+  }
+  async status(signal?: AbortSignal): Promise<BackendStatus> {
+    checkAbort(signal);
+    return {
+      name: "Kozmo demo",
+      version: "0.1.0",
+      apiVersion: API_VERSION,
+      mode: "demo",
+      capabilities: ["demo", "local-editing"],
+    };
+  }
+  async list<K extends ResourceName>(
+    resource: K,
+    signal?: AbortSignal,
+  ): Promise<ResourceMap[K][]> {
+    checkAbort(signal);
+    return structuredClone(this.data[resource]);
+  }
+  async save<K extends ResourceName>(
+    resource: K,
+    value: ResourceMap[K],
+    signal?: AbortSignal,
+  ): Promise<ResourceMap[K]> {
+    checkAbort(signal);
+    if (!value.id)
+      throw new ApiError(
+        "This item needs an ID before it can be saved.",
+        "INVALID_INPUT",
+      );
+    const items = this.data[resource] as ResourceMap[K][];
+    const index = items.findIndex((item) => item.id === value.id);
+    if (index >= 0) items[index] = structuredClone(value);
+    else items.push(structuredClone(value));
+    this.persist();
+    return structuredClone(value);
+  }
+  async remove(
+    resource: ResourceName,
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    checkAbort(signal);
+    const items: { id: string }[] = this.data[resource];
+    const index = items.findIndex((item) => item.id === id);
+    if (index >= 0) items.splice(index, 1);
+    this.persist();
+  }
+  async createConversation(
+    input: NewConversation,
+    signal?: AbortSignal,
+  ): Promise<Conversation> {
+    checkAbort(signal);
+    const conversation: Conversation = {
+      ...input,
+      id: makeId(),
+      updatedAt: new Date().toISOString(),
+      pinned: false,
+      messages: [],
+    };
+    this.data.conversations.unshift(conversation);
+    this.persist();
+    return structuredClone(conversation);
+  }
+  async *streamMessage(
+    input: SendMessageInput,
+    signal?: AbortSignal,
+  ): AsyncGenerator<StreamEvent> {
+    checkAbort(signal);
+    const conversation = this.data.conversations.find(
+      (c) => c.id === input.conversationId,
+    );
+    if (!conversation)
+      throw new ApiError(
+        "This conversation was not found. Start a new conversation.",
+        "NOT_FOUND",
+      );
+    const messageId = makeId();
+    if (input.regenerate && conversation.messages.at(-1)?.role === "assistant")
+      conversation.messages.pop();
+    if (!input.regenerate)
+      conversation.messages.push({
+        id: makeId(),
+        role: "user",
+        content: input.content,
+        attachments: input.attachments,
+        createdAt: new Date().toISOString(),
+      });
+    const assistant: Conversation["messages"][number] = {
+      id: messageId,
+      role: "assistant",
+      content: "",
+      status: "streaming",
+      createdAt: new Date().toISOString(),
+    };
+    conversation.messages.push(assistant);
+    conversation.updatedAt = new Date().toISOString();
+    this.persist();
+    const record = (activity: ToolActivity) => {
+      assistant.activities = [
+        ...(assistant.activities ?? []).filter(
+          (item) => item.id !== activity.id,
+        ),
+        activity,
+      ];
+    };
+    let completed = false;
+    try {
+      yield { type: "start", messageId };
+      let response = demoResponse(input.content);
+      const agent = this.data.agents.find((a) => a.id === input.agentId);
+      if (
+        input.agentMode &&
+        agent?.tools.some((t) => t.startsWith("web_")) &&
+        !/\b(terminal|execute|delete|run|command)\b/i.test(input.content)
+      ) {
+        // Scripted agent trace: shows the real event sequence without calling the network.
+        const query = input.content.replace(/\s+/g, " ").trim().slice(0, 80);
+        const steps: [string, string][] = [
+          ["web_search", query],
+          [
+            "web_fetch",
+            "https://en.wikipedia.org/wiki/Special:Search?search=" +
+              encodeURIComponent(query.split(" ").slice(0, 4).join(" ")),
+          ],
+        ];
+        for (const [name, description] of steps) {
+          const id = makeId();
+          record({ id, name, status: "running", description });
+          yield {
+            type: "tool",
+            activity: { id, name, status: "running", description },
+          };
+          await delay(this.delayMs * 70, signal);
+          record({ id, name, status: "completed", description });
+          yield {
+            type: "tool",
+            activity: { id, name, status: "completed", description },
+          };
+        }
+        response = demoAgentResponse(query);
+      }
+      if (
+        /\b(terminal|execute|delete|run code|run|command)\b/i.test(
+          input.content,
+        ) &&
+        (!input.agentMode || agent?.tools.includes("shell_run"))
+      ) {
+        const approvalId = makeId();
+        const activity = {
+          id: makeId(),
+          name: "shell_run",
+          status: "approval_required" as const,
+          description: "demo $ ls -la ~/projects   (not executed in the demo)",
+          approvalId,
+        };
+        let accept: ((value: boolean) => void) | undefined;
+        const approved = new Promise<boolean>((resolve) => {
+          accept = resolve;
+          this.approvals.set(approvalId, resolve);
+        });
+        const abort = () => accept?.(false);
+        signal?.addEventListener("abort", abort, { once: true });
+        try {
+          record(activity);
+          yield { type: "tool", activity };
+          const allowed = await approved;
+          checkAbort(signal);
+          record({
+            ...activity,
+            status: allowed ? "completed" : "failed",
+            description: allowed
+              ? "demo $ ls -la ~/projects   (approved, nothing ran in the demo)"
+              : "demo $ ls -la ~/projects   (declined, nothing ran)",
+          });
+          yield {
+            type: "tool",
+            activity: {
+              ...activity,
+              status: allowed ? "completed" : "failed",
+              description: allowed
+                ? "demo $ ls -la ~/projects   (approved, nothing ran in the demo)"
+                : "demo $ ls -la ~/projects   (declined, nothing ran)",
+            },
+          };
+          if (!allowed)
+            response =
+              "The demo action was declined. Nothing was executed. You remain in control of the tools your agents can use.\n\n*Demo response: no model or backend was called.*";
+        } finally {
+          signal?.removeEventListener("abort", abort);
+          this.approvals.delete(approvalId);
+        }
+      }
+      yield {
+        type: "progress",
+        completed: 0,
+        total: 1,
+        label: "Preparing a demo response",
+      };
+      const chunks = response.match(/.{1,9}(?:\s|$)|.{1,9}/gs) ?? [];
+      for (const text of chunks) {
+        await delay(this.delayMs, signal);
+        assistant.content += text;
+        yield { type: "delta", text };
+      }
+      assistant.status = "complete";
+      completed = true;
+      yield {
+        type: "progress",
+        completed: 1,
+        total: 1,
+        label: "Demo response complete",
+      };
+      yield { type: "done", messageId };
+    } finally {
+      if (!completed)
+        assistant.status = signal?.aborted ? "cancelled" : "failed";
+      this.persist();
+    }
+  }
+  async approve(
+    approvalId: string,
+    approved: boolean,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    checkAbort(signal);
+    const resolve = this.approvals.get(approvalId);
+    if (!resolve)
+      throw new ApiError(
+        "This approval is no longer pending.",
+        "APPROVAL_EXPIRED",
+      );
+    this.approvals.delete(approvalId);
+    resolve(approved);
+  }
+  async configureProvider(
+    _id: string,
+    _configuration: ProviderConfiguration,
+    signal?: AbortSignal,
+  ): Promise<Provider> {
+    checkAbort(signal);
+    throw new ApiError(
+      "Connect to Kozmo Core to configure providers. Demo mode never stores API keys.",
+      "DEMO_ONLY",
+    );
+  }
+  async uploadFile(
+    file: File,
+    projectId?: string,
+    signal?: AbortSignal,
+  ): Promise<FileRecord> {
+    checkAbort(signal);
+    const value: FileRecord = {
+      id: makeId(),
+      name: file.name,
+      size: file.size,
+      mimeType: file.type,
+      createdAt: new Date().toISOString(),
+      projectId,
+    };
+    this.data.files.push(value);
+    this.persist();
+    return structuredClone(value);
+  }
+}
+function demoAgentResponse(query: string): string {
+  return `Here is what I found for **${query}**.\n\n1. I searched the web and opened the most relevant page.\n2. I compared the main points and kept the source link beside each one.\n3. Anything I could not confirm is marked as uncertain.\n\nIn a connected workspace, this answer would quote the real pages it read, with their URLs.\n\n*Demo response: the search and page read above are scripted. No model, network request, or command was run.*`;
+}
+function demoResponse(content: string): string {
+  if (/\b(terminal|execute|run|command|deploy|server|vps)\b/i.test(content))
+    return "In a connected workspace, the approved command would run on this computer or on the agent’s SSH server, and I would read its output before answering. Each command waits for your approval first.\n\n*Demo response: nothing was executed. No model, network request, or command was run.*";
+  const suffix =
+    "\n\n*Demo response. No model or backend was called. Connect the local service to use your own account.*";
+  if (/\b(code|build|function|typescript|python|app)\b/i.test(content)) {
+    return (
+      "A good place to start is a small, clear contract. Here’s a TypeScript example you can build on:\n\n```typescript\ninterface Project {\n  name: string;\n  goal: string;\n}\n\nfunction nextStep(project: Project): string {\n  return `Define the first milestone for ${project.name}.`;\n}\n```\n\nKeep the first milestone focused: one useful flow, explicit error handling, and a way to verify it." +
+      suffix
+    );
+  }
+  if (/\b(research|read|summari[sz]e|learn)\b/i.test(content)) {
+    return (
+      "Start by writing the question you need to answer. Save the original source links beside your notes, then compare what each source supports.\n\nThis demo has not searched for sources. Browser tools require a backend that supports them." +
+      suffix
+    );
+  }
+  return (
+    "You can try creating an agent from the sidebar. Set its name and instructions, then start a conversation with it.\n\nTo group related conversations, create a project and assign agents to it. The standalone demo saves your changes in this browser when local storage is available; the homepage preview is temporary." +
+    suffix
+  );
+}
