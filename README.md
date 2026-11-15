@@ -20,6 +20,10 @@ npm run build
 
 Serve the generated `out/` directory with a static web server. The export does not need a Node server in production.
 
+## Production
+
+The site is live at [kozmo.ch](https://kozmo.ch). See [VPS hosting](deploy/README.md) for the server layout, updates, and rollback.
+
 ## Source
 
 - `app/`: pages, metadata, and global styles.
