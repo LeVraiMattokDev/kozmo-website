@@ -1161,13 +1161,13 @@ a {
   padding: 40px 30px 40px 0;
   border-right: 1px solid var(--border);
 }
-.docs-sidebar > span {
+.docs-sidebar .docs-nav-group {
   display: block;
   color: var(--text);
   font-size: 0.75rem;
   margin: 13px 0 17px;
 }
-.docs-sidebar > a {
+.docs-sidebar a {
   display: block;
   color: var(--muted);
   font-size: 0.875rem;
@@ -1175,10 +1175,10 @@ a {
   border-radius: 5px;
   margin-left: -12px;
 }
-.docs-sidebar > a:hover {
+.docs-sidebar a:hover {
   background: var(--surface);
 }
-.docs-sidebar > a.active {
+.docs-sidebar a.active {
   color: #c4c1f0;
   background: #a9a5ff0b;
 }
@@ -1768,10 +1768,10 @@ a {
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
-  .docs-sidebar > span {
+  .docs-sidebar .docs-nav-group {
     display: none;
   }
-  .docs-sidebar > a {
+  .docs-sidebar a {
     margin: 0;
     font-size: 0.75rem;
     padding: 8px;

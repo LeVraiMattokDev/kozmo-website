@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef, useId } from "react";
 import {
   BookOpen,
   Check,
@@ -50,9 +50,11 @@ export function Workspace({
   const state = useWorkspace(embedded, initialView);
   const motion = useWorkspaceMotion();
   const focusComposer = () =>
-    rootRef.current?.querySelector<HTMLTextAreaElement>(
-      ".kd-composer textarea",
-    ) || null;
+    window.matchMedia("(pointer: coarse)").matches
+      ? null
+      : rootRef.current?.querySelector<HTMLTextAreaElement>(
+          ".kd-composer textarea",
+        ) || null;
   const s = {
     ...state,
     openAgent: (id: string) =>
@@ -81,6 +83,8 @@ export function Workspace({
     },
   };
   const rootRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLButtonElement>(null);
+  const mobileNavigationId = useId();
   const [prefs, setPrefs] = useState({
     name: "Personal workspace",
     compact: false,
@@ -98,6 +102,37 @@ export function Workspace({
   const [search, setSearch] = useState(false);
   const [history, setHistory] = useState(false);
   const closeSearch = useCallback(() => setSearch(false), []);
+  useEffect(() => {
+    const restore = () => {
+      setMobileNav(false);
+      setContext(false);
+      setSearch(false);
+      setHistory(false);
+      requestAnimationFrame(() => {
+        const heading =
+          rootRef.current?.querySelector<HTMLElement>(".kd-main h1");
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      });
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  useEffect(() => {
+    if (!mobileNav) return;
+    const opener = mobileMenuRef.current;
+    rootRef.current
+      ?.querySelector<HTMLButtonElement>(".kd-sidebar button")
+      ?.focus();
+    const close = () => setMobileNav(false);
+    window.addEventListener("popstate", close);
+    return () => {
+      window.removeEventListener("popstate", close);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [mobileNav]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (s.onboarding || document.querySelector("dialog[open]")) return;
@@ -182,7 +217,11 @@ export function Workspace({
       data-theme={prefs.theme}
       className={`kozmo-workspace ${prefs.compact ? "kd-compact" : ""} ${prefs.reduceMotion ? "kd-reduced-motion" : ""} ${embedded ? "kd-embedded" : ""} ${collapsed ? "kd-sidebar-collapsed" : ""} ${mobileNav ? "kd-mobile-nav-open" : ""}`}
     >
-      <aside className="kd-sidebar" inert={s.onboarding}>
+      <aside
+        id={mobileNavigationId}
+        className="kd-sidebar"
+        inert={s.onboarding}
+      >
         <div className="kd-sidebar-brand">
           <button
             className="kd-brand-button"
@@ -343,12 +382,15 @@ export function Workspace({
           onClick={() => setMobileNav(false)}
         />
       )}
-      <div className="kd-main" inert={s.onboarding}>
+      <div className="kd-main" inert={s.onboarding || mobileNav}>
         <header className="kd-topbar">
           <div>
             <button
               className="kd-icon-btn kd-mobile-menu"
+              ref={mobileMenuRef}
               aria-label="Open navigation"
+              aria-expanded={mobileNav}
+              aria-controls={mobileNavigationId}
               onClick={() => setMobileNav(true)}
             >
               <Menu size={18} />
@@ -389,10 +431,11 @@ export function Workspace({
               current.messages.length > 0 && (
                 <button
                   className="kd-topbar-pill"
+                  aria-label="New chat"
                   onClick={() => s.newChat(s.agentId)}
                 >
                   <Plus size={14} />
-                  New chat
+                  <span className="kd-new-chat-label">New chat</span>
                 </button>
               )}
           </div>

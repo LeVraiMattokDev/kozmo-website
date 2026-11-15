@@ -199,7 +199,31 @@ export function Settings({
   s: WorkspaceState;
   initialSection?: string;
 }) {
-  const [section, setSection] = useState(initialSection);
+  const [section, setSection] = useState(() => {
+    const requested =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("section")
+        : null;
+    return requested && sections.includes(requested)
+      ? requested
+      : initialSection;
+  });
+  const changeSection = (next: string) => {
+    setSection(next);
+    if (s.adapter?.mode !== "demo") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("section", next);
+    if (url.href !== window.location.href)
+      window.history.pushState(window.history.state, "", url);
+  };
+  useEffect(() => {
+    const restore = () => {
+      const next = new URLSearchParams(window.location.search).get("section");
+      setSection(next && sections.includes(next) ? next : "General");
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
   const [provider, setProvider] = useState<Provider | null>(null);
   const [key, setKey] = useState("");
   const [providerUrl, setProviderUrl] = useState("");
@@ -265,11 +289,22 @@ export function Settings({
     <div className="kd-settings">
       <aside className="kd-settings-nav">
         <h1>Settings</h1>
+        <label className="kd-settings-mobile-section">
+          Settings section
+          <select
+            value={section}
+            onChange={(event) => changeSection(event.target.value)}
+          >
+            {sections.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        </label>
         {sections.map((item) => (
           <button
             className={section === item ? "active" : ""}
             key={item}
-            onClick={() => setSection(item)}
+            onClick={() => changeSection(item)}
           >
             {item}
             <ChevronRight size={13} />
@@ -312,7 +347,7 @@ export function Settings({
             </div>
             <div className="kd-settings-row">
               <div>
-                <strong>Keyboard shortcuts</strong>
+                <strong>Desktop keyboard shortcuts</strong>
                 <p>
                   New conversation <kbd>Ctrl / ⌘ N</kbd>
                   <br />
@@ -356,28 +391,32 @@ export function Settings({
                 <strong>Compact density</strong>
                 <p>Keep lists and navigation a little closer.</p>
               </div>
-              <input
-                type="checkbox"
-                aria-label="Compact density"
-                checked={settings.compact}
-                onChange={(e) =>
-                  update({ ...settings, compact: e.target.checked })
-                }
-              />
+              <label className="kd-switch-target">
+                <input
+                  type="checkbox"
+                  aria-label="Compact density"
+                  checked={settings.compact}
+                  onChange={(e) =>
+                    update({ ...settings, compact: e.target.checked })
+                  }
+                />
+              </label>
             </div>
             <div className="kd-settings-row">
               <div>
                 <strong>Reduce motion</strong>
                 <p>Limit animation in the workspace.</p>
               </div>
-              <input
-                type="checkbox"
-                aria-label="Reduce motion"
-                checked={settings.reduceMotion}
-                onChange={(e) =>
-                  update({ ...settings, reduceMotion: e.target.checked })
-                }
-              />
+              <label className="kd-switch-target">
+                <input
+                  type="checkbox"
+                  aria-label="Reduce motion"
+                  checked={settings.reduceMotion}
+                  onChange={(e) =>
+                    update({ ...settings, reduceMotion: e.target.checked })
+                  }
+                />
+              </label>
             </div>
           </>
         )}
@@ -417,7 +456,7 @@ export function Settings({
         {section === "Subscriptions" && (
           <SubscriptionSettings
             s={s}
-            onConnect={() => setSection("Backend connection")}
+            onConnect={() => changeSection("Backend connection")}
           />
         )}
         {section === "AI providers" && (
@@ -522,7 +561,7 @@ export function Settings({
               ))}
             <button
               className="kd-text-btn"
-              onClick={() => setSection("Subscriptions")}
+              onClick={() => changeSection("Subscriptions")}
             >
               Use an existing Codex, Claude Code, or Gemini account
             </button>
@@ -704,7 +743,7 @@ export function Settings({
                   className="kd-button primary"
                   onClick={() => {
                     setProvider(null);
-                    setSection("Backend connection");
+                    changeSection("Backend connection");
                   }}
                 >
                   Connect a backend

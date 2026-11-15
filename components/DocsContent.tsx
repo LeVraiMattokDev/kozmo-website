@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { DocsNavigation } from "./DocsNavigation";
+import { CodeBlock } from "./CodeBlock";
 import { SiteShell } from "./SiteChrome";
 
 export interface DocPage {
@@ -104,8 +106,9 @@ export const docPages: DocPage[] = [
             <code>Ctrl / ⌘ K</code> opens workspace search.
           </li>
           <li>
-            <code>Enter</code> sends a message; <code>Shift Enter</code> adds a
-            new line.
+            On desktop, <code>Enter</code> sends a message;{" "}
+            <code>Shift Enter</code> adds a new line. On touch devices, Return
+            adds a new line and the Send button sends the message.
           </li>
         </ul>
       </>
@@ -187,10 +190,10 @@ export const docPages: DocPage[] = [
           with <code>ssh-add</code> first. A new host key is accepted on first
           connection and checked after that.
         </p>
-        <pre>
+        <CodeBlock>
           <code>{`# test the connection Core will use
 ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
-        </pre>
+        </CodeBlock>
         <p>
           To keep everything on the server instead, run Core there and connect
           the app over HTTPS. See{" "}
@@ -276,9 +279,9 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           that configuration.
         </div>
         <h2>Start the local service</h2>
-        <pre>
+        <CodeBlock>
           <code>npm run dev:core</code>
-        </pre>
+        </CodeBlock>
         <p>
           The terminal prints a loopback address and the path to a private{" "}
           <code>session-token</code> file. Read that file locally, then enter
@@ -336,9 +339,9 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           Use Node.js 26 or newer and npm. Open a terminal in the Kozmo app
           repository and install its dependencies:
         </p>
-        <pre>
+        <CodeBlock>
           <code>{"npm install\nnpm run dev:desktop"}</code>
-        </pre>
+        </CodeBlock>
         <p>
           Open <code>http://localhost:1420</code> to use the desktop interface
           in your browser. Start Core with npm run dev:core in a second
@@ -356,9 +359,9 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           </a>
           . Then run:
         </p>
-        <pre>
+        <CodeBlock>
           <code>npm run desktop</code>
-        </pre>
+        </CodeBlock>
         <p>
           This builds the bundled Core executable and opens the Tauri
           development window. The app starts Core on an available loopback port,
@@ -366,9 +369,9 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           application data directory.
         </p>
         <p>To build a local bundle for your current operating system:</p>
-        <pre>
+        <CodeBlock>
           <code>npm run desktop:build</code>
-        </pre>
+        </CodeBlock>
         <p>
           The bundle includes Core and its Node runtime, so an installed build
           does not need a separate Node installation. Official agent CLIs must
@@ -382,17 +385,17 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           Open the separate kozmo-website repository and install its
           dependencies with npm ci.
         </p>
-        <pre>
+        <CodeBlock>
           <code>npm run dev</code>
-        </pre>
+        </CodeBlock>
         <p>
           The public website runs at <code>http://localhost:3000</code>. Its
           interactive preview uses the same React workspace as the native app.
         </p>
         <h2>Verify a change</h2>
-        <pre>
+        <CodeBlock>
           <code>{"npm run check\nnpm run build"}</code>
-        </pre>
+        </CodeBlock>
         <p>
           The first command runs TypeScript, ESLint, and API tests. The second
           builds the frontend and Core in the app repository, or exports the
@@ -464,13 +467,13 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           1. A compatible response has the following shape (the name and version
           below are examples):
         </p>
-        <pre>
+        <CodeBlock>
           <code>
             {
               '{\n  "name": "Kozmo Core",\n  "version": "0.1.0",\n  "apiVersion": 1,\n  "capabilities": ["agents", "conversations", "streaming"]\n}'
             }
           </code>
-        </pre>
+        </CodeBlock>
         <p>
           A generic health endpoint is not enough. Resource endpoints must also
           implement the shared types documented in <code>docs/API.md</code> in
@@ -510,13 +513,13 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           explicit task runs, workspace file tools, and storage. They
           communicate through the same HTTP contract used for remote hosting.
         </p>
-        <pre>
+        <CodeBlock>
           <code>
             {
               "Kozmo Desktop\n      │\n      │ HTTP on loopback\n      ▼\nLocal Core service\n      ├─ Official CLI or configured model API\n      ├─ Task tools and approvals\n      └─ Saved workspace data"
             }
           </code>
-        </pre>
+        </CodeBlock>
         <div className="doc-note">
           A source-based local service is included. Follow the{" "}
           <Link href="/docs/subscriptions/">subscription connection guide</Link>{" "}
@@ -577,13 +580,13 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           proxy. No container image or public service is published for you.
         </p>
         <h2>Prepare the server</h2>
-        <pre>
+        <CodeBlock>
           <code>
             {
               "cp deploy/compose.env.example .env\nchmod 600 .env\n# Set your domain and a private random token in .env\ndocker compose config --quiet\ndocker compose up --build -d"
             }
           </code>
-        </pre>
+        </CodeBlock>
         <p>
           Compose binds proxy ports to host loopback by default. Set the bind
           address deliberately after configuring DNS, a firewall and HTTPS. Core
@@ -762,13 +765,13 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
     group: "Configuration",
     body: (
       <>
-        <pre>
+        <CodeBlock>
           <code>
             {
               "Kozmo Desktop / browser workspace\n              │\n       Typed API adapter\n              │\n         Kozmo Core\n         ├─ AI providers\n         ├─ Tools and approvals\n         ├─ Conversations and files\n         └─ Memory and scheduling"
             }
           </code>
-        </pre>
+        </CodeBlock>
         <h2>The frontend</h2>
         <p>
           The desktop application uses React, TypeScript, and Vite inside Tauri.
@@ -813,13 +816,13 @@ ssh -o BatchMode=yes deploy@vps.example.com 'uname -a'`}</code>
           compatibility with Hermes Agent.
         </p>
         <h2>Explore the source</h2>
-        <pre>
+        <CodeBlock>
           <code>
             {
               "kozmo-website/     Public site and browser demo (separate repository)\n\nkozmo-app/\napps/desktop       React workspace and Tauri shell\napps/core          Local subscription CLI service\npackages/ui        Brand and shared components\npackages/design-tokens\n                   Visual foundation\npackages/types     Domain and transport types\npackages/api-client\n                   HTTP and demo adapters\ndocs/API.md        Backend integration contract"
             }
           </code>
-        </pre>
+        </CodeBlock>
         <p>
           The source repositories use the MIT license and are currently private.
           The <Link href="/community/">community page</Link> records the current
@@ -853,16 +856,15 @@ export function DocsContent({ page }: { page: DocPage }) {
   return (
     <SiteShell>
       <div className="docs-layout">
-        <nav className="docs-sidebar" aria-label="Documentation">
-          {docPages.map((item, i) => (
-            <NavEntry
-              key={item.slug}
-              page={item}
-              active={item.slug === page.slug}
-              heading={i === 0 || docPages[i - 1].group !== item.group}
-            />
-          ))}
-        </nav>
+        <DocsNavigation
+          current={page.slug}
+          items={docPages.map((item) => ({
+            slug: item.slug,
+            title: navTitles[item.slug],
+            group: item.group,
+            href: docHref(item.slug),
+          }))}
+        />
         <article className="docs-article">
           <div className="docs-breadcrumb">
             <Link href="/docs/">Documentation</Link>{" "}
@@ -887,28 +889,5 @@ export function DocsContent({ page }: { page: DocPage }) {
         </article>
       </div>
     </SiteShell>
-  );
-}
-
-function NavEntry({
-  page,
-  active,
-  heading,
-}: {
-  page: DocPage;
-  active: boolean;
-  heading: boolean;
-}) {
-  return (
-    <>
-      {heading && <span>{page.group}</span>}
-      <Link
-        href={docHref(page.slug)}
-        className={active ? "active" : undefined}
-        aria-current={active ? "page" : undefined}
-      >
-        {navTitles[page.slug]}
-      </Link>
-    </>
   );
 }

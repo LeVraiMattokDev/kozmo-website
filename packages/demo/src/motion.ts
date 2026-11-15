@@ -113,7 +113,12 @@ export function useWorkspaceMotion() {
       // element animation in the Linux shell, including when the API is present.
       const nativeLinux =
         isNativeDesktop() && /Linux/.test(navigator.userAgent);
-      if (!reduced && !nativeLinux && doc.startViewTransition) {
+      if (
+        !reduced &&
+        !nativeLinux &&
+        !window.matchMedia("(pointer: coarse)").matches &&
+        doc.startViewTransition
+      ) {
         root.dataset.kozmoMotion = options.direction ?? "forward";
         nameElements();
         const handle = doc.startViewTransition(commit);

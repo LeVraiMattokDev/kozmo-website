@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProductScreenshot } from "../components/ProductScreenshot";
 import { ArrowRight } from "lucide-react";
 import { Mascot } from "@kozmo/ui";
 import { SiteShell } from "../components/SiteChrome";
@@ -92,7 +93,8 @@ export default function Home() {
 
       <section className="home-shot" aria-label="Screenshot">
         <figure>
-          <img
+          <ProductScreenshot
+            title="Chat and tool activity"
             src="/shots/agent-chat.webp"
             width={2880}
             height={1800}
@@ -122,7 +124,8 @@ export default function Home() {
             How approvals work <ArrowRight aria-hidden="true" size={15} />
           </Link>
         </div>
-        <img
+        <ProductScreenshot
+          title="Command approval"
           className="home-split-image"
           src="/shots/approval.webp"
           width={1656}
@@ -133,7 +136,8 @@ export default function Home() {
       </section>
 
       <section className="home-split home-split-reverse">
-        <img
+        <ProductScreenshot
+          title="Agent capabilities"
           className="home-split-image"
           src="/shots/capabilities.webp"
           width={1192}

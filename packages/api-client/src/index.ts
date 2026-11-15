@@ -1150,6 +1150,20 @@ export class DemoAdapter implements KozmoAdapter {
         )
       ) {
         this.data = saved as typeof this.data;
+        for (const conversation of this.data.conversations) {
+          for (const message of conversation.messages) {
+            if (message.status === "streaming") message.status = "cancelled";
+            for (const activity of message.activities ?? []) {
+              if (
+                activity.status === "running" ||
+                activity.status === "approval_required"
+              ) {
+                activity.status = "failed";
+                delete activity.approvalId;
+              }
+            }
+          }
+        }
       }
     } catch {
       /* Corrupted or unavailable browser storage falls back to the explicit demo seed. */

@@ -470,3 +470,35 @@ test("task adapter reports interrupted connections while preserving the server r
     for await (const event of client.watchTask("t")) void event;
   }, /run continues on Core/);
 });
+
+test("reloading a saved demo keeps the conversation and cancels an interrupted reply", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+  const original = new DemoAdapter({ storage, delayMs: 0 });
+  const conversation = (await original.list("conversations"))[0];
+  const stream = original.streamMessage({
+    conversationId: conversation.id,
+    agentId: conversation.agentId,
+    content: "Keep this message after a reload",
+    model: "demo",
+  });
+  await stream.next();
+  const reloaded = new DemoAdapter({ storage });
+  const restored = (await reloaded.list("conversations")).find(
+    (c) => c.id === conversation.id,
+  )!;
+  assert.equal(
+    restored.messages.at(-2)?.content,
+    "Keep this message after a reload",
+  );
+  assert.equal(restored.messages.at(-1)?.status, "cancelled");
+  assert.ok(
+    !restored.messages.some((message) => message.status === "streaming"),
+  );
+  await stream.return(undefined);
+});

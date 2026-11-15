@@ -270,6 +270,9 @@ export function Composer({
           if (
             e.key === "Enter" &&
             !e.shiftKey &&
+            (!window.matchMedia("(pointer: coarse)").matches ||
+              e.ctrlKey ||
+              e.metaKey) &&
             !e.nativeEvent.isComposing &&
             e.nativeEvent.keyCode !== 229
           ) {
@@ -408,7 +411,7 @@ export function Composer({
       >
         {busy
           ? "You can stop this response at any time."
-          : "Enter sends. Shift and Enter adds a new line."}
+          : "Use Send to send your message. Enter adds a line on touch devices; on desktop, use Shift + Enter for a new line."}
       </span>
     </div>
   );

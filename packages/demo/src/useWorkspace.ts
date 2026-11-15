@@ -87,8 +87,15 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     let client: KozmoAdapter | null = null;
     void (async () => {
       try {
-        if (embedded) client = new DemoAdapter({ delayMs: 26 });
-        else {
+        if (embedded) {
+          let storage: Storage | undefined;
+          try {
+            storage = window.localStorage;
+          } catch {
+            /* Private browsing may disable storage. */
+          }
+          client = new DemoAdapter({ storage, delayMs: 26 });
+        } else {
           const local = await bootstrapLocalCore();
           if (disposed) return;
           if (local) {
@@ -693,9 +700,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     try {
       storage = localStorage;
     } catch {}
-    setAdapter(
-      new DemoAdapter({ storage: embedded ? undefined : storage, delayMs: 26 }),
-    );
+    setAdapter(new DemoAdapter({ storage, delayMs: 26 }));
     setConversationId(null);
     setModel("demo");
     setCapabilities([]);
@@ -762,6 +767,71 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     pendingSend.current = null;
     void send(pending);
   });
+  const restoreLocation = useRef<() => void>(() => {});
+  const restoringRoute = useRef<string | null>(null);
+  const historyReady = useRef(false);
+  const routeKey = (
+    nextView: View,
+    nextAgent: string,
+    nextChat: string | null,
+  ) => JSON.stringify([nextView, nextAgent, nextChat]);
+  restoreLocation.current = () => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedView = params.get("view") as View;
+    const nextView = views.includes(requestedView) ? requestedView : "Home";
+    const nextChat = data.conversations.find(
+      (c) => c.id === params.get("chat"),
+    );
+    const nextAgent =
+      nextChat?.agentId ??
+      data.agents.find((a) => a.id === params.get("agent"))?.id ??
+      data.agents[0]?.id ??
+      "";
+    const nextChatId = nextChat?.id ?? null;
+    restoringRoute.current = routeKey(nextView, nextAgent, nextChatId);
+    controller.current?.abort();
+    setCreatingAgent(false);
+    rememberDraft();
+    restoreDraft(nextChatId, nextAgent);
+    selectAgent(nextAgent);
+    if (nextChat) setModel(nextChat.model);
+    setConversationId(nextChatId);
+    setView(nextView);
+    setActivity([]);
+  };
+  useEffect(() => {
+    if (!embedded || !loaded) return;
+    historyReady.current = true;
+    restoreLocation.current();
+    const restore = () => restoreLocation.current();
+    window.addEventListener("popstate", restore);
+    return () => {
+      historyReady.current = false;
+      window.removeEventListener("popstate", restore);
+    };
+  }, [embedded, loaded]);
+  useEffect(() => {
+    if (!embedded || !loaded || !historyReady.current) return;
+    const key = routeKey(view, agentId, conversationId);
+    const url = new URL(window.location.href);
+    const previousView = url.searchParams.get("view");
+    const previousAgent = url.searchParams.get("agent");
+    const restoring = restoringRoute.current !== null;
+    if (restoring && restoringRoute.current !== key) return;
+    restoringRoute.current = null;
+    url.searchParams.set("view", view);
+    if (agentId) url.searchParams.set("agent", agentId);
+    else url.searchParams.delete("agent");
+    if (conversationId) url.searchParams.set("chat", conversationId);
+    else url.searchParams.delete("chat");
+    if (view !== "Settings") url.searchParams.delete("section");
+    if (url.href === window.location.href && !restoring) return;
+    const method =
+      restoring || (previousView === view && previousAgent === agentId)
+        ? "replaceState"
+        : "pushState";
+    window.history[method](window.history.state, "", url);
+  }, [embedded, loaded, view, agentId, conversationId]);
   return {
     data,
     scrollPositions,
