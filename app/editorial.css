@@ -913,9 +913,6 @@
   block-size: 100%;
   border-radius: 0;
 }
-.demo-stage .kozmo-workspace[data-theme="system"] {
-  color-scheme: dark;
-}
 .demo-stage .workspace-loading {
   block-size: 100%;
   display: grid;

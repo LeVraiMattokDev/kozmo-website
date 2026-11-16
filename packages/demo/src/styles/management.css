@@ -1,0 +1,578 @@
+/* Projects, memory, automations and tools/permissions. Shared controls remain in components.css. */
+:where(.kozmo-workspace) .kd-projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 15px;
+}
+:where(.kozmo-workspace) .kd-project-card {
+  background: var(--kd-side);
+  border: 1px solid var(--kd-border);
+  border-radius: var(--radius);
+  padding: 23px;
+  text-align: left;
+  min-height: 220px;
+}
+:where(.kozmo-workspace) .kd-project-folder {
+  color: var(--kd-accent);
+  margin-bottom: var(--space-6);
+  display: inline-flex;
+}
+:where(.kozmo-workspace) .kd-project-card h2 {
+  font-size: 17px;
+  margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
+:where(.kozmo-workspace) .kd-project-card p {
+  font-size: 11px;
+  color: var(--kd-accent);
+  line-height: 1.8;
+}
+:where(.kozmo-workspace) .kd-project-card > div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--kd-accent);
+  font-size: 10px;
+  margin-top: 30px;
+}
+:where(.kozmo-workspace) .kd-project-card > div > svg {
+  margin-left: auto;
+}
+:where(.kozmo-workspace) .kd-project-card:hover {
+  border-color: var(--kd-border-strong);
+}
+:where(.kozmo-workspace) .kd-project-new h2 {
+  font-size: 15px;
+  margin-top: 18px;
+}
+:where(.kozmo-workspace) .kd-project-detail {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 45px;
+  margin-top: 28px;
+}
+:where(.kozmo-workspace) .kd-project-detail h2 {
+  margin: 25px 0 15px;
+}
+:where(.kozmo-workspace) .kd-project-detail h2 span {
+  float: right;
+  color: var(--kd-accent);
+  font-size: 10px;
+}
+:where(.kozmo-workspace) .kd-project-detail p {
+  color: var(--kd-muted);
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-project-crew {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+:where(.kozmo-workspace) .kd-project-crew button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  background: var(--kd-surface-raised);
+  border: 1px solid var(--kd-border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 11px;
+}
+:where(.kozmo-workspace) .kd-project-conversation {
+  display: flex;
+  gap: var(--space-2);
+  background: none;
+  border: 0;
+  margin-bottom: var(--space-3);
+  font-size: 11px;
+}
+:where(.kozmo-workspace) .kd-project-tasks > label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--kd-border);
+  color: var(--kd-text);
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-project-tasks > label.completed {
+  text-decoration: line-through;
+  color: var(--kd-accent);
+}
+:where(.kozmo-workspace) .kd-inline-form {
+  display: flex;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-3);
+  padding: var(--space-1);
+}
+:where(.kozmo-workspace) .kd-inline-form input {
+  background: none;
+  border: 0;
+  width: 100%;
+  padding: var(--space-1) 7px;
+  color: var(--kd-text);
+  font-size: 11px;
+}
+:where(.kozmo-workspace) .kd-automation-list article {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--kd-border);
+}
+:where(.kozmo-workspace) .kd-automation-icon {
+  width: 44px;
+  height: 44px;
+  background: var(--kd-surface-raised);
+  border: 1px solid var(--kd-border);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  color: var(--kd-accent);
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace) .kd-automation-list article > div {
+  flex: 1;
+}
+:where(.kozmo-workspace) .kd-automation-list h2 {
+  font-size: var(--font-size-body);
+}
+:where(.kozmo-workspace) .kd-automation-list p {
+  font-size: 11px;
+  color: var(--kd-accent);
+  margin: 7px 0;
+}
+:where(.kozmo-workspace) .kd-automation-list small {
+  font-size: 10px;
+  color: var(--kd-accent);
+}
+:where(.kozmo-workspace) .kd-memory-search {
+  margin-bottom: 25px;
+}
+:where(.kozmo-workspace) .kd-memory-search small {
+  font-size: 10px;
+  color: var(--kd-accent);
+  white-space: nowrap;
+}
+:where(.kozmo-workspace) .kd-memory-list article {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--kd-border);
+}
+:where(.kozmo-workspace) .kd-memory-category {
+  padding-top: var(--space-0-5);
+  font-size: 10px;
+  color: var(--kd-accent);
+  min-width: 78px;
+  text-transform: capitalize;
+}
+:where(.kozmo-workspace) .kd-memory-list article > div {
+  flex: 1;
+}
+:where(.kozmo-workspace) .kd-memory-list h2 {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+}
+:where(.kozmo-workspace) .kd-memory-list p {
+  font-size: var(--font-size-xs);
+  color: var(--kd-accent);
+  line-height: 1.8;
+}
+:where(.kozmo-workspace) .kd-tool-identity > span:first-child {
+  height: 39px;
+  width: 39px;
+  display: grid;
+  place-items: center;
+  background: var(--kd-surface-raised);
+  border: 1px solid var(--kd-border);
+  border-radius: 9px;
+  color: var(--kd-accent);
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace) .kd-tool-row > .kd-status-label {
+  justify-self: start;
+}
+:where(.kozmo-workspace) .kd-tool-row select {
+  background: var(--kd-surface-raised);
+  border: 1px solid var(--kd-border-strong);
+  color: var(--kd-text);
+  border-radius: 5px;
+  padding: 7px;
+  font-size: 10px;
+}
+:where(.kozmo-workspace) .kd-permission-note {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: 35px;
+  color: var(--kd-accent);
+}
+:where(.kozmo-workspace) .kd-permission-note svg {
+  flex-shrink: 0;
+  color: var(--kd-accent);
+}
+:where(.kozmo-workspace) .kd-permission-note h3 {
+  color: var(--kd-text);
+  margin-bottom: var(--space-2);
+}
+:where(.kozmo-workspace) .kd-permission-note p {
+  font-size: 11px;
+  line-height: 1.8;
+  max-width: 550px;
+}
+@media (max-width: 800px) {
+  :where(.kozmo-workspace) .kd-project-detail {
+    grid-template-columns: 1fr;
+  }
+  :where(.kozmo-workspace) .kd-automation-list article {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  :where(.kozmo-workspace) .kd-automation-list article > div {
+    min-width: 160px;
+  }
+  :where(.kozmo-workspace) .kd-tool-row {
+    grid-template-columns: 1fr 75px 85px;
+    gap: 10px;
+  }
+  :where(.kozmo-workspace) .kd-tool-identity {
+    gap: 9px;
+  }
+  :where(.kozmo-workspace) .kd-tool-identity > span:first-child {
+    width: 30px;
+    height: 30px;
+  }
+  :where(.kozmo-workspace) .kd-tool-identity small {
+    font-size: 9px;
+  }
+  :where(.kozmo-workspace) .kd-tools-table-head {
+    grid-template-columns: 1fr 75px 85px;
+    gap: 10px;
+    font-size: 9px;
+  }
+  :where(.kozmo-workspace) .kd-tool-row select {
+    font-size: 9px;
+  }
+}
+@media (max-width: 620px) {
+  :where(.kozmo-workspace) .kd-automation-list article .kd-status-label {
+    margin-left: 54px;
+  }
+  :where(.kozmo-workspace) .kd-memory-list article {
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+  :where(.kozmo-workspace) .kd-memory-category {
+    min-width: auto;
+    width: 100%;
+  }
+  :where(.kozmo-workspace) .kd-memory-list article > div {
+    min-width: 200px;
+  }
+  :where(.kozmo-workspace) .kd-tools-table-head {
+    display: none;
+  }
+  :where(.kozmo-workspace) .kd-tool-row {
+    grid-template-columns: 1fr 100px;
+    padding: var(--space-5) 0;
+  }
+  :where(.kozmo-workspace) .kd-tool-identity {
+    grid-column: 1/-1;
+    margin-bottom: var(--space-2);
+  }
+  :where(.kozmo-workspace) .kd-tool-identity small {
+    font-size: 10px;
+  }
+  :where(.kozmo-workspace) .kd-tool-row > .kd-status-label {
+    margin-left: 39px;
+  }
+  :where(.kozmo-workspace) .kd-tool-row select {
+    font-size: 10px;
+  }
+}
+:where(.kozmo-workspace) .kd-project-new {
+  border-style: dashed;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace)
+  :is(.kd-project-card, .kd-agent-create, .kd-agent-card) {
+  border-radius: var(--radius-lg);
+}
+:where(.kozmo-workspace) .kd-tools-table-head {
+  font-size: 10px;
+  color: var(--kd-accent);
+  display: grid;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--kd-border);
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr) 75px 180px;
+}
+:where(.kozmo-workspace) .kd-tool-row {
+  display: grid;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--kd-border);
+  grid-template-columns: minmax(0, 1fr) 75px 180px;
+}
+:where(.kozmo-workspace) .kd-tool-identity {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  min-width: 0;
+}
+:where(.kozmo-workspace) .kd-tool-identity strong {
+  display: block;
+  font-weight: 500;
+  font-size: var(--font-size-body);
+}
+:where(.kozmo-workspace) .kd-tool-identity small {
+  color: var(--kd-accent);
+  display: block;
+  margin-top: 5px;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+:where(.kozmo-workspace) .kd-permission-control {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 3px;
+  min-width: 0;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--radius-pill);
+  background: var(--kd-surface-raised);
+}
+:where(.kozmo-workspace) .kd-permission-control label {
+  flex: 1;
+  position: relative;
+  cursor: pointer;
+}
+:where(.kozmo-workspace) .kd-permission-control input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+:where(.kozmo-workspace) .kd-permission-control span {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+  color: var(--kd-muted);
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-permission-control input:checked + span {
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  box-shadow: 0 1px 4px var(--kd-shadow-color-sm);
+}
+:where(.kozmo-workspace)
+  .kd-permission-control
+  input[value="deny"]:checked
+  + span {
+  color: var(--kd-danger);
+}
+@container workspace-content (max-width: 560px) {
+  :where(.kozmo-workspace) .kd-tools-table-head {
+    display: none;
+  }
+  :where(.kozmo-workspace) .kd-tool-row {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 14px;
+  }
+  :where(.kozmo-workspace) .kd-tool-identity {
+    grid-column: 1/-1;
+  }
+  :where(.kozmo-workspace) .kd-tool-row > .kd-status-label {
+    margin-left: 0;
+  }
+  :where(.kozmo-workspace) .kd-tool-identity small {
+    font-size: var(--font-size-sm);
+  }
+}
+@media (forced-colors: active) {
+  :where(.kozmo-workspace) .kd-permission-control input:checked + span {
+    border: 2px solid highlight;
+  }
+}
+:where(.kozmo-workspace) .kd-project-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--kd-border);
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-project-file > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(.kozmo-workspace) .kd-target {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px dashed var(--kd-border-strong);
+  border-radius: var(--radius-sm);
+}
+:where(.kozmo-workspace) .kd-target-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--kd-surface-raised);
+  gap: var(--space-0-5);
+  flex-wrap: wrap;
+}
+:where(.kozmo-workspace) .kd-segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: var(--space-1) 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-segmented button[aria-pressed="true"] {
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  box-shadow: 0 1px 2px var(--kd-shadow-color-md);
+}
+:where(.kozmo-workspace) .kd-target-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 0.7fr;
+  gap: 10px;
+  margin-top: var(--space-3);
+}
+:where(.kozmo-workspace) .kd-target-fields > :nth-child(4) {
+  grid-column: 1/-1;
+}
+:where(.kozmo-workspace) .kd-target-fields > p {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: 11.5px;
+}
+@media (max-width: 620px) {
+  :where(.kozmo-workspace) .kd-target-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Owned memory list/editor, shared by bot settings and the Memory overview. */
+:where(.kozmo-workspace) .kd-memory-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+:where(.kozmo-workspace) .kd-memory-toolbar p {
+  color: var(--kd-muted);
+  font-size: var(--font-size-sm);
+}
+:where(.kozmo-workspace) .kd-memory-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+:where(.kozmo-workspace) .kd-memory-filters .kd-search-input {
+  flex: 1 1 180px;
+  margin: 0;
+  padding: var(--space-2);
+}
+:where(.kozmo-workspace) .kd-memory-filters input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+:where(.kozmo-workspace) .kd-memory-filters select {
+  flex: 0 1 auto;
+  max-inline-size: 100%;
+  padding: var(--space-2);
+  min-block-size: var(--control-height);
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  border: 1px solid var(--kd-control-border);
+  border-radius: var(--radius-sm);
+}
+:where(.kozmo-workspace) .kd-owned-memories {
+  display: grid;
+}
+:where(.kozmo-workspace) .kd-owned-memory {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2);
+  text-align: start;
+  border: 0;
+  border-bottom: 1px solid var(--kd-border);
+  background: transparent;
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-owned-memory:hover {
+  background: var(--kd-surface-hover);
+}
+:where(.kozmo-workspace) .kd-owned-memory > span:nth-child(2) {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+:where(.kozmo-workspace) .kd-owned-memory strong {
+  font-weight: 500;
+  font-size: var(--font-size-sm);
+}
+:where(.kozmo-workspace) .kd-owned-memory span > span {
+  color: var(--kd-muted);
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+:where(.kozmo-workspace) .kd-owned-memory small {
+  color: var(--kd-muted);
+  font-family: var(--kd-mono);
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-memory-help {
+  margin-block: var(--space-5);
+  color: var(--kd-muted);
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-memory-help summary {
+  cursor: pointer;
+  min-block-size: var(--control-height);
+}
+:where(.kozmo-workspace) .kd-bot-empty {
+  padding-block: var(--space-8);
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-bot-empty h3 {
+  color: var(--kd-text);
+  font-family: var(--kd-display);
+  font-size: var(--font-size-section);
+}
+:where(.kozmo-workspace) .kd-bot-empty p {
+  font-size: var(--font-size-sm);
+  margin-block: var(--space-2);
+}

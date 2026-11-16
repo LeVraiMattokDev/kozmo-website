@@ -1,0 +1,341 @@
+/* Composer: one capsule implementation and explicit hero/compact variants. Model/tool controls, attachments and send states live here; values come from design-tokens. */
+:where(.kozmo-workspace) .kd-composer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px var(--space-3) 10px 18px;
+  border: 1px solid var(--kd-border-strong);
+  border-radius: 26px;
+  background: var(--kd-surface);
+  box-shadow: 0 1px 2px var(--kd-composer-shadow-color);
+  overflow: visible;
+  transition: border-color var(--motion-fast) var(--motion-ease);
+}
+:where(.kozmo-workspace) .kd-composer:focus-within {
+  border-color: var(--kd-composer-border-focus);
+  box-shadow: 0 0 0 2px var(--kd-accent-soft);
+}
+:where(.kozmo-workspace) .kd-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 26px;
+  max-height: 220px;
+  padding: var(--space-0-5) 6px 6px 0;
+  border: 0;
+  background: transparent;
+  resize: none;
+  color: var(--kd-text);
+  outline: none;
+  font-size: var(--font-size-chat);
+  line-height: var(--line-height-body);
+}
+:where(.kozmo-workspace) .kd-composer textarea::placeholder {
+  color: var(--kd-subtle);
+}
+:where(.kozmo-workspace) .kd-composer.hero {
+  border-radius: var(--radius-composer);
+  padding: 18px 14px var(--space-3) 22px;
+}
+:where(.kozmo-workspace) .kd-composer.hero textarea {
+  min-height: 54px;
+  font-size: 16.5px;
+}
+:where(.kozmo-workspace) .kd-composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+}
+:where(.kozmo-workspace) .kd-composer-left,
+:where(.kozmo-workspace) .kd-composer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+:where(.kozmo-workspace) .kd-composer-round {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 1px solid var(--kd-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-composer-round:hover {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-agent-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-height);
+  padding: 0 14px 0 var(--space-3);
+  gap: 7px;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: 13.5px;
+  font-weight: 550;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+:where(.kozmo-workspace) .kd-agent-toggle:hover {
+  color: var(--kd-text);
+  border-color: var(--kd-hover-border);
+}
+:where(.kozmo-workspace) .kd-agent-toggle[aria-pressed="true"] {
+  color: var(--kd-text);
+  background: var(--kd-accent-soft);
+  border-color: color-mix(in srgb, var(--kd-signal) 55%, transparent);
+}
+:where(.kozmo-workspace) .kd-agent-toggle-tools {
+  display: inline-flex;
+  gap: var(--space-1);
+  color: var(--kd-subtle);
+}
+:where(.kozmo-workspace)
+  .kd-agent-toggle[aria-pressed="true"]
+  .kd-agent-toggle-tools {
+  color: var(--kd-accent);
+}
+:where(.kozmo-workspace) .kd-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  max-width: 130px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: 11px;
+}
+:where(.kozmo-workspace) .kd-select-wrap:hover {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-select-wrap > svg {
+  flex-shrink: 0;
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-select-wrap:has(select:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+:where(.kozmo-workspace) .kd-select-wrap select {
+  min-height: 0;
+  max-width: 80px;
+  min-width: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: var(--kd-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  field-sizing: content;
+  cursor: pointer;
+}
+:where(.kozmo-workspace) .kd-select-wrap option {
+  background: var(--kd-surface);
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-agent-select .agent-avatar {
+  width: 22px;
+  height: 22px;
+}
+:where(.kozmo-workspace) .kd-send {
+  display: grid;
+  place-items: center;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  flex-shrink: 0;
+  margin-left: var(--space-0-5);
+  border: 0;
+  border-radius: 50%;
+  background: var(--kd-signal);
+  color: var(--kd-on-signal);
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+:where(.kozmo-workspace) .kd-send:hover:not(:disabled) {
+  opacity: 0.85;
+  filter: brightness(1.12);
+  background: var(--kd-signal-deep);
+}
+:where(.kozmo-workspace) .kd-send:disabled {
+  opacity: 0.6;
+}
+:where(.kozmo-workspace) .kd-send.is-busy {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+  opacity: 1;
+}
+:where(.kozmo-workspace) .kd-attachments {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 0 var(--space-3) 7px;
+}
+:where(.kozmo-workspace) .kd-attachments > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  border: 1px solid var(--kd-border-strong);
+  background: var(--kd-surface-raised);
+  border-radius: 5px;
+  padding: var(--space-1) 6px;
+  font-size: 9px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+:where(.kozmo-workspace) .kd-attachments button {
+  display: flex;
+  align-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  background: none;
+  border: 0;
+  padding: 1px;
+  color: var(--kd-accent);
+}
+:where(.kozmo-workspace) .kd-attachments small {
+  font-size: 8px;
+  color: var(--kd-muted);
+  width: 100%;
+  margin: 3px;
+}
+:where(.kozmo-workspace) .kd-composer-note {
+  text-align: center;
+  color: var(--kd-subtle);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 11.5px;
+  margin: 10px 0 0;
+}
+@media (pointer: coarse) {
+  :where(.kozmo-workspace) .kd-composer-toolbar {
+    flex-wrap: wrap;
+  }
+  :where(.kozmo-workspace) .kd-composer :is(textarea, select) {
+    font-size: 1rem;
+  }
+  :where(.kozmo-workspace) .kd-send {
+    min-width: var(--control-touch);
+    min-height: var(--control-touch);
+  }
+}
+
+/* Motion belongs to this feature; the shared preference policy suppresses it. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.kozmo-workspace) .kd-send:not(:disabled):active {
+    transform: scale(0.94);
+  }
+}
+
+:where(.kozmo-workspace) .kd-composer-menu {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  max-height: 18em;
+  overflow: auto;
+  z-index: var(--z-menu);
+  border: 1px solid var(--kd-border-strong);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+  background: var(--kd-surface);
+  box-shadow: 0 var(--space-2) var(--space-6) var(--kd-shadow-color-sm);
+}
+:where(.kozmo-workspace) .kd-composer-menu [role="option"] {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+:where(.kozmo-workspace) .kd-composer-menu [aria-selected="true"] {
+  background: var(--kd-surface-raised);
+}
+:where(.kozmo-workspace) .kd-composer-menu strong {
+  display: block;
+  font-size: var(--font-size-body);
+}
+:where(.kozmo-workspace) .kd-composer-menu small {
+  display: block;
+  color: var(--kd-muted);
+  font-size: var(--font-size-xs);
+  margin-top: var(--space-1);
+}
+@container workspace-content (max-width: 500px) {
+  :where(.kozmo-workspace) .kd-composer-toolbar {
+    flex-wrap: wrap;
+  }
+  :where(.kozmo-workspace) .kd-composer-right {
+    margin-left: auto;
+  }
+}
+
+/* Controls stay on one line; the draft owns the full reading width above them. */
+:where(.kozmo-workspace) .kd-composer-right {
+  margin-inline-start: auto;
+  flex: 0 1 auto;
+}
+:where(.kozmo-workspace) .kd-agent-toggle {
+  border: 0;
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-agent-toggle-tools > svg:not(:first-child) {
+  display: none;
+}
+:where(.kozmo-workspace) .kd-composer .kd-model-picker.is-compact {
+  flex-wrap: nowrap;
+}
+:where(.kozmo-workspace) .kd-composer .kd-model-trigger {
+  gap: 6px;
+  min-inline-size: 0;
+}
+:where(.kozmo-workspace) .kd-composer .kd-model-trigger > svg {
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace) .kd-composer .kd-model-scope {
+  white-space: nowrap;
+  font: 11px var(--font-body);
+}
+@container workspace-content (max-width: 620px) {
+  :where(.kozmo-workspace)
+    .kd-composer
+    :is(.kd-tools-label, .kd-select-wrap > .agent-avatar) {
+    display: none;
+  }
+  :where(.kozmo-workspace) .kd-composer .kd-agent-toggle {
+    inline-size: 32px;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  :where(.kozmo-workspace) .kd-composer .kd-model-trigger {
+    max-inline-size: 220px;
+  }
+  :where(.kozmo-workspace)
+    .kd-composer
+    :is(.kd-composer-toolbar, .kd-composer-right) {
+    gap: var(--space-1);
+  }
+}

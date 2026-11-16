@@ -5,7 +5,6 @@ import {
   MoreHorizontal,
   Copy,
   Archive,
-  ArrowUp,
   ArrowUpRight,
   Star,
   Pencil,
@@ -20,763 +19,239 @@ import {
   HardDrive,
   ShieldCheck,
   MessageSquare,
-  SquareTerminal,
   FileText,
-  Brain,
-  Laptop,
-  Server,
 } from "lucide-react";
-import type { Agent, Automation, Memory, Project, Tool } from "@kozmo/types";
+import type { Agent, Automation, Project, Tool } from "@kozmo/types";
 import type { WorkspaceState } from "./useWorkspace";
-import { AvatarEditor } from "./AvatarEditor";
 import { AgentAvatar, Dialog, Empty, toolName } from "./components";
+import { BotSettings } from "./BotSettings";
+import { BotMemory } from "./BotMemory";
+import { newBot } from "./BotTemplates";
+import { modelLabel, useModels } from "./useModels";
 const id = () => crypto.randomUUID();
 export function Agents({ s }: { s: WorkspaceState }) {
   const [editing, setEditing] = useState<Agent | null>(null);
-  const [filter, setFilter] = useState("");
-  useEffect(() => {
-    const dismiss = (event: PointerEvent | KeyboardEvent) => {
-      document
-        .querySelectorAll<HTMLDetailsElement>(".kd-agent-extra-actions[open]")
-        .forEach((menu) => {
-          if (
-            event instanceof KeyboardEvent
-              ? event.key === "Escape"
-              : !menu.contains(event.target as Node)
-          ) {
-            menu.open = false;
-            if (event instanceof KeyboardEvent)
-              menu.querySelector("summary")?.focus();
-          }
-        });
-    };
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", dismiss);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", dismiss);
-    };
-  }, []);
+  const [section, setSection] = useState("Profile");
+  const [creating, setCreating] = useState(false);
+  const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const blank = (): Agent => ({
-    id: id(),
-    name: "",
-    description: "",
-    avatar: "general",
-    model:
-      s.adapter?.mode === "demo"
-        ? "demo"
-        : s.model ||
-          s.data.providers.flatMap((provider) => provider.models)[0] ||
-          "",
-    instructions: "",
-    tools: [],
-    permissions: "ask",
-    memoryEnabled:
-      s.adapter?.mode === "demo" || s.capabilities.includes("memory"),
-    favorite: false,
-  });
+  const catalog = useModels(s.adapter);
+  const create = () => {
+    setEditing(newBot(s.data.agents));
+    setCreating(true);
+    setSection("Profile");
+  };
   useEffect(() => {
     if (s.creatingAgent) {
-      setEditing(blank());
+      create();
       s.setCreatingAgent(false);
     }
   }, [s.creatingAgent]);
+  useEffect(() => {
+    const open = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ agentId: string; section?: string }>
+      ).detail;
+      const agent = s.data.agents.find((agent) => agent.id === detail.agentId);
+      if (agent) {
+        setSection(detail.section || "Profile");
+        setCreating(false);
+        setEditing(agent);
+      } else s.setNotice("This bot is no longer available.");
+    };
+    window.addEventListener("kozmo:bot-settings", open);
+    return () => window.removeEventListener("kozmo:bot-settings", open);
+  }, [s.data.agents]);
+  const bots = s.data.agents
+    .filter(
+      (agent) =>
+        (filter === "archived" ? agent.archived : !agent.archived) &&
+        (filter !== "pinned" || agent.favorite) &&
+        `${agent.name} ${agent.description}`
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+    )
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  if (editing && !creating)
+    return (
+      <BotSettings
+        key={editing.id}
+        s={s}
+        agent={editing}
+        initialSection={section}
+        onClose={() => setEditing(null)}
+      />
+    );
   return (
     <div className="kd-page">
       <div className="kd-page-head">
         <div>
           <h1>Your bots</h1>
           <p>
-            Give each bot a job, a model, its own memory and only the tools it
-            needs.
+            A job, a model, and a familiar place to pick up the conversation.
           </p>
         </div>
-        <button
-          className="kd-button primary"
-          onClick={() => setEditing(blank())}
-        >
+        <button className="kd-button primary" onClick={create}>
           <Plus size={15} />
           New bot
         </button>
       </div>
-      <div className="kd-search-input kd-gallery-search">
+      <label className="kd-search-input kd-gallery-search">
         <Search size={16} />
         <input
           aria-label="Search bots"
           placeholder="Search bots…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(event) => setSearch(event.target.value)}
         />
-      </div>
+      </label>
       <div className="kd-filter-tabs">
-        <button
-          className={!filter ? "active" : ""}
-          onClick={() => setFilter("")}
-        >
-          All bots{" "}
-          <span>{s.data.agents.filter((a) => !a.archived).length}</span>
-        </button>
-        <button
-          className={filter === "favorites" ? "active" : ""}
-          onClick={() => setFilter("favorites")}
-        >
-          Favorites
-        </button>
-        <button
-          className={filter === "archived" ? "active" : ""}
-          onClick={() => setFilter("archived")}
-        >
-          Archived
-        </button>
+        {[
+          ["all", "All bots"],
+          ["pinned", "Pinned"],
+          ["archived", "Archived"],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            className={filter === value ? "active" : ""}
+            aria-pressed={filter === value}
+            onClick={() => setFilter(value)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <div className="kd-agents-grid">
-        {s.data.agents
-          .filter(
-            (a) =>
-              (filter === "archived" ? a.archived : !a.archived) &&
-              (filter !== "favorites" || a.favorite) &&
-              `${a.name} ${a.description}`
-                .toLowerCase()
-                .includes(search.toLowerCase()),
-          )
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-          .map((a) => (
-            <article className="kd-agent-card" key={a.id}>
-              <div className="kd-agent-card-top">
-                <AgentAvatar kind={a.avatar} id={a.id} size={46} />
-                <button
-                  className={`kd-icon-btn ${a.favorite ? "is-pinned" : ""}`}
-                  aria-label={`${a.favorite ? "Unfavorite" : "Favorite"} ${a.name}`}
-                  aria-pressed={!!a.favorite}
-                  onClick={() =>
-                    void s.save("agents", { ...a, favorite: !a.favorite })
-                  }
-                >
-                  <Star size={16} fill={a.favorite ? "currentColor" : "none"} />
-                </button>
-              </div>
-              <h2>{a.name}</h2>
-              <p>{a.description}</p>
-              <div className="kd-agent-meta">
-                <span>{a.model === "demo" ? "Demo model" : a.model}</span>
-                <span>{a.memoryEnabled ? "Memory on" : "Memory off"}</span>
-              </div>
-              <div className="kd-agent-card-actions">
-                <button onClick={() => s.openAgent(a.id)}>
-                  Open conversation <ArrowUpRight size={15} />
-                </button>
-                <button
-                  className="kd-icon-btn"
-                  aria-label={`Edit ${a.name}`}
-                  onClick={() => setEditing(a)}
-                >
-                  <Pencil size={14} />
-                </button>
-              </div>
-              <details
-                className="kd-agent-extra-actions"
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest("button"))
-                    e.currentTarget.open = false;
+        {bots.map((agent) => (
+          <article className="kd-agent-card" key={agent.id}>
+            <div className="kd-agent-card-top">
+              <AgentAvatar
+                kind={agent.avatar}
+                id={agent.id}
+                appearance={agent.appearance}
+                size={46}
+              />
+              <button
+                className={`kd-icon-btn ${agent.favorite ? "is-pinned" : ""}`}
+                aria-label={`${agent.favorite ? "Unpin" : "Pin"} ${agent.name}`}
+                aria-pressed={agent.favorite}
+                onClick={() =>
+                  void s.save("agents", { ...agent, favorite: !agent.favorite })
+                }
+              >
+                <Star
+                  size={16}
+                  fill={agent.favorite ? "currentColor" : "none"}
+                />
+              </button>
+            </div>
+            <h2>{agent.name}</h2>
+            <p>{agent.description || "General-purpose bot"}</p>
+            <div className="kd-agent-meta">
+              <span>
+                {agent.model
+                  ? modelLabel(agent.model, catalog.models)
+                  : `Workspace default · ${modelLabel(catalog.workspaceDefault, catalog.models)}`}
+              </span>
+              <span>Memory {agent.memoryEnabled ? "on" : "off"}</span>
+            </div>
+            <div className="kd-agent-card-actions">
+              <button onClick={() => s.openAgent(agent.id)}>
+                Chat with {agent.name}
+                <ArrowUpRight size={15} />
+              </button>
+              <button
+                className="kd-icon-btn"
+                aria-label={`Open ${agent.name} settings`}
+                onClick={() => {
+                  setSection("Profile");
+                  setEditing(agent);
                 }}
               >
-                <summary
-                  className="kd-icon-btn"
-                  aria-label={`More actions for ${a.name}`}
-                >
-                  <MoreHorizontal size={18} />
-                </summary>
-                <div className="kd-agent-menu">
-                  <button
-                    className="kd-text-btn"
-                    onClick={() =>
-                      void s.save("agents", {
-                        ...a,
-                        id: id(),
-                        name: `${a.name} copy`,
-                        favorite: false,
-                      })
-                    }
-                  >
-                    <Copy size={14} /> Duplicate
-                  </button>
-                  <button
-                    className="kd-text-btn"
-                    onClick={() =>
-                      void s.save("agents", { ...a, archived: !a.archived })
-                    }
-                  >
-                    <Archive size={14} /> {a.archived ? "Restore" : "Archive"}
-                  </button>
-                  <button
-                    className="kd-text-btn"
-                    onClick={async () => {
-                      const sorted = [...s.data.agents].sort(
-                        (a, b) => (a.order ?? 0) - (b.order ?? 0),
-                      );
-                      const index = sorted.findIndex((x) => x.id === a.id);
-                      if (index > 0) {
-                        [sorted[index - 1], sorted[index]] = [
-                          sorted[index],
-                          sorted[index - 1],
-                        ];
-                        for (let n = 0; n < sorted.length; n++)
-                          await s.save("agents", { ...sorted[n], order: n });
-                      }
-                    }}
-                    disabled={
-                      a.id ===
-                      [...s.data.agents].sort(
-                        (a, b) => (a.order ?? 0) - (b.order ?? 0),
-                      )[0]?.id
-                    }
-                    aria-label={`Move ${a.name} earlier`}
-                  >
-                    <ArrowUp size={14} /> Move earlier
-                  </button>
-                </div>
-              </details>
-            </article>
-          ))}
-        <button className="kd-agent-create" onClick={() => setEditing(blank())}>
-          <span>
-            <Plus size={24} />
-          </span>
-          <strong>Make it your own</strong>
-          <p>Build a bot around the way you work.</p>
-        </button>
-      </div>
-      {editing && (
-        <Dialog
-          title={
-            s.data.agents.some((a) => a.id === editing.id)
-              ? "Edit bot"
-              : "Create a bot"
-          }
-          onClose={() => setEditing(null)}
-          wide
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (await s.save("agents", editing)) {
-                setEditing(null);
-                s.setNotice("Bot saved");
-              }
-            }}
-          >
-            <label className="kd-field">
-              Name
-              <input
-                required
-                autoFocus
-                maxLength={48}
-                value={editing.name}
-                onChange={(e) =>
-                  setEditing({ ...editing, name: e.target.value })
-                }
-                placeholder="A name for your new collaborator"
-              />
-            </label>
-            <AvatarEditor agent={editing} onChange={setEditing} />
-            <label className="kd-field">
-              Description
-              <input
-                required
-                maxLength={160}
-                value={editing.description}
-                onChange={(e) =>
-                  setEditing({ ...editing, description: e.target.value })
-                }
-                placeholder="What does this bot do best?"
-              />
-            </label>
-            <label className="kd-field">
-              Instructions
-              <textarea
-                rows={4}
-                value={editing.instructions}
-                onChange={(e) =>
-                  setEditing({ ...editing, instructions: e.target.value })
-                }
-                placeholder="Describe its role, how it should work, and what matters to you."
-              />
-            </label>
-            <Capabilities s={s} editing={editing} setEditing={setEditing} />
-            <details className="kd-agent-advanced">
-              <summary>Advanced settings</summary>
-              <label className="kd-field">
-                Personality
-                <textarea
-                  rows={3}
-                  value={editing.personality || ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, personality: e.target.value })
-                  }
-                  placeholder="Tone and working style"
-                />
-              </label>
-              <div className="kd-form-two">
-                <label className="kd-field">
-                  Temperature
-                  <input
-                    type="number"
-                    min="0"
-                    max="2"
-                    step="0.1"
-                    value={editing.generation?.temperature ?? ""}
-                    onChange={(e) =>
-                      setEditing({
-                        ...editing,
-                        generation: {
-                          ...editing.generation,
-                          temperature:
-                            e.target.value === ""
-                              ? undefined
-                              : Number(e.target.value),
-                        },
-                      })
-                    }
-                  />
-                </label>
-                <label className="kd-field">
-                  Maximum output tokens
-                  <input
-                    type="number"
-                    min="1"
-                    max="100000"
-                    value={editing.generation?.maxOutputTokens ?? ""}
-                    onChange={(e) =>
-                      setEditing({
-                        ...editing,
-                        generation: {
-                          ...editing.generation,
-                          maxOutputTokens:
-                            e.target.value === ""
-                              ? undefined
-                              : Number(e.target.value),
-                        },
-                      })
-                    }
-                  />
-                </label>
-              </div>
-              <div className="kd-form-two">
-                <label className="kd-field">
-                  Model
-                  {s.capabilities.includes("subscriptions") ? (
-                    <select
-                      value={editing.model}
-                      onChange={(event) =>
-                        setEditing({ ...editing, model: event.target.value })
-                      }
-                      required
-                    >
-                      <option value="">Choose an account</option>
-                      {s.data.providers.flatMap((provider) =>
-                        provider.models.map((model) => (
-                          <option key={model} value={model}>
-                            {provider.name} · {model}
-                          </option>
-                        )),
-                      )}
-                    </select>
-                  ) : (
-                    <input
-                      value={editing.model}
-                      onChange={(e) =>
-                        setEditing({ ...editing, model: e.target.value })
-                      }
-                      required
-                    />
-                  )}
-                </label>
-                <label className="kd-field">
-                  Sensitive actions
-                  <select
-                    value={editing.permissions}
-                    disabled={
-                      s.adapter?.mode === "remote" &&
-                      !s.capabilities.includes("tools")
-                    }
-                    onChange={(e) =>
-                      setEditing({
-                        ...editing,
-                        permissions: e.target.value as Agent["permissions"],
-                      })
-                    }
-                  >
-                    <option value="ask">Ask before risky actions</option>
-                    <option value="allow">Follow tool policies only</option>
-                    <option value="deny">Never use tools</option>
-                  </select>
-                </label>
-              </div>
-              <fieldset className="kd-fieldset">
-                <legend>Delegation</legend>
-                <label className="kd-check">
-                  <input
-                    type="checkbox"
-                    checked={editing.delegation?.enabled ?? false}
-                    onChange={(e) =>
-                      setEditing({
-                        ...editing,
-                        delegation: {
-                          ...editing.delegation,
-                          enabled: e.target.checked,
-                          agentIds: editing.delegation?.agentIds || [],
-                        },
-                      })
-                    }
-                  />
-                  Allow delegation to selected bots
-                </label>
-                {editing.delegation?.enabled &&
-                  s.data.agents
-                    .filter((a) => a.id !== editing.id && !a.archived)
-                    .map((a) => (
-                      <label className="kd-check" key={a.id}>
-                        <input
-                          type="checkbox"
-                          checked={
-                            editing.delegation?.agentIds.includes(a.id) ?? false
-                          }
-                          onChange={(e) =>
-                            setEditing({
-                              ...editing,
-                              delegation: {
-                                ...editing.delegation!,
-                                agentIds: e.target.checked
-                                  ? [...editing.delegation!.agentIds, a.id]
-                                  : editing.delegation!.agentIds.filter(
-                                      (id) => id !== a.id,
-                                    ),
-                              },
-                            })
-                          }
-                        />
-                        {a.name}
-                      </label>
-                    ))}
-              </fieldset>
-              {editing.delegation?.enabled && (
-                <div className="kd-form-two">
-                  <label className="kd-field">
-                    Maximum delegation depth
-                    <input
-                      type="number"
-                      min="1"
-                      max="5"
-                      value={editing.delegation.maxDepth ?? 2}
-                      onChange={(e) =>
-                        setEditing({
-                          ...editing,
-                          delegation: {
-                            ...editing.delegation!,
-                            maxDepth: Number(e.target.value),
-                          },
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="kd-field">
-                    Maximum steps
-                    <input
-                      type="number"
-                      min="1"
-                      max="50"
-                      value={editing.delegation.maxSteps ?? 8}
-                      onChange={(e) =>
-                        setEditing({
-                          ...editing,
-                          delegation: {
-                            ...editing.delegation!,
-                            maxSteps: Number(e.target.value),
-                          },
-                        })
-                      }
-                    />
-                  </label>
-                </div>
-              )}
-            </details>
-            <div className="kd-dialog-actions">
-              {s.data.agents.some((a) => a.id === editing.id) && (
+                <Pencil size={14} />
+              </button>
+            </div>
+            <details className="kd-agent-extra-actions">
+              <summary
+                className="kd-icon-btn"
+                aria-label={`More actions for ${agent.name}`}
+              >
+                <MoreHorizontal size={18} />
+              </summary>
+              <div className="kd-agent-menu">
                 <button
-                  type="button"
-                  className="kd-button danger"
-                  onClick={async () => {
-                    if (await s.remove("agents", editing.id)) setEditing(null);
+                  className="kd-text-btn"
+                  onClick={() => {
+                    setSection("Memory");
+                    setEditing(agent);
                   }}
                 >
-                  Delete bot
+                  View memory
                 </button>
-              )}
-              <button
-                type="button"
-                className="kd-button"
-                onClick={() => setEditing(null)}
-              >
-                Cancel
-              </button>
-              <button className="kd-button primary" type="submit">
-                Save bot
-              </button>
-            </div>
-          </form>
-        </Dialog>
+                <button
+                  className="kd-text-btn"
+                  onClick={() =>
+                    void s.save("agents", {
+                      ...agent,
+                      id: id(),
+                      name: `${agent.name} copy`.slice(0, 48),
+                      favorite: false,
+                      order:
+                        Math.max(
+                          0,
+                          ...s.data.agents.map((bot) => bot.order || 0),
+                        ) + 1,
+                    })
+                  }
+                >
+                  <Copy size={14} />
+                  Duplicate
+                </button>
+                <button
+                  className="kd-text-btn"
+                  onClick={() =>
+                    void s.save("agents", {
+                      ...agent,
+                      archived: !agent.archived,
+                    })
+                  }
+                >
+                  <Archive size={14} />
+                  {agent.archived ? "Restore bot" : "Archive bot"}
+                </button>
+              </div>
+            </details>
+          </article>
+        ))}
+      </div>
+      {!bots.length && (
+        <Empty
+          title={
+            search
+              ? `No bots match “${search}”.`
+              : filter === "archived"
+                ? "No archived bots."
+                : "No bots yet."
+          }
+          description={
+            search
+              ? "Try another name or role."
+              : "Create a bot for the work you want to do."
+          }
+        />
+      )}
+      {editing && creating && (
+        <BotSettings
+          s={s}
+          agent={editing}
+          creating
+          onClose={() => {
+            setEditing(null);
+            setCreating(false);
+          }}
+        />
       )}
     </div>
-  );
-}
-
-const capabilityGroups: {
-  id: string;
-  title: string;
-  text: string;
-  tools: string[];
-  icon: typeof Globe;
-}[] = [
-  {
-    id: "web",
-    title: "Web browsing",
-    text: "Search the web and read pages. Private network addresses ask first.",
-    tools: ["web_search", "web_fetch"],
-    icon: Globe,
-  },
-  {
-    id: "terminal",
-    title: "Terminal",
-    text: "Run commands on this computer or a server. Every command asks first unless you change the tool policy.",
-    tools: ["shell_run"],
-    icon: SquareTerminal,
-  },
-  {
-    id: "files",
-    title: "Workspace files",
-    text: "Read, list and search files in the Core workspace.",
-    tools: ["file_read", "file_list", "text_search"],
-    icon: FileText,
-  },
-];
-function Capabilities({
-  s,
-  editing,
-  setEditing,
-}: {
-  s: WorkspaceState;
-  editing: Agent;
-  setEditing: (agent: Agent) => void;
-}) {
-  const available = new Set(s.data.tools.map((t) => t.id));
-  const toolsOff =
-    s.adapter?.mode === "remote" && !s.capabilities.includes("tools");
-  const memoryOff =
-    s.adapter?.mode === "remote" && !s.capabilities.includes("memory");
-  const ssh = s.adapter?.mode === "demo" || s.capabilities.includes("ssh");
-  const toggle = (tools: string[], on: boolean) =>
-    setEditing({
-      ...editing,
-      tools: on
-        ? [
-            ...new Set([
-              ...editing.tools,
-              ...tools.filter((t) => available.has(t)),
-            ]),
-          ]
-        : editing.tools.filter(
-            (t) =>
-              !tools.includes(t) &&
-              !(tools.includes("file_read") && t === "file_write"),
-          ),
-    });
-  const target = editing.target ?? { kind: "local" as const };
-  return (
-    <fieldset className="kd-capabilities">
-      <legend>Capabilities</legend>
-      {s.adapter?.mode === "demo" && (
-        <p className="kd-muted">
-          These are saved demo settings. No tools or commands run here, and live
-          browser sessions require the desktop app.
-        </p>
-      )}
-      {toolsOff && (
-        <p className="kd-muted">This connection does not run bot tools.</p>
-      )}
-      <div className="kd-capability-grid">
-        <label className="kd-capability" data-on={editing.memoryEnabled}>
-          <input
-            type="checkbox"
-            checked={editing.memoryEnabled}
-            disabled={memoryOff}
-            onChange={(e) =>
-              setEditing({ ...editing, memoryEnabled: e.target.checked })
-            }
-          />
-          <span className="kd-capability-icon" aria-hidden="true">
-            <Brain size={16} />
-          </span>
-          <strong>Memory</strong>
-          <small>
-            {memoryOff
-              ? "Not available on this connection."
-              : "Remembers what you approve. You can edit it in Memory."}
-          </small>
-        </label>
-        {capabilityGroups
-          .filter((group) => group.tools.some((t) => available.has(t)))
-          .map((group) => {
-            const on = group.tools.some((t) => editing.tools.includes(t));
-            const Icon = group.icon;
-            return (
-              <label className="kd-capability" data-on={on} key={group.id}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={toolsOff}
-                  onChange={(e) => toggle(group.tools, e.target.checked)}
-                />
-                <span className="kd-capability-icon" aria-hidden="true">
-                  <Icon size={16} />
-                </span>
-                <strong>{group.title}</strong>
-                <small>{group.text}</small>
-              </label>
-            );
-          })}
-      </div>
-      {available.has("file_write") && editing.tools.includes("file_read") && (
-        <label className="kd-check">
-          <input
-            type="checkbox"
-            checked={editing.tools.includes("file_write")}
-            onChange={(e) =>
-              setEditing({
-                ...editing,
-                tools: e.target.checked
-                  ? [...editing.tools, "file_write"]
-                  : editing.tools.filter((t) => t !== "file_write"),
-              })
-            }
-          />
-          Can create and edit files (asks first)
-        </label>
-      )}
-      {editing.tools.includes("shell_run") && (
-        <div className="kd-target">
-          <span className="kd-target-label">Commands run on</span>
-          <div
-            className="kd-segmented"
-            role="group"
-            aria-label="Where commands run"
-          >
-            <button
-              type="button"
-              aria-pressed={target.kind === "local"}
-              onClick={() =>
-                setEditing({ ...editing, target: { kind: "local" } })
-              }
-            >
-              <Laptop size={14} />
-              This computer
-            </button>
-            <button
-              type="button"
-              aria-pressed={target.kind === "ssh"}
-              disabled={!ssh}
-              onClick={() =>
-                setEditing({
-                  ...editing,
-                  target: {
-                    kind: "ssh",
-                    host: target.kind === "ssh" ? target.host : "",
-                    user: target.kind === "ssh" ? target.user : undefined,
-                  },
-                })
-              }
-            >
-              <Server size={14} />
-              Server or VPS (SSH)
-            </button>
-          </div>
-          {target.kind === "ssh" && (
-            <div className="kd-target-fields">
-              <label className="kd-field">
-                Host
-                <input
-                  required
-                  value={target.host}
-                  placeholder="vps.example.com"
-                  pattern="[A-Za-z0-9][A-Za-z0-9.\-]*"
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      target: { ...target, host: e.target.value.trim() },
-                    })
-                  }
-                />
-              </label>
-              <label className="kd-field">
-                User
-                <input
-                  value={target.user ?? ""}
-                  placeholder="deploy"
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      target: {
-                        ...target,
-                        user: e.target.value.trim() || undefined,
-                      },
-                    })
-                  }
-                />
-              </label>
-              <label className="kd-field">
-                Port
-                <input
-                  type="number"
-                  min={1}
-                  max={65535}
-                  value={target.port ?? 22}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      target: {
-                        ...target,
-                        port: Number(e.target.value) || undefined,
-                      },
-                    })
-                  }
-                />
-              </label>
-              <label className="kd-field">
-                Folder
-                <input
-                  value={target.directory ?? ""}
-                  placeholder="~/apps"
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      target: {
-                        ...target,
-                        directory: e.target.value || undefined,
-                      },
-                    })
-                  }
-                />
-              </label>
-              <p className="kd-muted">
-                Core connects with your existing SSH keys or agent, without
-                prompts. Add the server to <code>~/.ssh/config</code> or load
-                its key first.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-    </fieldset>
   );
 }
 export function Projects({ s }: { s: WorkspaceState }) {
@@ -1380,136 +855,15 @@ export function Automations({ s }: { s: WorkspaceState }) {
   );
 }
 export function Memories({ s }: { s: WorkspaceState }) {
-  const [search, setSearch] = useState("");
-  const [editing, setEditing] = useState<Memory | null>(null);
-  const memories = s.data.memory.filter((m) =>
-    `${m.title} ${m.content}`.toLowerCase().includes(search.toLowerCase()),
-  );
   return (
     <div className="kd-page">
       <div className="kd-page-head">
         <div>
-          <h1>Saved notes</h1>
-          <p>Search, edit, or delete the notes stored in this workspace.</p>
+          <h1>Memory</h1>
+          <p>Useful context, with a clear bot owner.</p>
         </div>
-        <button
-          className="kd-button primary"
-          onClick={() =>
-            setEditing({
-              id: id(),
-              title: "",
-              content: "",
-              category: "context",
-              updatedAt: new Date().toISOString(),
-            })
-          }
-        >
-          <Plus size={15} />
-          Add memory
-        </button>
       </div>
-      <div className="kd-search-input kd-memory-search">
-        <Search size={16} />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search memories"
-          placeholder="Search memories…"
-        />
-        <small>{memories.length} entries</small>
-      </div>
-      <div className="kd-memory-list">
-        {memories.map((m) => (
-          <article key={m.id}>
-            <span className="kd-memory-category">{m.category}</span>
-            <div>
-              <h2>{m.title}</h2>
-              <p>{m.content}</p>
-            </div>
-            <button
-              className="kd-icon-btn"
-              aria-label={`Edit ${m.title}`}
-              onClick={() => setEditing(m)}
-            >
-              <Pencil size={15} />
-            </button>
-          </article>
-        ))}
-      </div>
-      {!memories.length && (
-        <Empty
-          title="Nothing here yet"
-          description="Add useful preferences or context that you want your bots to keep."
-        />
-      )}
-      {editing && (
-        <Dialog title="Memory" onClose={() => setEditing(null)}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                await s.save("memory", {
-                  ...editing,
-                  updatedAt: new Date().toISOString(),
-                })
-              )
-                setEditing(null);
-            }}
-          >
-            <label className="kd-field">
-              Title
-              <input
-                value={editing.title}
-                required
-                onChange={(e) =>
-                  setEditing({ ...editing, title: e.target.value })
-                }
-              />
-            </label>
-            <label className="kd-field">
-              Context
-              <textarea
-                value={editing.content}
-                rows={5}
-                required
-                onChange={(e) =>
-                  setEditing({ ...editing, content: e.target.value })
-                }
-              />
-            </label>
-            <label className="kd-field">
-              Category
-              <select
-                value={editing.category}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    category: e.target.value as Memory["category"],
-                  })
-                }
-              >
-                <option value="context">Context</option>
-                <option value="preference">Preference</option>
-                <option value="project">Project</option>
-              </select>
-            </label>
-            <div className="kd-dialog-actions">
-              {s.data.memory.some((m) => m.id === editing.id) && (
-                <button
-                  className="kd-button danger"
-                  type="button"
-                  onClick={async () => {
-                    if (await s.remove("memory", editing.id)) setEditing(null);
-                  }}
-                >
-                  Delete memory
-                </button>
-              )}
-              <button className="kd-button primary">Save memory</button>
-            </div>
-          </form>
-        </Dialog>
-      )}
+      <BotMemory s={s} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import "@kozmo/design-tokens/tokens.css";
+import "./site-tokens.css";
 import "@kozmo/ui/styles.css";
 import "./website.css";
 import "./editorial.css";

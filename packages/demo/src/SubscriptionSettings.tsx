@@ -1,208 +1,233 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, RefreshCw, Terminal } from "lucide-react";
+import { Check, RefreshCw } from "lucide-react";
 import type { SubscriptionConnection } from "@kozmo/types";
 import { CopyButton } from "./components";
 import type { WorkspaceState } from "./useWorkspace";
+import { useModels } from "./useModels";
 
 const services = [
   {
     id: "codex",
     name: "Codex",
-    description: "Use the ChatGPT account signed in to Codex CLI.",
     command: "codex login",
     docs: "https://developers.openai.com/codex/auth/",
   },
   {
     id: "claude",
     name: "Claude Code",
-    description: "Use your account through the official Claude Code CLI.",
     command: "claude auth login",
     docs: "https://code.claude.com/docs/en/authentication",
   },
   {
     id: "gemini",
     name: "Gemini CLI",
-    description: "Use the Google account signed in to Gemini CLI.",
     command: "gemini",
     docs: "https://geminicli.com/docs/get-started/authentication/",
   },
 ] as const;
-
 export function SubscriptionSettings({
   s,
   onConnect,
+  onChoose,
 }: {
   s: WorkspaceState;
   onConnect: () => void;
+  onChoose?: (id: string) => void | Promise<void>;
 }) {
+  const catalog = useModels(s.adapter);
   const [connections, setConnections] = useState<SubscriptionConnection[]>([]);
-  const [checking, setChecking] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-  const [supported, setSupported] = useState(false);
-  const remote = s.adapter?.mode === "remote";
-
+  const [pending, setPending] = useState("");
+  const [steps, setSteps] = useState("");
   useEffect(() => {
-    const controller = new AbortController();
-    const client = s.adapter;
-    setConnections([]);
-    setError("");
-    setSupported(false);
-    setChecking(false);
-    if (!client || client.mode === "demo") return;
+    const abort = new AbortController();
+    if (!s.adapter?.listSubscriptions || s.adapter.mode === "demo") {
+      setChecking(false);
+      return;
+    }
     setChecking(true);
-    void (async () => {
-      try {
-        const status = await client.status(controller.signal);
-        if (
-          !status.capabilities.includes("subscriptions") ||
-          !client.listSubscriptions
-        ) {
-          setError(
-            "This backend does not provide subscription connections. Connect the Kozmo local service to use your signed-in CLIs.",
-          );
-          return;
-        }
-        const result = await client.listSubscriptions(controller.signal);
-        if (!controller.signal.aborted) {
-          setConnections(result);
-          setSupported(true);
-          await s.refresh(client);
-        }
-      } catch (error) {
-        if (!controller.signal.aborted)
+    setError("");
+    void s.adapter
+      .listSubscriptions(abort.signal)
+      .then((result) => {
+        if (!abort.signal.aborted) setConnections(result);
+      })
+      .catch((error) => {
+        if (!abort.signal.aborted)
           setError(
             error instanceof Error
               ? error.message
-              : "Could not check connections. Try again.",
+              : "Couldn't check CLI accounts. Try again.",
           );
-      } finally {
-        if (!controller.signal.aborted) setChecking(false);
-      }
-    })();
-    return () => controller.abort();
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setChecking(false);
+      });
+    return () => abort.abort();
   }, [s.adapter, revision]);
-
   return (
-    <>
-      <p className="kd-settings-note">
-        Bring the accounts you already use. Kozmo talks to the official CLIs on
-        the computer running its local service. Sign in there; your account
-        credentials stay with those CLIs.
-      </p>
-      {!remote && (
-        <div className="kd-subscription-intro">
-          <Terminal size={20} aria-hidden="true" />
-          <div>
-            <strong>Connect your computer first</strong>
-            <p>
-              Start the local service from the Kozmo source, then enter its
-              address and access token.
-            </p>
-            <div className="kd-command-line">
-              <code>npm run dev:core</code>
-              <CopyButton
-                text="npm run dev:core"
-                label="Copy local service command"
-              />
-            </div>
-            <button className="kd-button primary" onClick={onConnect}>
-              Connect local service
-            </button>
-          </div>
-        </div>
-      )}
+    <div className="kd-cli-connections">
       <div className="kd-subscription-toolbar">
-        <p role="status">
-          {checking
-            ? "Checking official CLIs…"
-            : supported
-              ? "Connection check complete. Account limits still apply."
-              : "Accounts are checked after connecting a local service."}
-        </p>
-        {remote && (
-          <button
-            className="kd-button"
-            disabled={checking || s.busy}
-            onClick={() => setRevision((n) => n + 1)}
-          >
-            <RefreshCw size={14} aria-hidden="true" />
-            Check again
-          </button>
-        )}
+        <h3>Signed-in accounts</h3>
+        <button
+          type="button"
+          className="kd-button"
+          disabled={checking || !s.adapter || s.adapter.mode === "demo"}
+          onClick={() => {
+            setRevision((n) => n + 1);
+            void catalog.refresh();
+          }}
+        >
+          <RefreshCw size={14} />
+          Check again
+        </button>
       </div>
+      <p className="kd-settings-note">
+        Official CLIs run on the Core computer. Sign in there; credentials stay
+        with the CLI. Account limits still apply.
+      </p>
+      {!s.adapter && (
+        <button type="button" className="kd-button" onClick={onConnect}>
+          Connect Kozmo Core
+        </button>
+      )}
+      {s.adapter?.mode === "demo" && (
+        <p className="kd-info-banner">
+          Demo uses scripted responses. Connect Core to use AI accounts.
+        </p>
+      )}
       {error && (
-        <p className="kd-error-text" role="alert">
+        <p role="alert" className="kd-error-text">
           {error}
         </p>
       )}
-      <div className="kd-subscription-list">
+      <div className="kd-cli-rows">
         {services.map((service) => {
           const connection = connections.find((item) => item.id === service.id);
           const ready =
-            connection?.installed && connection.authentication !== "required";
-          const status = !connection
-            ? "Not checked"
-            : !connection.installed
-              ? "CLI not installed"
-              : connection.authentication === "authenticated"
-                ? "Signed in"
-                : connection.authentication === "required"
-                  ? "Sign-in needed"
-                  : "CLI found · Sign-in not verified";
+            connection?.installed &&
+            connection.authentication === "authenticated";
+          const unknown =
+            connection?.installed && connection.authentication === "unknown";
+          const status = checking
+            ? "Checking on Core…"
+            : !connection
+              ? "Not checked"
+              : !connection.installed
+                ? "CLI not installed on Core"
+                : ready
+                  ? "Signed in"
+                  : unknown
+                    ? "Sign-in not verified"
+                    : "Sign-in needed";
+          const use = async () => {
+            setPending(service.id);
+            setError("");
+            try {
+              if (onChoose) await onChoose(`${service.id}/default`);
+              else {
+                await catalog.setDefault(`${service.id}/default`);
+                s.setNotice(`${service.name} is the workspace default.`);
+              }
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : "Couldn't save workspace default.",
+              );
+            } finally {
+              setPending("");
+            }
+          };
           return (
-            <section className="kd-subscription-card" key={service.id}>
-              <div className="kd-subscription-heading">
-                <h3>{service.name}</h3>
-                <span
-                  className={
-                    connection?.authentication === "authenticated"
-                      ? "kd-account-status ready"
-                      : "kd-account-status"
-                  }
-                >
-                  {connection?.authentication === "authenticated" && (
-                    <Check size={12} aria-hidden="true" />
-                  )}
-                  {status}
-                </span>
-              </div>
-              <p>{service.description}</p>
-              <div className="kd-command-line">
-                <code>{service.command}</code>
-                <CopyButton
-                  text={service.command}
-                  label={`Copy ${service.name} sign-in command`}
-                />
-              </div>
-              <div className="kd-subscription-actions">
-                <a href={service.docs} target="_blank" rel="noreferrer">
-                  Setup guide <ArrowUpRight size={13} aria-hidden="true" />
-                </a>
-                {ready && (
+            <div className="kd-cli-row" key={service.id}>
+              <div className="kd-cli-row-main">
+                <span className="kd-cli-mark">{service.name.charAt(0)}</span>
+                <div>
+                  <strong>{service.name}</strong>
+                  <small>
+                    {ready && <Check size={12} />}
+                    {status}
+                  </small>
+                </div>
+                {ready ? (
                   <button
+                    type="button"
                     className="kd-button"
-                    disabled={s.busy || checking}
-                    onClick={() => {
-                      s.newChat();
-                      s.setModel(`${service.id}/default`);
-                    }}
+                    disabled={!!pending || checking}
+                    onClick={() => void use()}
                   >
-                    Use {service.name}
+                    {pending === service.id
+                      ? "Saving…"
+                      : onChoose
+                        ? `Use ${service.name}`
+                        : "Use as default"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="kd-button"
+                    disabled={checking}
+                    onClick={() =>
+                      setSteps(steps === service.id ? "" : service.id)
+                    }
+                  >
+                    {unknown
+                      ? "Verify connection"
+                      : connection && !connection.installed
+                        ? "Install CLI"
+                        : "Show sign-in steps"}
                   </button>
                 )}
               </div>
-            </section>
+              {steps === service.id && (
+                <div className="kd-cli-steps">
+                  <p>
+                    {connection && !connection.installed
+                      ? "Install this CLI on the computer hosting Core, then check again."
+                      : "Run this sign-in command on the computer hosting Core, then check again."}
+                  </p>
+                  {connection?.installed && (
+                    <div className="kd-command-line">
+                      <code>{connection.loginCommand}</code>
+                      <CopyButton
+                        text={connection.loginCommand}
+                        label={`Copy ${service.name} sign-in command`}
+                      />
+                    </div>
+                  )}
+                  <a
+                    href={
+                      connection && !connection.installed
+                        ? connection.installUrl
+                        : connection?.docsUrl || service.docs
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {connection && !connection.installed
+                      ? "Installation guide"
+                      : "Sign-in guide"}
+                  </a>
+                  {unknown && (
+                    <button
+                      type="button"
+                      className="kd-text-btn"
+                      disabled={!!pending}
+                      onClick={() => void use()}
+                    >
+                      Try unverified CLI default
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
-      <p className="kd-settings-note">
-        A subscription is subject to the provider’s eligibility and usage
-        limits. The demo uses sample responses. Your bots can work with
-        permitted tools in conversations and Tasks. File attachments and
-        scheduled runs are not available.
-      </p>
-    </>
+    </div>
   );
 }

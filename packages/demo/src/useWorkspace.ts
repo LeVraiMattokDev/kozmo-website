@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { bootstrapLocalCore, isNativeDesktop } from "./native";
-import { DemoAdapter, HttpAdapter } from "@kozmo/api-client";
+import { useModels } from "./useModels";
+import { DemoAdapter } from "@kozmo/api-client";
 import type {
   Agent,
   Automation,
@@ -25,6 +25,7 @@ export type View =
   | "Automations"
   | "Memory"
   | "Tasks"
+  | "Approvals"
   | "Tools"
   | "Settings";
 export const views: View[] = [
@@ -35,6 +36,7 @@ export const views: View[] = [
   "Automations",
   "Memory",
   "Tasks",
+  "Approvals",
   "Tools",
   "Settings",
 ];
@@ -57,9 +59,17 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   const [connectionState, setConnectionState] = useState<
     "online" | "connecting" | "reconnecting" | "offline"
   >("connecting");
-  const [connectionRevision, setConnectionRevision] = useState(0);
+  const coreUrl = "";
+  const [setupReturn, setSetupReturn] = useState<View | null>(null);
+  const navigateSafely = (action: () => void) => {
+    const event = new CustomEvent("kozmo:before-navigate", {
+      cancelable: true,
+      detail: { proceed: action },
+    });
+    if (window.dispatchEvent(event)) action();
+  };
   const connectionOrigin = useRef<"native" | "manual" | "demo" | "none">(
-    embedded ? "demo" : isNativeDesktop() ? "native" : "none",
+    "demo",
   );
   const connectionEpoch = useRef(0);
   const [adapter, setAdapter] = useState<KozmoAdapter | null>(null);
@@ -69,7 +79,17 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   const [loaded, setLoaded] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [agentId, setAgentId] = useState("");
+  const catalog = useModels(adapter);
   const [model, setModel] = useState("demo");
+  const [modelSource, setModelSource] = useState<"bot" | "override">("bot");
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(null);
+  const activeConversationRef = useRef<string | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const [sendRevision, setSendRevision] = useState(0);
+  const [taskError, setTaskError] = useState("");
+  const modeScopes = useRef(new Map<string, boolean>());
   const [prompt, setPrompt] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -79,7 +99,17 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   const [progress, setProgress] = useState("");
   const controller = useRef<AbortController | null>(null);
   const scrollPositions = useRef(new Map<string, number>());
-  const drafts = useRef(new Map<string, { content: string; files: File[] }>());
+  const drafts = useRef(
+    new Map<
+      string,
+      {
+        content: string;
+        files: File[];
+        model: string;
+        modelSource: "bot" | "override";
+      }
+    >(),
+  );
   const [onboarding, setOnboarding] = useState(false);
   const [capabilities, setCapabilities] = useState<string[]>([]);
   useEffect(() => {
@@ -87,24 +117,15 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     let client: KozmoAdapter | null = null;
     void (async () => {
       try {
-        if (embedded || !isNativeDesktop()) {
-          let storage: Storage | undefined;
-          try {
-            storage = window.localStorage;
-          } catch {
-            /* Private browsing may disable storage. */
-          }
-          client = new DemoAdapter({ storage, delayMs: 26 });
-          setCapabilities((await client.status()).capabilities);
-        } else {
-          const local = await bootstrapLocalCore();
-          if (disposed) return;
-          if (local) {
-            client = new HttpAdapter(local);
-            const status = await client.status();
-            if (!disposed) setCapabilities(status.capabilities);
-          }
+        let storage: Storage | undefined;
+        try {
+          storage = window.localStorage;
+        } catch {
+          /* Private browsing may disable storage. */
         }
+        client = new DemoAdapter({ storage, delayMs: 26 });
+        const status = await client.status();
+        if (!disposed) setCapabilities(status.capabilities);
         if (!disposed) {
           setAdapter(client);
           setConnectionState(client ? "online" : "offline");
@@ -151,13 +172,21 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
           client.list("providers", signal),
           client.list("files", signal),
           client.startTask
-            ? client.list("tasks", signal).catch(() => [] as TaskRun[])
+            ? client.list("tasks", signal)
             : Promise.resolve([] as TaskRun[]),
         ]);
         if (signal?.aborted) return false;
-        setData({
+        setData((previous) => ({
           agents,
-          conversations,
+          conversations: conversations.map((c) => {
+            const local = previous.conversations.find(
+              (item) => item.id === c.id,
+            );
+            return c.id === activeConversationRef.current &&
+              local?.messages.some((m) => m.status === "streaming")
+              ? { ...c, messages: local.messages }
+              : c;
+          }),
           projects,
           automations,
           memory,
@@ -165,7 +194,7 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
           providers,
           files,
           tasks,
-        });
+        }));
         setAgentId((a) =>
           agents.some((x) => x.id === a) ? a : agents[0]?.id || "",
         );
@@ -186,127 +215,26 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  const retryConnection = async () => {};
   useEffect(() => {
-    if (adapter?.mode !== "remote") return;
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout>;
-    let failures = 0;
-    let needsRefresh = false;
-    const abort = new AbortController();
-    const epoch = connectionEpoch.current;
-    const current = () => !disposed && epoch === connectionEpoch.current;
-    const check = async () => {
-      const attempt = new AbortController();
-      const cancel = () => attempt.abort();
-      abort.signal.addEventListener("abort", cancel, { once: true });
-      const timeout = setTimeout(cancel, 4000);
-      if (failures && current()) setConnectionState("reconnecting");
-      try {
-        const status = await adapter.status(attempt.signal);
-        if (!current()) return;
-        setCapabilities(status.capabilities);
-        setConnectionState("online");
-        needsRefresh ||= failures > 0;
-        if (needsRefresh && !controller.current) {
-          if (await refresh(adapter, abort.signal)) needsRefresh = false;
-          if (!current()) return;
-        }
-        if (failures) setNotice("Connection restored. Your draft is ready.");
-        failures = 0;
-      } catch {
-        if (!current()) return;
-        failures++;
-        setConnectionState("offline");
-        if (connectionOrigin.current === "native") {
-          let replacement: KozmoAdapter | null = null;
-          try {
-            const local = await bootstrapLocalCore();
-            if (!current() || !local) return;
-            replacement = new HttpAdapter(local);
-            const status = await replacement.status(abort.signal);
-            if (!current()) {
-              replacement.disconnect();
-              return;
-            }
-            adapter.disconnect();
-            setCapabilities(status.capabilities);
-            setAdapter(replacement);
-            setConnectionState("online");
-            setNotice("Local Core restarted. Your draft has been kept.");
-            return;
-          } catch {
-            replacement?.disconnect();
-            if (current()) setConnectionState("offline");
-          }
-        }
-      } finally {
-        clearTimeout(timeout);
-        abort.signal.removeEventListener("abort", cancel);
-      }
-      if (current())
-        timer = setTimeout(
-          () => void check(),
-          failures ? [2000, 5000, 10000][Math.min(failures - 1, 2)] : 10000,
-        );
-    };
-    timer = setTimeout(() => void check(), connectionRevision ? 0 : 10000);
-    return () => {
-      disposed = true;
-      clearTimeout(timer);
-      abort.abort();
-    };
-  }, [adapter, refresh, connectionRevision]);
-  const retryConnection = async () => {
-    if (adapter?.mode === "remote") {
-      setConnectionState("reconnecting");
-      setConnectionRevision((value) => value + 1);
-      return;
-    }
-    if (connectionOrigin.current !== "native") return;
-    const epoch = ++connectionEpoch.current;
-    setConnectionState("connecting");
-    let client: KozmoAdapter | null = null;
-    try {
-      const local = await bootstrapLocalCore();
-      if (!local || epoch !== connectionEpoch.current) return;
-      client = new HttpAdapter(local);
-      const status = await client.status();
-      if (epoch !== connectionEpoch.current) {
-        client.disconnect();
-        return;
-      }
-      setCapabilities(status.capabilities);
-      setAdapter(client);
-      setConnectionState("online");
-      setError("");
-    } catch (error) {
-      client?.disconnect();
-      if (epoch === connectionEpoch.current) {
-        setConnectionState("offline");
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Could not restart local Core.",
-        );
-      }
-    }
-  };
-  useEffect(() => {
-    if (
-      !adapter?.startTask ||
-      connectionState !== "online" ||
-      !["Tasks", "Home", "Chats"].includes(view)
-    )
-      return;
+    if (!adapter?.startTask || connectionState !== "online") return;
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       if (document.visibilityState === "visible") {
         try {
           const tasks = await adapter.list("tasks", abort.signal);
-          if (!abort.signal.aborted) setData((d) => ({ ...d, tasks }));
-        } catch {
-          /* The heartbeat owns connection recovery and its status. */
+          if (!abort.signal.aborted) {
+            setData((d) => ({ ...d, tasks }));
+            setTaskError("");
+          }
+        } catch (error) {
+          if (!abort.signal.aborted)
+            setTaskError(
+              error instanceof Error
+                ? error.message
+                : "Couldn’t refresh tasks. Showing the last received state.",
+            );
         }
       }
       if (!abort.signal.aborted)
@@ -347,7 +275,8 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   const remove = async (resource: ResourceName, id: string) => {
     if (!adapter) return false;
     try {
-      await adapter.remove(resource, id);
+      if (resource === "providers") await adapter.removeProvider(id);
+      else await adapter.remove(resource, id);
       await refresh();
       setNotice("Deleted");
       return true;
@@ -359,50 +288,95 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
   const selectAgent = (id: string) => {
     setAgentId(id);
     const agent = data.agents.find((item) => item.id === id);
-    // An agent without a saved model uses the first connected account, so a first message just works.
-    const fallback =
-      data.providers.find((p) => p.configured && p.models.length)?.models[0] ??
-      "";
-    setModel(
-      adapter?.mode === "demo"
-        ? "demo"
-        : agent?.model && agent.model !== "demo"
-          ? agent.model
-          : fallback,
+    setModelSource("bot");
+    setModel(agent?.model || catalog.workspaceDefault || "");
+  };
+  const openSettings = (section = "Models & providers") => {
+    if (view !== "Settings") setSetupReturn(view);
+    setView("Settings");
+    window.dispatchEvent(
+      new CustomEvent("kozmo:settings", { detail: { section } }),
     );
+  };
+  const openBotSettings = (id: string, section = "Profile") => {
+    setView("Agents");
+    requestAnimationFrame(() =>
+      window.dispatchEvent(
+        new CustomEvent("kozmo:bot-settings", {
+          detail: { agentId: id, section },
+        }),
+      ),
+    );
+  };
+  const changeModel = async (id: string) => {
+    if (busy && conversationId === activeConversationId) {
+      setNotice(
+        "The running reply keeps its model. Change it after the reply finishes.",
+      );
+      return;
+    }
+    const nextSource = id ? "override" : "bot";
+    const resolved =
+      id ||
+      data.agents.find((a) => a.id === agentId)?.model ||
+      catalog.workspaceDefault ||
+      "";
+    const conversation = data.conversations.find(
+      (c) => c.id === conversationId,
+    );
+    if (
+      conversation &&
+      !(await save("conversations", {
+        ...conversation,
+        model: resolved,
+        modelSource: nextSource,
+      }))
+    )
+      throw new Error(
+        "Couldn’t save this chat’s model. The previous selection is kept.",
+      );
+    setModelSource(nextSource);
+    setModel(resolved);
   };
   const draftKey = (id: string | null, owner: string) =>
     id ? `conversation:${id}` : `new:${owner}`;
   const rememberDraft = () => {
     const key = draftKey(conversationId, agentId);
-    if (prompt || files.length)
-      drafts.current.set(key, { content: prompt, files });
+    modeScopes.current.set(key, agentMode);
+    if (prompt || files.length || modelSource === "override")
+      drafts.current.set(key, { content: prompt, files, model, modelSource });
     else drafts.current.delete(key);
   };
   const restoreDraft = (id: string | null, owner: string) => {
     const saved = drafts.current.get(draftKey(id, owner));
+    setAgentMode(modeScopes.current.get(draftKey(id, owner)) ?? true);
     setPrompt(saved?.content || "");
     setFiles(saved?.files || []);
+    if (saved) {
+      setModelSource(saved.modelSource);
+      setModel(
+        saved.modelSource === "bot"
+          ? data.agents.find((a) => a.id === owner)?.model ||
+              catalog.workspaceDefault ||
+              ""
+          : saved.model,
+      );
+    }
   };
   // A prompt typed on Home is sent once the new conversation has rendered with its agent and model.
   const pendingSend = useRef<string | null>(null);
   // While an approval is pending, Core's keep-alive progress labels must not hide "Waiting for your approval".
   const awaitingApproval = useRef(false);
   const newChat = (a?: string, initialPrompt?: string) => {
-    if (busy) {
-      setNotice(
-        "Stop the current response before starting a new conversation.",
-      );
-      return;
-    }
     const nextAgent =
       a ||
-      data.agents.find((a) => a.id === "kozmo" && !a.archived)?.id ||
       agentId ||
+      data.agents.find((a) => a.id === "kozmo" && !a.archived)?.id ||
       data.agents[0]?.id ||
       "";
     rememberDraft();
     setConversationId(null);
+    selectAgent(nextAgent);
     restoreDraft(null, nextAgent);
     if (initialPrompt?.trim()) {
       setPrompt(initialPrompt);
@@ -413,23 +387,24 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     }
     setActivity([]);
     setView("Chats");
-    selectAgent(nextAgent);
-    if (initialPrompt?.trim() && nextAgent === agentId) setModel(model);
+    if (initialPrompt?.trim() && nextAgent === agentId) {
+      setModelSource(modelSource);
+      setModel(model);
+    }
   };
   const openChat = (c: Conversation) => {
-    if (busy && c.id === conversationId) {
-      setView("Chats");
-      return;
-    }
-    if (busy) {
-      setNotice("Stop the current response before switching conversations.");
-      return;
-    }
     rememberDraft();
-    restoreDraft(c.id, c.agentId);
     setConversationId(c.id);
     setAgentId(c.agentId);
-    setModel(c.model);
+    setModelSource(!c.model ? "bot" : (c.modelSource ?? "override"));
+    setModel(
+      c.modelSource === "bot" || !c.model
+        ? data.agents.find((a) => a.id === c.agentId)?.model ||
+            catalog.workspaceDefault ||
+            ""
+        : c.model,
+    );
+    restoreDraft(c.id, c.agentId);
     setView("Chats");
     setActivity([]);
   };
@@ -456,13 +431,15 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     setView("Home");
     setLoaded(true);
   };
-  const send = async (override?: string, regenerate = false) => {
+  const send = async (override?: string) => {
     const content = (override ?? prompt).trim();
-    if (!adapter || busy || !content) return;
+    if (!adapter || !content) return;
+    if (busy) {
+      setNotice("A reply is still running. Your draft is kept.");
+      return;
+    }
     if (adapter.mode === "remote" && connectionState !== "online") {
-      setError(
-        "Core is disconnected. Reconnect before sending; your draft has been kept.",
-      );
+      setNotice("Core is offline. Your draft is kept.");
       return;
     }
     if (adapter.mode === "remote" && !model.trim()) {
@@ -473,12 +450,14 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     }
     if (model !== "demo" && adapter.mode === "demo") {
       setError(
-        "This workspace uses a demo model. Connect Kozmo Core in Settings to use a provider.",
+        "Choose the scripted Demo model in Settings. Real providers are available in the desktop app.",
       );
       return;
     }
     setError("");
     setBusy(true);
+    setStopping(false);
+    setSendRevision((n) => n + 1);
     setView("Chats");
     setActivity([]);
     setProgress("Preparing response");
@@ -493,10 +472,13 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
           title: content.slice(0, 58),
           agentId,
           model,
+          modelSource,
         });
         cid = convo.id;
         setConversationId(cid);
       }
+      activeConversationRef.current = cid;
+      setActiveConversationId(cid);
       const attachments = [];
       for (const file of files) {
         if (adapter.mode === "remote") {
@@ -526,9 +508,8 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
         createdAt: new Date().toISOString(),
         status: "streaming" as const,
       };
-      const messages = regenerate
-        ? [...convo.messages.slice(0, -1), assistant]
-        : [...convo.messages, user, assistant];
+      // A new attempt retains the earlier answer and its action evidence.
+      const messages = [...convo.messages, user, assistant];
       setData((d) => ({
         ...d,
         conversations: [
@@ -547,7 +528,8 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
           agentId,
           model,
           attachments,
-          regenerate,
+          regenerate: false,
+          modelSource,
           agentMode:
             agentMode &&
             (adapter.mode === "demo" || capabilities.includes("agent-chat")) &&
@@ -566,7 +548,14 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
                 : {
                     ...c,
                     messages: c.messages.map((m) =>
-                      m.id === previous ? { ...m, id: assistantId } : m,
+                      m.id === previous
+                        ? {
+                            ...m,
+                            id: assistantId,
+                            taskId: event.taskId,
+                            modelProvenance: event.modelProvenance,
+                          }
+                        : m,
                     ),
                   },
             ),
@@ -612,14 +601,59 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
             event.activity.status === "started"
           )
             setProgress("Bot is working");
-          setActivity((a) => [
-            ...a.filter((x) => x.id !== event.activity.id),
-            event.activity,
-          ]);
+          const update = (items: ToolActivity[]) =>
+            items.some((x) => x.id === event.activity.id)
+              ? items.map((x) =>
+                  x.id === event.activity.id ? event.activity : x,
+                )
+              : [...items, event.activity];
+          setActivity(update);
+          setData((d) => ({
+            ...d,
+            conversations: d.conversations.map((c) =>
+              c.id !== cid
+                ? c
+                : {
+                    ...c,
+                    messages: c.messages.map((m) =>
+                      m.id !== assistantId
+                        ? m
+                        : { ...m, activities: update(m.activities ?? []) },
+                    ),
+                  },
+            ),
+          }));
         } else if (event.type === "progress") {
           if (!awaitingApproval.current) setProgress(event.label);
         } else if (event.type === "error") {
-          throw new Error(event.message);
+          throw Object.assign(new Error(event.message), {
+            code: event.code,
+            field: event.field,
+            retryable: event.retryable,
+            providerId: event.providerId,
+          });
+        } else if (event.type === "done") {
+          setData((d) => ({
+            ...d,
+            conversations: d.conversations.map((c) =>
+              c.id !== cid
+                ? c
+                : {
+                    ...c,
+                    messages: c.messages.map((m) =>
+                      m.id !== assistantId
+                        ? m
+                        : {
+                            ...m,
+                            status: "complete",
+                            taskId: event.taskId ?? m.taskId,
+                            modelProvenance:
+                              event.modelProvenance ?? m.modelProvenance,
+                          },
+                    ),
+                  },
+            ),
+          }));
         }
       }
       await refresh();
@@ -641,11 +675,20 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
           ),
         }));
       } else {
-        setError(
-          e instanceof Error
-            ? e.message
-            : "The response failed. You can retry.",
-        );
+        const failure = e as Error & {
+          code?: string;
+          field?: string;
+          retryable?: boolean;
+          providerId?: string;
+        };
+        const messageError = {
+          code: failure.code || "RESPONSE_FAILED",
+          message:
+            failure.message || "The response failed. Your message is kept.",
+          retryable: failure.retryable ?? true,
+          field: failure.field,
+          providerId: failure.providerId,
+        };
         setProgress("Response failed");
         setData((d) => ({
           ...d,
@@ -655,7 +698,9 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
               : {
                   ...c,
                   messages: c.messages.map((m) =>
-                    m.id === assistantId ? { ...m, status: "failed" } : m,
+                    m.id === assistantId
+                      ? { ...m, status: "failed", error: messageError }
+                      : m,
                   ),
                 },
           ),
@@ -663,6 +708,9 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
       }
     } finally {
       setBusy(false);
+      setStopping(false);
+      setActiveConversationId(null);
+      activeConversationRef.current = null;
       controller.current = null;
     }
   };
@@ -670,6 +718,9 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     throw new Error(
       "Core connections are available in the desktop app. This website only plays scripted responses.",
     );
+  };
+  const connectLocal = async () => {
+    throw new Error("Local Core is available in the desktop app.");
   };
   const useDemo = () => {
     if (busy) {
@@ -742,12 +793,15 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     }
   };
   useEffect(() => {
-    if (adapter?.mode !== "remote" || model) return;
-    const saved = data.agents.find((a) => a.id === agentId)?.model;
-    const fallback = data.providers.find((p) => p.configured && p.models.length)
-      ?.models[0];
-    if (saved || fallback) setModel(saved || fallback!);
-  }, [adapter, model, agentId, data.agents, data.providers]);
+    if (modelSource === "bot" || !model) {
+      if (!model) setModelSource("bot");
+      setModel(
+        data.agents.find((a) => a.id === agentId)?.model ||
+          catalog.workspaceDefault ||
+          "",
+      );
+    }
+  }, [agentId, data.agents, catalog.workspaceDefault, modelSource, model]);
   useEffect(() => {
     const pending = pendingSend.current;
     if (!pending || view !== "Chats" || conversationId || prompt !== pending)
@@ -755,78 +809,20 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     pendingSend.current = null;
     void send(pending);
   });
-  const restoreLocation = useRef<() => void>(() => {});
-  const restoringRoute = useRef<string | null>(null);
-  const historyReady = useRef(false);
-  const routeKey = (
-    nextView: View,
-    nextAgent: string,
-    nextChat: string | null,
-  ) => JSON.stringify([nextView, nextAgent, nextChat]);
-  restoreLocation.current = () => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedView = params.get("view") as View;
-    const nextView = views.includes(requestedView) ? requestedView : "Home";
-    const nextChat = data.conversations.find(
-      (c) => c.id === params.get("chat"),
-    );
-    const nextAgent =
-      nextChat?.agentId ??
-      data.agents.find((a) => a.id === params.get("agent"))?.id ??
-      data.agents[0]?.id ??
-      "";
-    const nextChatId = nextChat?.id ?? null;
-    restoringRoute.current = routeKey(nextView, nextAgent, nextChatId);
-    controller.current?.abort();
-    setCreatingAgent(false);
-    rememberDraft();
-    restoreDraft(nextChatId, nextAgent);
-    selectAgent(nextAgent);
-    if (nextChat) setModel(nextChat.model);
-    setConversationId(nextChatId);
-    setView(nextView);
-    setActivity([]);
-  };
-  useEffect(() => {
-    if (!embedded || !loaded) return;
-    historyReady.current = true;
-    restoreLocation.current();
-    const restore = () => restoreLocation.current();
-    window.addEventListener("popstate", restore);
-    return () => {
-      historyReady.current = false;
-      window.removeEventListener("popstate", restore);
-    };
-  }, [embedded, loaded]);
-  useEffect(() => {
-    if (!embedded || !loaded || !historyReady.current) return;
-    const key = routeKey(view, agentId, conversationId);
-    const url = new URL(window.location.href);
-    const previousView = url.searchParams.get("view");
-    const previousAgent = url.searchParams.get("agent");
-    const restoring = restoringRoute.current !== null;
-    if (restoring && restoringRoute.current !== key) return;
-    restoringRoute.current = null;
-    url.searchParams.set("view", view);
-    if (agentId) url.searchParams.set("agent", agentId);
-    else url.searchParams.delete("agent");
-    if (conversationId) url.searchParams.set("chat", conversationId);
-    else url.searchParams.delete("chat");
-    if (view !== "Settings") url.searchParams.delete("section");
-    if (url.href === window.location.href && !restoring) return;
-    const method =
-      restoring || (previousView === view && previousAgent === agentId)
-        ? "replaceState"
-        : "pushState";
-    window.history[method](window.history.state, "", url);
-  }, [embedded, loaded, view, agentId, conversationId]);
   return {
     data,
     scrollPositions,
     creatingAgent,
     setCreatingAgent,
     view,
-    setView,
+    setView: (next: View | ((previous: View) => View)) =>
+      navigateSafely(() => setView(next)),
+    coreUrl,
+    setupReturn,
+    finishSetup: () => {
+      setView(setupReturn || "Chats");
+      setSetupReturn(null);
+    },
     adapter,
     connectionState,
     retryConnection,
@@ -844,6 +840,19 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     capabilities,
     model,
     setModel,
+    modelSource,
+    changeModel,
+    models: catalog.models,
+    modelCatalog: catalog,
+    workspaceDefault: catalog.workspaceDefault,
+    openSettings: (section?: string) =>
+      navigateSafely(() => openSettings(section)),
+    openBotSettings: (id: string, section?: string) =>
+      navigateSafely(() => openBotSettings(id, section)),
+    activeConversationId,
+    stopping,
+    sendRevision,
+    taskError,
     prompt,
     setPrompt,
     files,
@@ -859,16 +868,24 @@ export function useWorkspace(embedded: boolean, initialView?: string) {
     refresh,
     save,
     remove,
-    newChat,
-    openAgent,
+    newChat: (id?: string, prompt?: string) =>
+      navigateSafely(() => newChat(id, prompt)),
+    openAgent: (id: string) => navigateSafely(() => openAgent(id)),
     disconnect,
-    openChat,
+    openChat: (conversation: Conversation) =>
+      navigateSafely(() => openChat(conversation)),
     send,
     connect,
+    connectLocal,
     useDemo,
     resetDemo,
     approve,
-    stop: () => controller.current?.abort(),
+    stop: () => {
+      if (controller.current && !controller.current.signal.aborted) {
+        setStopping(true);
+        controller.current.abort();
+      }
+    },
   };
 }
 export type WorkspaceState = ReturnType<typeof useWorkspace>;

@@ -1,3 +1,17 @@
+import {
+  CORE_LIMITS,
+  ContractError,
+  resolveModelSelection,
+  validModelId,
+  type ModelCatalogItem,
+  type WorkspaceModelSettings,
+  type CoreLimits,
+  type ProviderValidationResult,
+  type TargetTestResult,
+  type AgentTarget,
+  type Approval,
+  type ResolvedModel,
+} from "@kozmo/types";
 import type {
   BrowserAction,
   BrowserFrame,
@@ -31,6 +45,9 @@ export class ApiError extends Error {
     message: string,
     public readonly code = "REQUEST_FAILED",
     public readonly status?: number,
+    public readonly field?: string,
+    public readonly retryable = true,
+    public readonly providerId?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -97,6 +114,8 @@ function validResource(resource: ResourceName, value: unknown): boolean {
   switch (resource) {
     case "tasks":
       return (
+        (value.modelProvenance === undefined ||
+          validProvenance(value.modelProvenance)) &&
         strings(
           "agentId",
           "prompt",
@@ -123,6 +142,18 @@ function validResource(resource: ResourceName, value: unknown): boolean {
       );
     case "agents":
       return (
+        (value.greeting === undefined ||
+          (typeof value.greeting === "string" &&
+            value.greeting.length <= CORE_LIMITS.greeting.maxLength)) &&
+        (value.starters === undefined ||
+          (Array.isArray(value.starters) &&
+            value.starters.length <= CORE_LIMITS.starters.maxItems &&
+            value.starters.every(
+              (s) =>
+                typeof s === "string" &&
+                s.trim() &&
+                s.length <= CORE_LIMITS.starters.maxLength,
+            ))) &&
         strings("name", "description", "avatar", "model", "instructions") &&
         (value.appearance === undefined || validAppearance(value.appearance)) &&
         stringArray("tools") &&
@@ -132,12 +163,16 @@ function validResource(resource: ResourceName, value: unknown): boolean {
       );
     case "conversations":
       return (
+        (value.modelSource === undefined ||
+          ["bot", "override"].includes(String(value.modelSource))) &&
         strings("title", "agentId", "model", "updatedAt") &&
         typeof value.pinned === "boolean" &&
         array("messages") &&
         (value.messages as unknown[]).every(
           (m) =>
             record(m) &&
+            (m.modelProvenance === undefined ||
+              validProvenance(m.modelProvenance)) &&
             typeof m.id === "string" &&
             typeof m.content === "string" &&
             typeof m.createdAt === "string" &&
@@ -193,7 +228,9 @@ function validResource(resource: ResourceName, value: unknown): boolean {
           String(value.kind),
         ) &&
         typeof value.configured === "boolean" &&
-        stringArray("models")
+        stringArray("models") &&
+        (value.discoveredModels === undefined ||
+          stringArray("discoveredModels"))
       );
     case "files":
       return (
@@ -238,7 +275,11 @@ function validEvent(value: unknown): value is StreamEvent {
   switch (value.type) {
     case "start":
     case "done":
-      return typeof value.messageId === "string";
+      return (
+        typeof value.messageId === "string" &&
+        (value.modelProvenance === undefined ||
+          validProvenance(value.modelProvenance))
+      );
     case "delta":
     case "replace":
       return typeof value.text === "string";
@@ -278,6 +319,59 @@ function validEvent(value: unknown): value is StreamEvent {
   }
 }
 
+function validModelSettings(v: unknown) {
+  return (
+    record(v) &&
+    typeof v.defaultModel === "string" &&
+    (v.defaultModel === "" ||
+      validModelId(v.defaultModel) ||
+      v.defaultModel === "demo")
+  );
+}
+function validProvenance(value: unknown): value is ResolvedModel {
+  return (
+    record(value) &&
+    ["requestedId", "effectiveId", "providerId"].every(
+      (k) => typeof value[k] === "string",
+    ) &&
+    ["chat", "task", "bot", "workspace"].includes(String(value.inheritedFrom))
+  );
+}
+function validCatalogItem(value: unknown): value is ModelCatalogItem {
+  return (
+    record(value) &&
+    ["id", "providerId", "label", "reason"].every(
+      (k) => typeof value[k] === "string",
+    ) &&
+    ["subscription", "api", "local"].includes(String(value.source)) &&
+    ["explicit-model", "cli-default"].includes(String(value.selectionKind)) &&
+    [
+      "available",
+      "sign-in-required",
+      "unverified",
+      "offline",
+      "not-configured",
+      "missing",
+      "checking",
+    ].includes(String(value.availability)) &&
+    (value.checkedAt === null || typeof value.checkedAt === "string") &&
+    (value.capabilities === undefined ||
+      (record(value.capabilities) &&
+        typeof value.capabilities.temperature === "boolean" &&
+        typeof value.capabilities.maxOutputTokens === "boolean"))
+  );
+}
+function requireResponse<T>(
+  value: unknown,
+  valid: (value: unknown) => boolean,
+): T {
+  if (!valid(value))
+    throw new ApiError(
+      "Core returned an invalid response.",
+      "INVALID_RESPONSE",
+    );
+  return value as T;
+}
 function validTaskEvent(value: unknown): value is TaskEvent {
   if (!record(value)) return false;
   if (value.type === "task") return validResource("tasks", value.task);
@@ -434,16 +528,24 @@ export class HttpAdapter implements KozmoAdapter {
           429: "Core is receiving too many requests. Wait a moment and retry.",
         };
         let detail: string | undefined;
+        let structured: Record<string, unknown> = {};
         if (
           response.status >= 400 &&
-          response.status < 500 &&
           response.headers.get("content-type")?.includes("application/json")
         ) {
           const payload: unknown = await response.json().catch(() => undefined);
           if (
             record(payload) &&
+            typeof payload.code === "string" &&
+            /^[A-Z_0-9]{1,80}$/.test(payload.code) &&
+            typeof payload.retryable === "boolean"
+          )
+            structured = payload;
+          if (
+            record(payload) &&
             typeof payload.error === "string" &&
             payload.error.length <= 500 &&
+            (response.status < 500 || Object.keys(structured).length > 0) &&
             !/[\r\n]/.test(payload.error)
           )
             detail = payload.error;
@@ -452,8 +554,17 @@ export class HttpAdapter implements KozmoAdapter {
           detail ??
             messages[response.status] ??
             `Core returned an error (${response.status}). Try again or check the server logs.`,
-          `HTTP_${response.status}`,
+          typeof structured.code === "string"
+            ? structured.code
+            : `HTTP_${response.status}`,
           response.status,
+          typeof structured.field === "string" ? structured.field : undefined,
+          typeof structured.retryable === "boolean"
+            ? structured.retryable
+            : true,
+          typeof structured.providerId === "string"
+            ? structured.providerId
+            : undefined,
         );
       }
       return response;
@@ -500,6 +611,127 @@ export class HttpAdapter implements KozmoAdapter {
         );
       throw error;
     }
+  }
+  async listModels(signal?: AbortSignal): Promise<ModelCatalogItem[]> {
+    return requireResponse(
+      await this.request("/models", {}, signal),
+      (v) => Array.isArray(v) && v.every(validCatalogItem),
+    );
+  }
+  async refreshModels(signal?: AbortSignal): Promise<ModelCatalogItem[]> {
+    return requireResponse(
+      await this.request("/models/refresh", { method: "POST" }, signal),
+      (v) => Array.isArray(v) && v.every(validCatalogItem),
+    );
+  }
+  async getModelSettings(
+    signal?: AbortSignal,
+  ): Promise<WorkspaceModelSettings> {
+    return requireResponse(
+      await this.request("/model-settings", {}, signal),
+      validModelSettings,
+    );
+  }
+  async setModelSettings(
+    settings: WorkspaceModelSettings,
+    signal?: AbortSignal,
+  ): Promise<WorkspaceModelSettings> {
+    return requireResponse(
+      await this.request(
+        "/model-settings",
+        { method: "PUT", body: JSON.stringify(settings) },
+        signal,
+      ),
+      validModelSettings,
+    );
+  }
+  async limits(signal?: AbortSignal): Promise<CoreLimits> {
+    return requireResponse(
+      await this.request("/limits", {}, signal),
+      (v) =>
+        record(v) &&
+        Object.keys(CORE_LIMITS).every((k) => {
+          const entry = v[k];
+          return (
+            record(entry) &&
+            Object.keys(CORE_LIMITS[k as keyof CoreLimits]).every(
+              (field) =>
+                typeof entry[field] === "number" &&
+                Number.isFinite(entry[field]),
+            )
+          );
+        }),
+    );
+  }
+  async validateProvider(
+    input: ProviderConfiguration,
+    signal?: AbortSignal,
+  ): Promise<ProviderValidationResult> {
+    return requireResponse(
+      await this.request(
+        "/providers/validate",
+        { method: "POST", body: JSON.stringify(input) },
+        signal,
+      ),
+      (v) =>
+        record(v) &&
+        v.ok === true &&
+        typeof v.message === "string" &&
+        typeof v.checkedAt === "string" &&
+        Array.isArray(v.models) &&
+        v.models.every((m) => typeof m === "string"),
+    );
+  }
+  async reorderAgents(
+    agentIds: string[],
+    signal?: AbortSignal,
+  ): Promise<Agent[]> {
+    return requireResponse(
+      await this.request(
+        "/agents/reorder",
+        { method: "POST", body: JSON.stringify({ agentIds }) },
+        signal,
+      ),
+      (v) => Array.isArray(v) && v.every((a) => validResource("agents", a)),
+    );
+  }
+  async testTarget(
+    target: AgentTarget,
+    signal?: AbortSignal,
+  ): Promise<TargetTestResult> {
+    return requireResponse(
+      await this.request(
+        "/targets/test",
+        { method: "POST", body: JSON.stringify({ target }) },
+        signal,
+      ),
+      (v) =>
+        record(v) &&
+        typeof v.ok === "boolean" &&
+        typeof v.message === "string" &&
+        typeof v.checkedAt === "string",
+    );
+  }
+  async listApprovals(
+    status?: Approval["status"],
+    signal?: AbortSignal,
+  ): Promise<Approval[]> {
+    return requireResponse(
+      await this.request(
+        `/approvals${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+        {},
+        signal,
+      ),
+      (v) =>
+        Array.isArray(v) &&
+        v.every((approval) => validTaskEvent({ type: "approval", approval })),
+    );
+  }
+  async getApproval(id: string, signal?: AbortSignal): Promise<Approval> {
+    return requireResponse(
+      await this.request(`/approvals/${encodeURIComponent(id)}`, {}, signal),
+      (approval) => validTaskEvent({ type: "approval", approval }),
+    );
   }
   async browserFrame(
     agentId: string,
@@ -585,6 +817,7 @@ export class HttpAdapter implements KozmoAdapter {
     id: string,
     signal?: AbortSignal,
   ): Promise<void> {
+    if (resource === "providers") return this.removeProvider(id, signal);
     await this.request(
       `/${resource}/${encodeURIComponent(id)}`,
       { method: "DELETE" },
@@ -849,6 +1082,13 @@ export class HttpAdapter implements KozmoAdapter {
       );
     return result;
   }
+  async removeProvider(id: string, signal?: AbortSignal): Promise<void> {
+    await this.request(
+      `/providers/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+      signal,
+    );
+  }
   async uploadFile(
     file: File,
     projectId?: string,
@@ -989,7 +1229,7 @@ function seed(): { [K in ResourceName]: ResourceMap[K][] } {
             id: "research-assistant",
             role: "assistant",
             content:
-              "This sample workspace shows how a research conversation could look. Connect Kozmo Core to research with your own models and sources.",
+              "This sample workspace shows how a research conversation could look. Use the desktop app to research with your own models and sources.",
             createdAt: stamp,
             status: "complete",
           },
@@ -1065,7 +1305,7 @@ function seed(): { [K in ResourceName]: ResourceMap[K][] } {
     tools: [
       [
         "browser",
-        "Live browser sessions require the desktop app and are unavailable in this demo",
+        "Live browser sessions are available in the desktop app",
         "browser",
         "ask",
       ],
@@ -1117,39 +1357,13 @@ function seed(): { [K in ResourceName]: ResourceMap[K][] } {
     })),
     providers: [
       {
-        id: "openai",
-        name: "OpenAI",
-        kind: "openai",
-        configured: false,
-        models: [],
-      },
-      {
-        id: "anthropic",
-        name: "Anthropic",
-        kind: "anthropic",
-        configured: false,
-        models: [],
-      },
-      {
-        id: "google",
-        name: "Google Gemini",
-        kind: "google",
-        configured: false,
-        models: [],
-      },
-      {
-        id: "ollama",
-        name: "Ollama",
-        kind: "ollama",
-        configured: false,
-        models: [],
-      },
-      {
-        id: "compatible",
-        name: "OpenAI-compatible",
+        id: "demo",
+        name: "Demo model",
         kind: "compatible",
-        configured: false,
-        models: [],
+        configured: true,
+        models: ["demo"],
+        availability: "available",
+        reason: "Scripted playback in this browser. No provider is connected.",
       },
     ],
     files: [],
@@ -1182,10 +1396,12 @@ export interface DemoAdapterOptions {
 export class DemoAdapter implements KozmoAdapter {
   readonly mode = "demo" as const;
   private data = seed();
+  private modelSettings: WorkspaceModelSettings = { defaultModel: "demo" };
+  private approvalRecords: Approval[] = [];
+  private taskControllers = new Map<string, AbortController>();
   private readonly storage?: Pick<Storage, "getItem" | "setItem">;
   private readonly delayMs: number;
   private approvals = new Map<string, (approved: boolean) => void>();
-  private runs = new Map<string, AbortController>();
   private closed = false;
   constructor(options: DemoAdapterOptions = {}) {
     this.storage = options.storage;
@@ -1195,7 +1411,7 @@ export class DemoAdapter implements KozmoAdapter {
         this.storage?.getItem(DEMO_STORAGE_KEY) ?? "null",
       );
       if (record(saved) && saved.tasks === undefined) saved.tasks = [];
-      // Additive v2 migration keeps returning visitors' edits, including characters.
+      // Additive website migration keeps returning visitors' bot edits and characters.
       if (record(saved) && Array.isArray(saved.agents)) {
         for (const agent of saved.agents) {
           if (!record(agent)) continue;
@@ -1204,13 +1420,11 @@ export class DemoAdapter implements KozmoAdapter {
             !validAppearance(agent.appearance)
           )
             delete agent.appearance;
-          if (agent.id === "kozmo" && agent.delegation === undefined)
-            agent.delegation = structuredClone(demoAgents[0].delegation);
-          if (
-            agent.id === "kozmo" &&
-            agent.description === "General questions and planning."
-          )
-            agent.description = demoAgents[0].description;
+          if (agent.id === "kozmo") {
+            agent.delegation ??= structuredClone(demoAgents[0].delegation);
+            if (agent.description === "General questions and planning.")
+              agent.description = demoAgents[0].description;
+          }
         }
       }
       if (
@@ -1224,58 +1438,75 @@ export class DemoAdapter implements KozmoAdapter {
         )
       ) {
         this.data = saved as typeof this.data;
-        if (!this.data.tools.some((tool) => tool.id === "browser"))
-          this.data.tools.unshift(
-            seed().tools.find((tool) => tool.id === "browser")!,
-          );
-        for (const task of this.data.tasks) {
-          if (
-            ["queued", "running", "awaiting_approval"].includes(task.status)
-          ) {
-            task.status = "interrupted";
-            task.error =
-              "Scripted playback stopped when the demo was reloaded. Retry the parent task to play it again.";
-            delete task.pendingApprovalId;
-          }
-        }
-        for (const conversation of this.data.conversations) {
-          for (const message of conversation.messages) {
-            if (message.status === "streaming") message.status = "cancelled";
-            for (const activity of message.activities ?? []) {
-              if (
-                activity.status === "running" ||
-                activity.status === "approval_required"
-              ) {
-                activity.status = "failed";
-                delete activity.approvalId;
-              }
-            }
-          }
-        }
+        if (validModelSettings(saved._modelSettings))
+          this.modelSettings =
+            saved._modelSettings as unknown as WorkspaceModelSettings;
       }
+      this.data.providers = seed().providers;
+      this.modelSettings = { defaultModel: "demo" };
+      if (!this.data.tools.some((tool) => tool.id === "browser"))
+        this.data.tools.unshift(seed().tools[0]);
+      for (const c of this.data.conversations) c.modelSource ??= "override";
+      this.interruptActiveTasks();
+      this.persist();
     } catch {
       /* Corrupted or unavailable browser storage falls back to the explicit demo seed. */
     }
-    this.persist();
   }
   private persist(): void {
     if (this.closed) return;
     try {
-      this.storage?.setItem(DEMO_STORAGE_KEY, JSON.stringify(this.data));
+      this.storage?.setItem(
+        DEMO_STORAGE_KEY,
+        JSON.stringify({ ...this.data, _modelSettings: this.modelSettings }),
+      );
     } catch {
       /* The demo remains usable when storage is full or blocked. */
     }
   }
   disconnect(): void {
     if (this.closed) return;
-    for (const controller of this.runs.values()) controller.abort();
-    for (const task of this.data.tasks)
+    for (const task of this.data.tasks) {
       if (["queued", "running", "awaiting_approval"].includes(task.status))
         task.status = "cancelled";
+    }
+    this.interruptActiveTasks();
+    for (const controller of this.taskControllers.values()) controller.abort();
+    this.taskControllers.clear();
+    for (const a of this.approvalRecords)
+      if (a.status === "pending") a.status = "expired";
     for (const approve of this.approvals.values()) approve(false);
     this.approvals.clear();
     this.persist();
     this.closed = true;
+  }
+  private interruptActiveTasks(): void {
+    const interruptActivities = (activities?: ToolActivity[]) => {
+      for (const activity of activities ?? []) {
+        if (
+          ["started", "running", "approval_required"].includes(activity.status)
+        ) {
+          activity.status = "failed";
+          activity.approvalId = undefined;
+        }
+      }
+    };
+    for (const task of this.data.tasks) {
+      if (["queued", "running", "awaiting_approval"].includes(task.status)) {
+        task.status = "interrupted";
+        task.outcomeReason = "interrupted";
+        task.error =
+          "Scripted playback stopped when the demo was reloaded. Retry the parent task to play it again.";
+        task.updatedAt = new Date().toISOString();
+      }
+      task.pendingApprovalId = undefined;
+      interruptActivities(task.activities);
+    }
+    for (const conversation of this.data.conversations)
+      for (const message of conversation.messages) {
+        if (message.status === "streaming") message.status = "cancelled";
+        interruptActivities(message.activities);
+      }
   }
   async status(signal?: AbortSignal): Promise<BackendStatus> {
     checkAbort(signal);
@@ -1287,88 +1518,210 @@ export class DemoAdapter implements KozmoAdapter {
       capabilities: ["demo", "local-editing", "tasks"],
     };
   }
-  async list<K extends ResourceName>(
-    resource: K,
+  async listSubscriptions(
     signal?: AbortSignal,
-  ): Promise<ResourceMap[K][]> {
+  ): Promise<SubscriptionConnection[]> {
     checkAbort(signal);
-    return structuredClone(this.data[resource]);
+    return [];
   }
-  async save<K extends ResourceName>(
-    resource: K,
-    value: ResourceMap[K],
-    signal?: AbortSignal,
-  ): Promise<ResourceMap[K]> {
+  async listModels(signal?: AbortSignal): Promise<ModelCatalogItem[]> {
     checkAbort(signal);
-    if (!value.id)
+    return [
+      {
+        id: "demo",
+        providerId: "demo",
+        label: "Demo model (scripted)",
+        source: "local",
+        selectionKind: "explicit-model",
+        availability: "available",
+        reason: "Scripted sample responses. No inference or execution.",
+        checkedAt: null,
+        capabilities: { temperature: false, maxOutputTokens: false },
+      },
+    ];
+  }
+  async refreshModels(signal?: AbortSignal) {
+    return this.listModels(signal);
+  }
+  async getModelSettings(signal?: AbortSignal) {
+    checkAbort(signal);
+    return structuredClone(this.modelSettings);
+  }
+  async setModelSettings(
+    settings: WorkspaceModelSettings,
+    signal?: AbortSignal,
+  ) {
+    checkAbort(signal);
+    if (!validModelSettings(settings) || settings.defaultModel !== "demo")
       throw new ApiError(
-        "This item needs an ID before it can be saved.",
-        "INVALID_INPUT",
+        "Use a valid model ID.",
+        "INVALID_MODEL",
+        422,
+        "defaultModel",
+        false,
       );
-    if (!validResource(resource, value))
-      throw new ApiError(
-        "This demo record has an invalid shape.",
-        "INVALID_INPUT",
-      );
-    const items = this.data[resource] as ResourceMap[K][];
-    const index = items.findIndex((item) => item.id === value.id);
-    if (index >= 0) items[index] = structuredClone(value);
-    else items.push(structuredClone(value));
+    this.modelSettings = { defaultModel: settings.defaultModel };
     this.persist();
-    return structuredClone(value);
+    return structuredClone(this.modelSettings);
   }
-  async remove(
-    resource: ResourceName,
-    id: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
+  async limits(signal?: AbortSignal) {
     checkAbort(signal);
-    const items: { id: string }[] = this.data[resource];
-    const index = items.findIndex((item) => item.id === id);
-    if (index >= 0) items.splice(index, 1);
-    this.persist();
+    return structuredClone(CORE_LIMITS);
   }
-  async createConversation(
-    input: NewConversation,
+  async validateProvider(
+    _input: ProviderConfiguration,
     signal?: AbortSignal,
-  ): Promise<Conversation> {
+  ): Promise<ProviderValidationResult> {
     checkAbort(signal);
-    const conversation: Conversation = {
-      ...input,
-      id: makeId(),
-      updatedAt: new Date().toISOString(),
-      pinned: false,
-      messages: [],
+    throw new ApiError(
+      "Provider validation is available in the desktop app. This demo never calls providers or accepts credentials.",
+      "DEMO_ONLY",
+    );
+  }
+  async testProvider(
+    _id: string,
+    signal?: AbortSignal,
+  ): Promise<{ ok: boolean; message: string }> {
+    checkAbort(signal);
+    throw new ApiError(
+      "Provider testing is available in the desktop app. No provider was contacted.",
+      "DEMO_ONLY",
+    );
+  }
+  async discoverModels(_id: string, signal?: AbortSignal): Promise<string[]> {
+    checkAbort(signal);
+    throw new ApiError(
+      "Provider model discovery is available in the desktop app.",
+      "DEMO_ONLY",
+    );
+  }
+  async testTarget(
+    _target: AgentTarget,
+    signal?: AbortSignal,
+  ): Promise<TargetTestResult> {
+    checkAbort(signal);
+    return {
+      ok: false,
+      code: "DEMO_ONLY",
+      message:
+        "SSH and terminal connection tests are available in the desktop app. No connection was made.",
+      checkedAt: new Date().toISOString(),
     };
-    this.data.conversations.unshift(conversation);
+  }
+  async reorderAgents(
+    agentIds: string[],
+    signal?: AbortSignal,
+  ): Promise<Agent[]> {
+    checkAbort(signal);
+    const active = this.data.agents.filter((a) => !a.archived);
+    if (
+      agentIds.length !== active.length ||
+      new Set(agentIds).size !== agentIds.length ||
+      !agentIds.every((id) => active.some((a) => a.id === id))
+    )
+      throw new ApiError(
+        "Provide every active bot ID exactly once.",
+        "INVALID_ORDER",
+        422,
+        "agentIds",
+        false,
+      );
+    this.data.agents = this.data.agents.map((a) =>
+      a.archived ? a : { ...a, order: agentIds.indexOf(a.id) },
+    );
     this.persist();
-    return structuredClone(conversation);
+    return structuredClone(this.data.agents);
+  }
+  async listApprovals(
+    status?: Approval["status"],
+    signal?: AbortSignal,
+  ): Promise<Approval[]> {
+    checkAbort(signal);
+    for (const a of this.approvalRecords)
+      if (
+        a.status === "pending" &&
+        (Date.parse(a.expiresAt) <= Date.now() || !this.approvals.has(a.id))
+      )
+        a.status = "expired";
+    return structuredClone(
+      this.approvalRecords.filter((a) => !status || a.status === status),
+    );
+  }
+  async getApproval(id: string, signal?: AbortSignal): Promise<Approval> {
+    const value = (await this.listApprovals(undefined, signal)).find(
+      (a) => a.id === id,
+    );
+    if (!value) throw new ApiError("Approval not found.", "NOT_FOUND", 404);
+    return value;
+  }
+  private async resolveModel(
+    agentId: string,
+    override?: string,
+    scope: "chat" | "task" = "task",
+  ) {
+    const agent = this.data.agents.find((a) => a.id === agentId && !a.archived);
+    if (!agent)
+      throw new ApiError(
+        "Choose an active bot.",
+        "INVALID_AGENT",
+        422,
+        "agentId",
+        false,
+      );
+    try {
+      return resolveModelSelection({
+        override: override === "Demo model" ? "demo" : override,
+        scope,
+        botModel: agent.model,
+        workspaceDefault: this.modelSettings.defaultModel,
+        models: await this.listModels(),
+      });
+    } catch (error) {
+      if (error instanceof ContractError)
+        throw new ApiError(
+          error.message,
+          error.code,
+          422,
+          error.field,
+          error.retryable,
+          error.providerId,
+        );
+      throw error;
+    }
   }
   async startTask(input: NewTask, signal?: AbortSignal): Promise<TaskRun> {
     checkAbort(signal);
-    const agent = this.data.agents.find(
-      (a) => a.id === input.agentId && !a.archived,
-    );
-    if (!agent || !input.prompt.trim())
+    if (!input.prompt?.trim() || input.prompt.length > 50000)
       throw new ApiError(
-        "Choose a bot and describe a task to play.",
-        "INVALID_INPUT",
+        "Provide a task prompt of at most 50000 characters.",
+        "INVALID_TASK",
+        422,
+        "prompt",
+        false,
       );
+    const modelProvenance = await this.resolveModel(input.agentId, input.model);
+    const agent = this.data.agents.find((a) => a.id === input.agentId)!;
     const now = new Date().toISOString();
     const task: TaskRun = {
-      ...input,
       id: makeId(),
-      model: "demo",
+      agentId: input.agentId,
+      prompt: input.prompt,
+      model: modelProvenance.effectiveId,
+      modelProvenance,
+      target: structuredClone(agent.target ?? { kind: "local" }),
+      providerId: modelProvenance.providerId,
+      conversationId: input.conversationId,
+      assistantMessageId: input.assistantMessageId,
       status: "queued",
       output: "",
-      children: [],
       createdAt: now,
       updatedAt: now,
+      children: [],
     };
     this.data.tasks.push(task);
-    const controller = new AbortController();
-    this.runs.set(task.id, controller);
     this.persist();
+    const controller = new AbortController();
+    this.taskControllers.set(task.id, controller);
     void this.playTask(task, agent, controller.signal);
     return structuredClone(task);
   }
@@ -1377,6 +1730,7 @@ export class DemoAdapter implements KozmoAdapter {
     task: TaskRun,
     agent: Agent,
     signal: AbortSignal,
+    releaseController = true,
   ): Promise<void> {
     const children: TaskRun[] = [];
     const update = (
@@ -1422,7 +1776,10 @@ export class DemoAdapter implements KozmoAdapter {
           id: makeId(),
           parentId: task.id,
           agentId: specialist.id,
-          model: "demo",
+          model: task.model,
+          modelProvenance: task.modelProvenance,
+          providerId: task.providerId,
+          target: structuredClone(specialist.target ?? { kind: "local" }),
           prompt: `Scripted: ${assignments[specialist.id]?.[0] ?? "Prepare a specialist outline"}`,
           status: "queued",
           output: "",
@@ -1477,62 +1834,156 @@ export class DemoAdapter implements KozmoAdapter {
           error instanceof Error ? error.message : "Scripted playback failed.";
       update(task, status);
     } finally {
-      this.runs.delete(task.id);
+      if (releaseController) this.taskControllers.delete(task.id);
     }
   }
   async *watchTask(
     id: string,
     signal?: AbortSignal,
   ): AsyncGenerator<TaskEvent> {
-    let previous = "";
     while (true) {
       checkAbort(signal);
       const task = this.data.tasks.find((t) => t.id === id);
-      if (!task)
-        throw new ApiError("This demo task no longer exists.", "NOT_FOUND");
-      const current = JSON.stringify(task);
-      if (current !== previous) {
-        yield { type: "task", task: structuredClone(task) };
-        previous = current;
-      }
+      if (!task) throw new ApiError("Task not found.", "NOT_FOUND", 404);
+      yield { type: "task", task: structuredClone(task) };
       if (
         ["completed", "failed", "cancelled", "interrupted"].includes(
           task.status,
         )
       )
         return;
-      await delay(Math.max(1, this.delayMs * 2), signal);
+      await delay(Math.max(1, this.delayMs), signal);
     }
   }
-  async cancelTask(id: string, signal?: AbortSignal): Promise<void> {
+  async cancelTask(id: string, signal?: AbortSignal) {
     checkAbort(signal);
     const task = this.data.tasks.find((t) => t.id === id);
-    if (!task)
-      throw new ApiError("This demo task no longer exists.", "NOT_FOUND");
-    // A delegated branch shares one playback clock, so stopping it stops its parent too.
-    this.runs.get(task.parentId ?? task.id)?.abort();
+    if (!task) throw new ApiError("Task not found.", "NOT_FOUND", 404);
+    const root = task.parentId ?? task.id;
+    this.taskControllers.get(root)?.abort();
+    for (const item of this.data.tasks) {
+      if (
+        (item.id === root || item.parentId === root) &&
+        ["queued", "running", "awaiting_approval"].includes(item.status)
+      ) {
+        item.status = "cancelled";
+        item.outcomeReason = "stopped";
+        item.pendingApprovalId = undefined;
+        item.updatedAt = new Date().toISOString();
+      }
+    }
+    this.persist();
   }
-  async retryTask(id: string, signal?: AbortSignal): Promise<TaskRun> {
-    checkAbort(signal);
+  async retryTask(id: string, signal?: AbortSignal) {
     const task = this.data.tasks.find((t) => t.id === id);
-    if (!task)
-      throw new ApiError("This demo task no longer exists.", "NOT_FOUND");
+    if (!task) throw new ApiError("Task not found.", "NOT_FOUND", 404);
     if (
       task.parentId ||
-      ["queued", "running", "awaiting_approval"].includes(task.status)
+      !["completed", "failed", "cancelled", "interrupted"].includes(task.status)
     )
+      throw new ApiError("Retry a terminal root task.", "TASK_CONFLICT", 409);
+    return this.startTask({ ...task, model: task.model }, signal);
+  }
+  async list<K extends ResourceName>(
+    resource: K,
+    signal?: AbortSignal,
+  ): Promise<ResourceMap[K][]> {
+    checkAbort(signal);
+    return structuredClone(this.data[resource]);
+  }
+  async save<K extends ResourceName>(
+    resource: K,
+    value: ResourceMap[K],
+    signal?: AbortSignal,
+  ): Promise<ResourceMap[K]> {
+    checkAbort(signal);
+    value = structuredClone(value);
+    if (!value.id)
       throw new ApiError(
-        "Stop the playback first, then retry its parent task.",
+        "This item needs an ID before it can be saved.",
         "INVALID_INPUT",
       );
-    return this.startTask(
-      {
-        agentId: task.agentId,
-        prompt: task.prompt,
-        conversationId: task.conversationId,
-      },
-      signal,
-    );
+    if (!validResource(resource, value))
+      throw new ApiError("Invalid workspace record.", "INVALID_INPUT", 422);
+    if (resource === "memory") {
+      const memory = value as ResourceMap["memory"];
+      if (
+        !memory.title.trim() ||
+        memory.title.length > CORE_LIMITS.memoryTitle.maxLength ||
+        !memory.content.trim() ||
+        memory.content.length > CORE_LIMITS.memoryContent.maxLength
+      )
+        throw new ApiError(
+          "Use a memory title up to 200 characters and content up to 5000 characters.",
+          "INVALID_MEMORY",
+          422,
+          "content",
+          false,
+        );
+      const legacy = this.data.memory.some(
+        (m) => m.id === memory.id && !m.agentId,
+      );
+      if (
+        !(legacy && memory.agentId === undefined) &&
+        !this.data.agents.some((a) => a.id === memory.agentId && !a.archived)
+      )
+        throw new ApiError(
+          "Choose an active bot to own this memory.",
+          "MEMORY_OWNER_REQUIRED",
+          422,
+          "agentId",
+          false,
+        );
+    }
+    if (resource === "conversations")
+      (value as Conversation).modelSource ??= "override";
+    if (
+      resource === "agents" &&
+      !this.data.agents.some((a) => a.id === value.id) &&
+      (value as Agent).order === undefined
+    )
+      (value as Agent).order =
+        Math.max(
+          -1,
+          ...this.data.agents
+            .filter((a) => !a.archived)
+            .map((a) => a.order ?? 0),
+        ) + 1;
+    const items = this.data[resource] as ResourceMap[K][];
+    const index = items.findIndex((item) => item.id === value.id);
+    if (index >= 0) items[index] = structuredClone(value);
+    else items.push(structuredClone(value));
+    this.persist();
+    return structuredClone(value);
+  }
+  async remove(
+    resource: ResourceName,
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    checkAbort(signal);
+    if (resource === "providers") return this.removeProvider(id, signal);
+    const items: { id: string }[] = this.data[resource];
+    const index = items.findIndex((item) => item.id === id);
+    if (index >= 0) items.splice(index, 1);
+    this.persist();
+  }
+  async createConversation(
+    input: NewConversation,
+    signal?: AbortSignal,
+  ): Promise<Conversation> {
+    checkAbort(signal);
+    const conversation: Conversation = {
+      ...input,
+      modelSource: input.modelSource ?? "override",
+      id: makeId(),
+      updatedAt: new Date().toISOString(),
+      pinned: false,
+      messages: [],
+    };
+    this.data.conversations.unshift(conversation);
+    this.persist();
+    return structuredClone(conversation);
   }
   async *streamMessage(
     input: SendMessageInput,
@@ -1547,6 +1998,14 @@ export class DemoAdapter implements KozmoAdapter {
         "This conversation was not found. Start a new conversation.",
         "NOT_FOUND",
       );
+    const source = input.modelSource ?? conversation.modelSource ?? "override";
+    const modelProvenance = await this.resolveModel(
+      conversation.agentId,
+      source === "bot" ? undefined : input.model || conversation.model,
+      "chat",
+    );
+    conversation.model = modelProvenance.effectiveId;
+    conversation.modelSource = source;
     const messageId = makeId();
     if (input.regenerate && conversation.messages.at(-1)?.role === "assistant")
       conversation.messages.pop();
@@ -1560,6 +2019,7 @@ export class DemoAdapter implements KozmoAdapter {
       });
     const assistant: Conversation["messages"][number] = {
       id: messageId,
+      modelProvenance,
       role: "assistant",
       content: "",
       status: "streaming",
@@ -1568,6 +2028,36 @@ export class DemoAdapter implements KozmoAdapter {
     conversation.messages.push(assistant);
     conversation.updatedAt = new Date().toISOString();
     this.persist();
+    let chatTask: TaskRun | undefined;
+    if (input.agentMode) {
+      const now = new Date().toISOString();
+      const agent = this.data.agents.find(
+        (a) => a.id === conversation.agentId,
+      )!;
+      chatTask = {
+        id: makeId(),
+        agentId: agent.id,
+        prompt: input.content,
+        model: modelProvenance.effectiveId,
+        modelProvenance,
+        conversationId: conversation.id,
+        assistantMessageId: messageId,
+        target: structuredClone(agent.target ?? { kind: "local" }),
+        status: "running",
+        output: "",
+        createdAt: now,
+        updatedAt: now,
+        children: [],
+      };
+      this.data.tasks.push(chatTask);
+      assistant.taskId = chatTask.id;
+      const controller = new AbortController();
+      this.taskControllers.set(chatTask.id, controller);
+      signal = signal
+        ? AbortSignal.any([signal, controller.signal])
+        : controller.signal;
+      this.persist();
+    }
     const record = (activity: ToolActivity) => {
       assistant.activities = [
         ...(assistant.activities ?? []).filter(
@@ -1575,42 +2065,53 @@ export class DemoAdapter implements KozmoAdapter {
         ),
         activity,
       ];
+      if (chatTask) chatTask.activities = structuredClone(assistant.activities);
       this.persist();
     };
     let completed = false;
-    let playbackId: string | undefined;
+    let playback: Promise<void> | undefined;
     try {
-      yield { type: "start", messageId };
+      yield { type: "start", messageId, modelProvenance, taskId: chatTask?.id };
       let response = demoResponse(input.content);
-      const agent = this.data.agents.find((a) => a.id === input.agentId);
+      const agent = this.data.agents.find((a) => a.id === conversation.agentId);
       const delegating =
         input.agentMode &&
+        chatTask &&
         agent?.delegation?.enabled &&
         /\b(delegat\w*|team|coordinate|plan|project|launch|atlas|ada|muse)\b/i.test(
           input.content,
         );
-      if (delegating) {
-        const task = await this.startTask(
-          {
-            agentId: agent.id,
-            prompt: input.content,
-            conversationId: conversation.id,
-          },
-          signal,
+      if (delegating && chatTask && agent) {
+        playback = this.playTask(
+          chatTask,
+          agent,
+          signal ?? new AbortController().signal,
+          false,
         );
-        playbackId = task.id;
-        for await (const event of this.watchTask(task.id, signal)) {
+        let previous = "";
+        for await (const event of this.watchTask(chatTask.id, signal)) {
           if (event.type !== "task") continue;
-          for (const activity of event.task.activities ?? []) {
-            record(activity);
-            yield { type: "tool", activity };
+          const current = JSON.stringify(event.task.activities);
+          if (current !== previous) {
+            for (const activity of event.task.activities ?? []) {
+              record(activity);
+              yield { type: "tool", activity };
+            }
+            previous = current;
           }
           if (event.task.status === "completed") response = event.task.output;
           else if (
             ["cancelled", "failed", "interrupted"].includes(event.task.status)
           )
             response =
-              "Scripted playback stopped. No model or tools were called. You can retry the parent task in Tasks.";
+              "Scripted playback stopped. No model or tools were called. Retry the parent task in Tasks.";
+        }
+        await playback;
+        checkAbort(signal);
+        // The turn remains cancellable while its scripted summary streams.
+        if (chatTask.status === "completed") {
+          chatTask.status = "running";
+          this.persist();
         }
       }
       if (
@@ -1647,10 +2148,10 @@ export class DemoAdapter implements KozmoAdapter {
       }
       if (
         !delegating &&
+        input.agentMode &&
         /\b(terminal|execute|delete|run code|run|command)\b/i.test(
           input.content,
         ) &&
-        input.agentMode &&
         agent?.tools.includes("shell_run")
       ) {
         const approvalId = makeId();
@@ -1661,13 +2162,36 @@ export class DemoAdapter implements KozmoAdapter {
           description: "demo $ ls -la ~/projects   (not executed in the demo)",
           approvalId,
         };
+        const approval: Approval = {
+          id: approvalId,
+          taskId: chatTask?.id ?? messageId,
+          assistantMessageId: messageId,
+          conversationId: conversation.id,
+          agentId: conversation.agentId,
+          agentName: agent?.name,
+          target: structuredClone(agent?.target ?? { kind: "local" }),
+          createdAt: new Date().toISOString(),
+          tool: "shell_run",
+          payload: { command: "ls -la ~/projects" },
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+          status: "pending",
+        };
+        this.approvalRecords.push(approval);
+        if (chatTask) {
+          chatTask.status = "awaiting_approval";
+          chatTask.pendingApprovalId = approval.id;
+        }
         let accept: ((value: boolean) => void) | undefined;
         const approved = new Promise<boolean>((resolve) => {
           accept = resolve;
           this.approvals.set(approvalId, resolve);
         });
-        const abort = () => accept?.(false);
+        const abort = () => {
+          approval.status = "expired";
+          accept?.(false);
+        };
         signal?.addEventListener("abort", abort, { once: true });
+        const timer = setTimeout(abort, 300000);
         try {
           record(activity);
           yield { type: "tool", activity };
@@ -1690,11 +2214,20 @@ export class DemoAdapter implements KozmoAdapter {
                 : "demo $ ls -la ~/projects   (declined, nothing ran)",
             },
           };
+          if (chatTask) {
+            chatTask.status = "running";
+            chatTask.pendingApprovalId = undefined;
+            if (!allowed)
+              chatTask.outcomeReason =
+                approval.status === "expired" ? "expired" : "declined";
+          }
           if (!allowed)
             response =
               "The demo action was declined. Nothing was executed. You remain in control of the tools your agents can use.\n\n*Demo response: no model or backend was called.*";
         } finally {
+          clearTimeout(timer);
           signal?.removeEventListener("abort", abort);
+          if (approval.status === "pending") approval.status = "expired";
           this.approvals.delete(approvalId);
         }
       }
@@ -1711,6 +2244,11 @@ export class DemoAdapter implements KozmoAdapter {
         yield { type: "delta", text };
       }
       assistant.status = "complete";
+      if (chatTask) {
+        chatTask.output = assistant.content;
+        chatTask.status = "completed";
+        chatTask.updatedAt = new Date().toISOString();
+      }
       completed = true;
       yield {
         type: "progress",
@@ -1718,17 +2256,31 @@ export class DemoAdapter implements KozmoAdapter {
         total: 1,
         label: "Demo response complete",
       };
-      yield { type: "done", messageId };
+      yield { type: "done", messageId, modelProvenance, taskId: chatTask?.id };
     } finally {
-      if (!completed && playbackId) await this.cancelTask(playbackId);
-      if (!completed)
-        assistant.status = signal?.aborted ? "cancelled" : "failed";
-      for (const activity of assistant.activities ?? []) {
-        if (
-          ["running", "started", "approval_required"].includes(activity.status)
-        ) {
-          activity.status = "failed";
-          delete activity.approvalId;
+      if (playback) await playback;
+      if (chatTask) this.taskControllers.delete(chatTask.id);
+      if (!completed) {
+        for (const activity of assistant.activities ?? []) {
+          if (
+            ["running", "started", "approval_required"].includes(
+              activity.status,
+            )
+          ) {
+            activity.status = "failed";
+            delete activity.approvalId;
+          }
+        }
+        if (chatTask)
+          chatTask.activities = structuredClone(assistant.activities);
+      }
+      if (!completed) {
+        if (assistant.status === "streaming")
+          assistant.status = signal?.aborted ? "cancelled" : "failed";
+        if (chatTask && chatTask.status !== "interrupted") {
+          chatTask.status = signal?.aborted ? "cancelled" : "failed";
+          chatTask.pendingApprovalId = undefined;
+          chatTask.outcomeReason = signal?.aborted ? "stopped" : undefined;
         }
       }
       this.persist();
@@ -1741,11 +2293,22 @@ export class DemoAdapter implements KozmoAdapter {
   ): Promise<void> {
     checkAbort(signal);
     const resolve = this.approvals.get(approvalId);
-    if (!resolve)
+    const pending = this.approvalRecords.find((a) => a.id === approvalId);
+    if (
+      !resolve ||
+      !pending ||
+      pending.status !== "pending" ||
+      Date.parse(pending.expiresAt) <= Date.now()
+    )
       throw new ApiError(
         "This approval is no longer pending.",
         "APPROVAL_EXPIRED",
       );
+    const approval = this.approvalRecords.find((a) => a.id === approvalId);
+    if (approval) {
+      approval.status = approved ? "approved" : "denied";
+      approval.decidedAt = new Date().toISOString();
+    }
     this.approvals.delete(approvalId);
     resolve(approved);
   }
@@ -1756,9 +2319,14 @@ export class DemoAdapter implements KozmoAdapter {
   ): Promise<Provider> {
     checkAbort(signal);
     throw new ApiError(
-      "Connect to Kozmo Core to configure providers. Demo mode never stores API keys.",
+      "Provider setup is available in the desktop app. This demo never stores API keys.",
       "DEMO_ONLY",
     );
+  }
+  async removeProvider(id: string, signal?: AbortSignal): Promise<void> {
+    checkAbort(signal);
+    this.data.providers = this.data.providers.filter((p) => p.id !== id);
+    this.persist();
   }
   async uploadFile(
     file: File,
@@ -1795,7 +2363,7 @@ function demoResponse(content: string): string {
   }
   if (/\b(research|read|summari[sz]e|learn)\b/i.test(content)) {
     return (
-      "Start by writing the question you need to answer. Save the original source links beside your notes, then compare what each source supports.\n\nThis demo has not searched for sources. Browser tools require a backend that supports them." +
+      "Start by writing the question you need to answer. Save the original source links beside your notes, then compare what each source supports.\n\nThis demo has not searched for sources. Live browser tools are available in the desktop app." +
       suffix
     );
   }

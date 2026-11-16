@@ -4,6 +4,12 @@ html {
   scrollbar-gutter: stable;
 }
 body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
   --font-body: var(--website-body), Inter, system-ui, sans-serif;
   --font-display: var(--website-display), "Barlow Condensed", sans-serif;
 }
@@ -59,4 +65,19 @@ a {
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* Host foundations, scoped so desktop layers keep control of their own controls. */
+:where(.site, .demo-page, .site *, .demo-page *) {
+  box-sizing: border-box;
+}
+:where(.site a, .demo-bar a) {
+  color: inherit;
+}
+.site :is(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+.site button {
+  cursor: pointer;
 }

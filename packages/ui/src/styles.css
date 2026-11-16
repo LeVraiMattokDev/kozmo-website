@@ -1,68 +1,4 @@
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 14px;
-  -webkit-font-smoothing: antialiased;
-}
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-button,
-a,
-input,
-textarea,
-select {
-  -webkit-tap-highlight-color: transparent;
-}
-button {
-  cursor: pointer;
-}
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-a {
-  color: inherit;
-}
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-::selection {
-  background: #a9a5ff44;
-}
-button {
-  color: inherit;
-}
-input,
-textarea,
-select {
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-}
-textarea {
-  resize: vertical;
-}
-input::placeholder,
-textarea::placeholder {
-  color: var(--subtle);
-}
+/* Shared UI: brand, buttons, badges, empty state and package dialog. Host defaults live in desktop base.css; values come from design-tokens. */
 .k-logo {
   display: inline-flex;
   align-items: center;
@@ -88,16 +24,16 @@ textarea::placeholder {
   font-weight: 500;
   font-size: 13px;
   transition:
-    background 0.16s,
-    border-color 0.16s;
+    background var(--motion-fast),
+    border-color var(--motion-fast);
 }
 .k-button-primary {
   background: var(--text);
-  color: #161719;
+  color: var(--kd-bg);
   border-color: var(--text);
 }
 .k-button-primary:hover {
-  background: #fff;
+  background: var(--kd-on-signal);
 }
 .k-button-secondary {
   background: var(--surface-raised);
@@ -159,13 +95,13 @@ textarea::placeholder {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
-  box-shadow: 0 32px 120px #000a;
+  box-shadow: 0 32px 120px var(--kd-shadow-color-heavy);
   width: min(560px, calc(100vw - 32px));
   padding: 0;
   max-height: 85vh;
 }
 .k-modal::backdrop {
-  background: #050609b8;
+  background: var(--kd-scrim);
   backdrop-filter: blur(5px);
 }
 .k-modal-header {
@@ -197,13 +133,4 @@ textarea::placeholder {
 .k-modal form {
   display: grid;
   gap: 18px;
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
 }

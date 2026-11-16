@@ -1,465 +1,394 @@
 "use client";
-import { memo, useDeferredValue, useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import "./tasks.css";
+import { useEffect, useRef, useState } from "react";
 import {
-  Plus,
-  ChevronDown,
-  Square,
-  RotateCcw,
-  Trash2,
-  X,
+  AlertCircle,
+  ArrowLeft,
   Check,
   Clock,
-  AlertCircle,
-  Wrench,
+  Plus,
+  RotateCcw,
+  Search,
+  Square,
+  Trash2,
 } from "lucide-react";
-import type { TaskRun, ToolActivity, Approval } from "@kozmo/types";
+import type { TaskRun } from "@kozmo/types";
 import type { WorkspaceState } from "./useWorkspace";
-import {
-  AgentAvatar,
-  CopyButton,
-  Dialog,
-  Empty,
-  toolName,
-  formatApprovalPayload,
-} from "./components";
-
-const active = (task: TaskRun) =>
-  ["queued", "running", "awaiting_approval"].includes(task.status);
-const statusLabel: Record<TaskRun["status"], string> = {
-  queued: "Queued",
-  running: "Running",
-  awaiting_approval: "Needs approval",
-  completed: "Completed",
-  failed: "Failed",
-  cancelled: "Cancelled",
-  interrupted: "Interrupted",
-};
-const formatTime = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-const TaskOutput = memo(function TaskOutput({ output }: { output: string }) {
-  return (
-    <div className="kd-markdown">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          a: ({ children, href }) => (
-            <a href={href} target="_blank" rel="noopener noreferrer">
-              {children}
-            </a>
-          ),
-        }}
-      >
-        {output}
-      </ReactMarkdown>
-    </div>
-  );
-});
-type TaskFilter = "all" | "active" | "attention" | "completed";
-const matchesFilter = (task: TaskRun, filter: TaskFilter) =>
-  filter === "all" ||
-  (filter === "active"
-    ? active(task)
-    : filter === "attention"
-      ? ["awaiting_approval", "failed", "interrupted"].includes(task.status)
-      : task.status === "completed");
+import { AgentAvatar, CopyButton, Dialog, Empty } from "./components";
+import { ApprovalCard, targetLabel, useApprovals } from "./Approvals";
+import { ActivityList, activeTask, taskLabel } from "./ToolTrail";
+import { MarkdownBody } from "./MessageList";
+import { useTaskWatch } from "./RunInspector";
+import { ModelPicker } from "./ModelPicker";
+import { modelForSelection, modelSelectable } from "./useModels";
+type Filter = "all" | "running" | "attention" | "completed";
+const matches = (t: TaskRun, f: Filter) =>
+  f === "all" ||
+  (f === "running"
+    ? activeTask(t)
+    : f === "attention"
+      ? ["awaiting_approval", "failed", "interrupted"].includes(t.status)
+      : t.status === "completed");
+const routeTask = () =>
+  decodeURIComponent(location.hash.match(/^#\/tasks\/([^?]+)/)?.[1] || "");
 export function Tasks({ s }: { s: WorkspaceState }) {
-  const [filter, setFilter] = useState<TaskFilter>("all");
-  const [creating, setCreating] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const [bot, setBot] = useState("");
+  const [delegated, setDelegated] = useState(true);
+  const [selected, setSelected] = useState(() =>
+    routeTask() === "new" ? "" : routeTask(),
+  );
+  const resumeCreate = useRef(false);
+  useEffect(() => {
+    if (s.view === "Tasks" && resumeCreate.current) {
+      resumeCreate.current = false;
+      setCreating(true);
+    }
+  }, [s.view]);
+  const [creating, setCreating] = useState(() => routeTask() === "new");
+  const [prompt, setPrompt] = useState("");
   const [agentId, setAgentId] = useState(s.agentId);
   const [model, setModel] = useState("");
-  const [deleting, setDeleting] = useState<TaskRun | null>(null);
-  const [prompt, setPrompt] = useState("");
-  const [dialogError, setDialogError] = useState("");
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [live, setLive] = useState<TaskRun | null>(null);
-  const [approval, setApproval] = useState<Approval | null>(null);
-  const [tools, setTools] = useState<ToolActivity[]>([]);
+  const [deleting, setDeleting] = useState<TaskRun | null>(null);
+  const [tab, setTab] = useState("Result");
+  const output = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const [unread, setUnread] = useState(false);
+  const watched = useTaskWatch(s, selected);
+  const task = watched.task;
+  const approvals = useApprovals();
   const supported =
-    !!s.adapter && s.capabilities.includes("tasks") && !!s.adapter.startTask;
-  const models =
-    s.adapter?.mode === "demo"
-      ? ["demo"]
-      : [
-          ...new Set(
-            s.data.providers
-              .filter((provider) => provider.configured)
-              .flatMap((provider) => provider.models),
-          ),
-        ];
-  const defaultModel = (id: string) => {
-    const saved = s.data.agents.find((agent) => agent.id === id)?.model;
-    return saved && models.includes(saved)
-      ? saved
-      : models.includes(s.model)
-        ? s.model
-        : "";
-  };
-  const canDelete = (item: TaskRun) =>
-    !active(item) && !s.data.tasks.some((child) => child.parentId === item.id);
-  const task =
-    live?.id === selected ? live : s.data.tasks.find((t) => t.id === selected);
-  const deferredTask = useDeferredValue(task);
-  const deferredOutput =
-    deferredTask?.id === task?.id
-      ? (deferredTask?.output ?? "")
-      : (task?.output ?? "");
-  const runs = s.data.tasks.map((saved) =>
-    live?.id === saved.id ? live : saved,
-  );
-  const activities = live?.id === selected ? tools : (task?.activities ?? []);
-  const approvalReady =
-    approval?.id === task?.pendingApprovalId && approval?.status === "pending";
+    !!s.adapter?.startTask &&
+    (s.adapter.mode === "demo" || s.capabilities.includes("tasks"));
+  const inherited =
+    s.data.agents.find((a) => a.id === agentId)?.model || s.workspaceDefault;
+  const effective = model || inherited;
+  const eligible = modelSelectable(modelForSelection(effective, s.models));
   useEffect(() => {
-    setLive(null);
-    setTools([]);
-    setApproval(null);
-    if (!selected || !s.adapter?.watchTask) return;
-    const abort = new AbortController();
-    void (async () => {
-      try {
-        for await (const event of s.adapter!.watchTask!(
-          selected,
-          abort.signal,
-        )) {
-          if (abort.signal.aborted) break;
-          if (event.type === "task") {
-            setLive(event.task);
-            setTools(event.task.activities ?? []);
-          }
-          if (event.type === "delta")
-            setLive((current) =>
-              current
-                ? { ...current, output: current.output + event.text }
-                : current,
-            );
-          if (event.type === "approval") setApproval(event.approval);
-          if (event.type === "tool")
-            setTools((current) =>
-              current.some((t) => t.id === event.activity.id)
-                ? current.map((t) =>
-                    t.id === event.activity.id ? event.activity : t,
-                  )
-                : [...current, event.activity],
-            );
-        }
-      } catch (error) {
-        if (!abort.signal.aborted)
-          s.setError(
-            error instanceof Error
-              ? error.message
-              : "Task updates disconnected. Reopen the task to reconnect.",
-          );
-      }
-    })();
-    return () => abort.abort();
-  }, [selected, s.adapter]);
+    const route = () => {
+      const id = routeTask();
+      if (id === "new") setCreating(true);
+      else setSelected(id);
+    };
+    const open = (e: Event) => {
+      const id = (e as CustomEvent<{ id: string }>).detail.id;
+      setSelected(id);
+      location.hash = `/tasks/${id}`;
+    };
+    window.addEventListener("hashchange", route);
+    window.addEventListener("kozmo:task", open);
+    return () => {
+      window.removeEventListener("hashchange", route);
+      window.removeEventListener("kozmo:task", open);
+    };
+  }, []);
   useEffect(() => {
-    if (!selected) return;
-    const frame = requestAnimationFrame(() => {
-      const row = [
-        ...document.querySelectorAll<HTMLElement>(".kd-supervised-task"),
-      ]
-        .find((element) => element.dataset.runId === selected)
-        ?.querySelector(".kd-supervised-row");
-      row?.scrollIntoView({ block: "nearest", behavior: "instant" });
-    });
-    return () => cancelAnimationFrame(frame);
+    follow.current = true;
+    setUnread(false);
+    setTab("Result");
   }, [selected]);
-  const action = async (task: TaskRun, retry: boolean) => {
+  useEffect(() => {
+    if (!body.current || !output.current) return;
+    const el = output.current;
+    const resize = new ResizeObserver(() => {
+      if (follow.current) el.scrollTop = el.scrollHeight;
+      else setUnread(true);
+    });
+    resize.observe(body.current);
+    return () => resize.disconnect();
+  }, [selected, tab, task?.id]);
+  const open = (id: string) => {
+    setSelected(id);
+    location.hash = id ? `/tasks/${id}` : "/tasks";
+  };
+  const runs = s.data.tasks.map((t) => (task?.id === t.id ? task : t));
+  const visible = runs
+    .filter(
+      (t) =>
+        matches(t, filter) &&
+        (!bot || t.agentId === bot) &&
+        (delegated || !t.parentId) &&
+        `${t.prompt} ${s.data.agents.find((a) => a.id === t.agentId)?.name || ""}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.status === "awaiting_approval") -
+          Number(a.status === "awaiting_approval") ||
+        Number(activeTask(b)) - Number(activeTask(a)) ||
+        b.updatedAt.localeCompare(a.updatedAt),
+    );
+  const act = async (retry: boolean) => {
+    if (!task || saving) return;
+    setSaving(true);
+    setError("");
     try {
       if (retry) {
-        const result = await s.adapter?.retryTask?.(task.id);
-        if (result) {
-          setSelected(result.id);
-          setFilter("all");
-        }
-      } else await s.adapter?.cancelTask?.(task.id);
+        const next = await s.adapter!.retryTask!(task.id);
+        open(next.id);
+      } else await s.adapter!.cancelTask!(task.id);
       await s.refresh();
-    } catch (error) {
-      s.setError(
-        error instanceof Error ? error.message : "Task action failed.",
-      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t update task.");
+    } finally {
+      setSaving(false);
     }
   };
   const detail = task && (
-    <section className="kd-task-detail" aria-label="Task details">
+    <section className="kd-task-detail" aria-label="Selected task">
       <div className="kd-task-detail-head">
-        <h2>Task details</h2>
-        <button
-          className="kd-icon-btn"
-          aria-label="Close task details"
-          onClick={() => setSelected(null)}
-        >
-          <X size={16} />
+        <button className="kd-text-btn kd-back-tasks" onClick={() => open("")}>
+          <ArrowLeft size={15} />
+          Back to tasks
         </button>
+        <span className="kd-run-state" data-status={task.status}>
+          {taskLabel[task.status]}
+        </span>
       </div>
-      <p className="kd-task-full-prompt">{task.prompt}</p>
+      <h2>{task.prompt}</h2>
+      <p className="kd-task-identity">
+        <AgentAvatar id={task.agentId} size={26} />
+        {s.data.agents.find((a) => a.id === task.agentId)?.name || task.agentId}
+      </p>
       <dl className="kd-task-facts">
         <div>
           <dt>Model</dt>
-          <dd>{task.model}</dd>
+          <dd>{task.modelProvenance?.effectiveId || task.model}</dd>
         </div>
         <div>
-          <dt>Created</dt>
-          <dd>
-            <time dateTime={task.createdAt}>{formatTime(task.createdAt)}</time>
-          </dd>
+          <dt>Runs on</dt>
+          <dd>{targetLabel(task.target)}</dd>
         </div>
         <div>
-          <dt>Last update</dt>
+          <dt>Updated</dt>
           <dd>
-            <time dateTime={task.updatedAt}>{formatTime(task.updatedAt)}</time>
+            <time dateTime={task.updatedAt}>
+              {new Date(task.updatedAt).toLocaleString()}
+            </time>
           </dd>
         </div>
       </dl>
-      {task.pendingApprovalId && task.status === "awaiting_approval" && (
-        <div className="kd-task-approval">
-          <div>
-            <h3>
-              {approvalReady
-                ? `Allow this bot to ${toolName(approval.tool).toLowerCase()}?`
-                : "Waiting for approval details"}
-            </h3>
-            <p>
-              Review the requested action before allowing this run to continue.
-            </p>
-            {approvalReady ? (
-              <pre className="kd-approval-payload">
-                {formatApprovalPayload(approval.payload)}
-              </pre>
-            ) : (
-              <p className="kd-muted">
-                The exact request will appear when the task reconnects.
-              </p>
-            )}
-          </div>
-          <div className="kd-task-buttons">
-            <button
-              className="kd-button"
-              onClick={() => void s.approve(task.pendingApprovalId!, false)}
-            >
-              Decline
-            </button>
-            <button
-              className="kd-button primary"
-              disabled={!approvalReady}
-              onClick={() => void s.approve(task.pendingApprovalId!, true)}
-            >
-              Approve once
-            </button>
-          </div>
-        </div>
+      {task.parentId && (
+        <button className="kd-text-btn" onClick={() => open(task.parentId!)}>
+          View parent task
+        </button>
       )}
-      {task.error && (
-        <p className="kd-task-failure" role="alert">
-          <AlertCircle size={17} />
-          {task.error}
+      {approvals.items
+        .filter((a) => a.taskId === task.id && a.status === "pending")
+        .map((a) => (
+          <ApprovalCard key={a.id} id={a.id} s={s} />
+        ))}
+      {(error || watched.error) && (
+        <p className="kd-error-text">
+          {error || "Live updates paused. Showing the last received state."}{" "}
+          {watched.error && (
+            <button className="kd-text-btn" onClick={watched.reconnect}>
+              Reconnect updates
+            </button>
+          )}
         </p>
       )}
-      <div className="kd-task-inspect">
-        <section className="kd-task-result" aria-label="Task output">
-          <div className="kd-task-section-head">
-            <h3>{active(task) ? "Output so far" : "Result"}</h3>
-            {task.output && (
-              <CopyButton text={task.output} label="Copy task output" />
-            )}
-          </div>
-          {task.output ? (
-            <TaskOutput output={deferredOutput} />
-          ) : (
-            <p className="kd-task-waiting">
-              {task.status === "queued"
-                ? "Waiting for a bot to start this task."
-                : active(task)
-                  ? "Output will appear here as the bot works."
-                  : "This run produced no output."}
-            </p>
-          )}
-        </section>
-        <section className="kd-task-history" aria-label="Tool activity">
-          <div className="kd-task-section-head">
-            <h3>Tool activity</h3>
-            <span>{activities.length}</span>
-          </div>
-          {activities.length ? (
-            <ol>
-              {activities.map((activity) => (
-                <li key={activity.id} data-status={activity.status}>
-                  <span className="kd-task-event-icon" aria-hidden="true">
-                    {activity.status === "completed" ? (
-                      <Check size={13} />
-                    ) : activity.status === "failed" ? (
-                      <AlertCircle size={13} />
-                    ) : (
-                      <Wrench size={13} />
-                    )}
-                  </span>
-                  <div>
-                    <strong>{toolName(activity.name)}</strong>
-                    <span className="kd-task-event-status">
-                      {activity.status === "approval_required"
-                        ? "Needs approval"
-                        : activity.status === "started"
-                          ? "Started"
-                          : activity.status.charAt(0).toUpperCase() +
-                            activity.status.slice(1)}
-                    </span>
-                    {activity.description && <p>{activity.description}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="kd-task-waiting">No tool activity recorded.</p>
-          )}
-        </section>
+      {task.outcomeReason ? (
+        <p className="kd-turn-outcome">
+          {task.outcomeReason === "declined"
+            ? "Action declined. Nothing ran."
+            : task.outcomeReason === "expired"
+              ? "Request expired. Nothing ran."
+              : task.outcomeReason === "interrupted"
+                ? "Stopped when Core restarted. Completed actions are kept."
+                : "Stopped. The partial result is kept."}
+        </p>
+      ) : (
+        task.error && (
+          <p className="kd-task-failure">
+            <AlertCircle size={16} />
+            {task.error}
+            {task.errorCode && <code>{task.errorCode}</code>}
+          </p>
+        )
+      )}
+      <div className="kd-task-tabs" role="group" aria-label="Task detail view">
+        {["Result", "Activity", "Details"].map((name) => (
+          <button
+            key={name}
+            aria-pressed={tab === name}
+            onClick={() => setTab(name)}
+          >
+            {name}
+          </button>
+        ))}
       </div>
+      <div
+        ref={output}
+        className="kd-task-output"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          follow.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+          if (follow.current) setUnread(false);
+        }}
+      >
+        <div ref={body}>
+          {tab === "Result" ? (
+            <>
+              {task.output ? (
+                <>
+                  <div className="kd-task-section-head">
+                    <h3>{activeTask(task) ? "Output so far" : "Result"}</h3>
+                    <CopyButton text={task.output} label="Copy result" />
+                  </div>
+                  <MarkdownBody content={task.output} />
+                </>
+              ) : (
+                <p className="kd-muted">
+                  {activeTask(task)
+                    ? "The result will appear here as the bot works."
+                    : "No reply text was produced. Recorded actions are kept in Activity."}
+                </p>
+              )}
+            </>
+          ) : tab === "Activity" ? (
+            <>
+              <ActivityList items={task.activities || []} taskId={task.id} />
+              {approvals.items
+                .filter((a) => a.taskId === task.id && a.status !== "pending")
+                .map((a) => (
+                  <ApprovalCard key={a.id} id={a.id} s={s} />
+                ))}
+            </>
+          ) : (
+            <dl className="kd-task-facts">
+              <div>
+                <dt>Created</dt>
+                <dd>{new Date(task.createdAt).toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt>Run ID</dt>
+                <dd>
+                  <code>{task.id}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>Delegated runs</dt>
+                <dd>{task.children.length}</dd>
+              </div>
+              {task.modelProvenance && (
+                <div>
+                  <dt>Model selection</dt>
+                  <dd>From {task.modelProvenance.inheritedFrom}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </div>
+      </div>
+      {unread && (
+        <button
+          className="kd-button kd-task-jump"
+          onClick={() => {
+            follow.current = true;
+            if (output.current)
+              output.current.scrollTop = output.current.scrollHeight;
+            setUnread(false);
+          }}
+        >
+          Jump to latest ↓
+        </button>
+      )}
       <div className="kd-task-footer">
-        {active(task) ? (
+        {activeTask(task) ? (
           <button
             className="kd-button"
-            onClick={() => void action(task, false)}
+            disabled={saving}
+            onClick={() => void act(false)}
           >
-            <Square size={13} />
-            Cancel task
+            <Square size={14} />
+            {saving ? "Stopping…" : "Stop task"}
           </button>
-        ) : task.parentId ? (
-          <p className="kd-muted">
-            Retry the parent task to keep its delegation permissions.
-          </p>
         ) : (
-          <button className="kd-button" onClick={() => void action(task, true)}>
-            <RotateCcw size={14} />
-            Retry task
+          !task.parentId &&
+          ["failed", "cancelled", "interrupted"].includes(task.status) && (
+            <button
+              className="kd-button"
+              disabled={saving || task.retryable === false}
+              onClick={() => setRetrying(true)}
+            >
+              <RotateCcw size={14} />
+              Retry task
+            </button>
+          )
+        )}
+        {task.errorCode?.startsWith("MODEL_") ||
+        (task.providerId && task.status === "failed") ? (
+          <button
+            className="kd-text-btn"
+            onClick={() => s.openSettings("Models & providers")}
+          >
+            Open provider
+          </button>
+        ) : null}
+        {task.conversationId && (
+          <button
+            className="kd-text-btn"
+            onClick={() => {
+              const c = s.data.conversations.find(
+                (c) => c.id === task.conversationId,
+              );
+              if (c) s.openChat(c);
+            }}
+          >
+            Open conversation
           </button>
         )}
-        {canDelete(task) && (
+        {!activeTask(task) && !runs.some((t) => t.parentId === task.id) && (
           <button
-            className="kd-button danger"
+            className="kd-icon-btn"
+            aria-label="Delete task"
             onClick={() => setDeleting(task)}
           >
-            <Trash2 size={14} />
-            Delete task
+            <Trash2 size={16} />
           </button>
         )}
       </div>
     </section>
   );
-  const visibleBranch = (item: TaskRun, ancestors: string[] = []): boolean =>
-    !ancestors.includes(item.id) &&
-    (matchesFilter(item, filter) ||
-      runs.some(
-        (child) =>
-          child.parentId === item.id &&
-          visibleBranch(child, [...ancestors, item.id]),
-      ));
-  const node = (saved: TaskRun, ancestors: string[] = []): React.ReactNode => {
-    if (ancestors.includes(saved.id) || !visibleBranch(saved)) return null;
-    const item = task?.id === saved.id ? task : saved;
-    const children = runs.filter((t) => t.parentId === item.id);
-    const agent = s.data.agents.find((a) => a.id === item.agentId);
-    const isSelected = selected === item.id;
-    return (
-      <li
-        className="kd-supervised-task"
-        data-status={item.status}
-        data-selected={isSelected}
-        data-run-id={item.id}
-        key={item.id}
-      >
-        <div className="kd-supervised-row">
-          <button
-            className="kd-supervised-open"
-            aria-expanded={isSelected}
-            onClick={() => setSelected(isSelected ? null : item.id)}
-          >
-            <AgentAvatar kind={agent?.avatar} id={agent?.id} size={34} />
-            <span>
-              <strong>{item.prompt}</strong>
-              <small>
-                {agent?.name || "Bot"}
-                <span>{formatTime(item.createdAt)}</span>
-                {!matchesFilter(saved, filter) && <span>Parent task</span>}
-              </small>
-            </span>
-            <ChevronDown size={16} className="kd-task-expand" />
-          </button>
-          <span className="kd-run-state" data-status={item.status}>
-            <span aria-hidden="true" />
-            {statusLabel[item.status]}
-          </span>
-        </div>
-        {isSelected && detail}
-        {children.length > 0 && (
-          <details className="kd-task-children" open>
-            <summary>
-              <ChevronDown size={13} />
-              {children.length} delegated{" "}
-              {children.length === 1 ? "task" : "tasks"}
-            </summary>
-            <ul>
-              {children.map((child) => node(child, [...ancestors, item.id]))}
-            </ul>
-          </details>
-        )}
-      </li>
-    );
-  };
-  const roots = runs
-    .filter(
-      (t) =>
-        !t.parentId || !s.data.tasks.some((parent) => parent.id === t.parentId),
-    )
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const [retrying, setRetrying] = useState(false);
   return (
     <div className="kd-page kd-tasks-page">
       <div className="kd-page-head">
         <div>
           <h1>Tasks</h1>
-          <p>Follow your bots and the work they delegate.</p>
+          <p>Supervise every run, including delegated work.</p>
         </div>
         {supported && (
           <button
             className="kd-button primary"
-            onClick={() => {
-              setDialogError("");
-              setModel(defaultModel(agentId));
-              setCreating(true);
-            }}
+            onClick={() => setCreating(true)}
           >
             <Plus size={15} />
-            Delegate a task
+            New task
           </button>
         )}
       </div>
-      {s.adapter?.mode === "demo" && (
-        <p className="kd-info-banner">
-          Scripted task playback. No models, tools or background jobs run here.
-        </p>
-      )}
+      <p className="kd-info-banner">
+        Scripted task playback. No models, tools or background jobs run here.
+      </p>
       {!supported ? (
         <Empty
-          title="Connect a task-capable Core"
-          description="Connect Kozmo Core to run tasks and follow the work your bots delegate."
+          title="This Core doesn’t support tasks"
+          description="Connect a task-capable Core to start work and follow its progress."
         >
-          <button className="kd-button" onClick={() => s.setView("Settings")}>
-            Open Settings
+          <button
+            className="kd-button"
+            onClick={() => s.openSettings("Connection")}
+          >
+            Connection details
           </button>
         </Empty>
-      ) : s.data.tasks.length === 0 ? (
-        <Empty
-          title="No tasks yet"
-          description="Give a bot a task. Its progress, tools, and result will appear here."
-        />
       ) : (
         <>
           <div
@@ -469,70 +398,149 @@ export function Tasks({ s }: { s: WorkspaceState }) {
           >
             {(
               [
-                { id: "all", label: "All tasks" },
-                { id: "active", label: "In progress" },
+                { id: "all", label: "All" },
+                { id: "running", label: "Running" },
                 { id: "attention", label: "Needs attention" },
                 { id: "completed", label: "Completed" },
               ] as const
-            ).map((item) => (
+            ).map((f) => (
               <button
-                key={item.id}
-                aria-pressed={filter === item.id}
-                onClick={() => setFilter(item.id)}
+                key={f.id}
+                aria-pressed={filter === f.id}
+                onClick={() => setFilter(f.id)}
               >
-                {item.id === "active" && <Clock size={14} />}
-                <span>{item.label}</span>
-                <strong>
-                  {runs.filter((task) => matchesFilter(task, item.id)).length}
-                </strong>
+                {f.label}
+                <strong>{runs.filter((t) => matches(t, f.id)).length}</strong>
               </button>
             ))}
           </div>
-          {roots.some((item) => visibleBranch(item)) ? (
-            <ul className="kd-supervision-list">{roots.map((t) => node(t))}</ul>
-          ) : (
-            <div className="kd-task-filter-empty">
-              <Check size={22} />
-              <h2>
-                {filter === "attention"
-                  ? "Nothing needs your attention"
-                  : "No matching tasks"}
-              </h2>
-              <p>
-                {filter === "attention"
-                  ? "Approvals, failures, and interrupted runs will appear here."
-                  : "Choose another filter to see your other runs."}
-              </p>
-              <button className="kd-button" onClick={() => setFilter("all")}>
-                Show all tasks
-              </button>
+          <div className="kd-task-search">
+            <div className="kd-search-input">
+              <Search size={16} />
+              <input
+                type="search"
+                aria-label="Search tasks"
+                placeholder="Search tasks…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </div>
+            <select
+              aria-label="Filter tasks by bot"
+              value={bot}
+              onChange={(e) => setBot(e.target.value)}
+            >
+              <option value="">All bots</option>
+              {s.data.agents.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            <label>
+              <input
+                type="checkbox"
+                checked={delegated}
+                onChange={(e) => setDelegated(e.target.checked)}
+              />
+              Delegated runs
+            </label>
+          </div>
+          {filter === "running" && (
+            <p className="kd-muted">
+              Running includes queued work and runs waiting for approval.
+            </p>
           )}
+          {s.taskError && (
+            <p className="kd-error-text">
+              Couldn’t refresh tasks. Showing the last received state.{" "}
+              <button className="kd-text-btn" onClick={() => void s.refresh()}>
+                Retry
+              </button>
+            </p>
+          )}
+          <div className="kd-supervision" data-selected={!!selected}>
+            <div className="kd-supervision-list">
+              {visible.length ? (
+                visible.map((t) => (
+                  <button
+                    key={t.id}
+                    className="kd-task-row"
+                    aria-current={selected === t.id ? "true" : undefined}
+                    data-status={t.status}
+                    onClick={() => open(t.id)}
+                  >
+                    <AgentAvatar id={t.agentId} size={30} />
+                    <span>
+                      <strong>
+                        {t.parentId && "↳ "}
+                        {t.prompt}
+                      </strong>
+                      <small>
+                        {s.data.agents.find((a) => a.id === t.agentId)?.name ||
+                          t.agentId}{" "}
+                        · {taskLabel[t.status]}
+                      </small>
+                    </span>
+                    {t.status === "awaiting_approval" ? (
+                      <AlertCircle size={16} />
+                    ) : t.status === "completed" ? (
+                      <Check size={16} />
+                    ) : activeTask(t) ? (
+                      <Clock size={16} />
+                    ) : null}
+                  </button>
+                ))
+              ) : (
+                <Empty
+                  title={runs.length ? "No matching tasks" : "No tasks yet"}
+                  description={
+                    runs.length
+                      ? "Choose another filter or search term."
+                      : "Give a bot an outcome and follow its progress here."
+                  }
+                />
+              )}
+            </div>
+            {detail || (
+              <div className="kd-task-selection-empty">
+                <Empty
+                  title="Select a task"
+                  description="Review its result, actions, and approvals alongside your run list."
+                />
+              </div>
+            )}
+          </div>
         </>
       )}
       {creating && (
-        <Dialog title="Delegate a task" onClose={() => setCreating(false)}>
+        <Dialog
+          title="Give a bot a task"
+          onClose={() => {
+            if (!saving) setCreating(false);
+          }}
+        >
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              setDialogError("");
               setSaving(true);
+              setError("");
               try {
-                const result = await s.adapter!.startTask!({
+                const run = await s.adapter!.startTask!({
                   agentId,
                   prompt,
-                  model,
+                  ...(model ? { model } : {}),
                 });
                 await s.refresh();
                 setCreating(false);
-                setFilter("all");
-                setSelected(result.id);
                 setPrompt("");
-              } catch (error) {
-                setDialogError(
-                  error instanceof Error
-                    ? error.message
-                    : "Could not start task.",
+                setFilter("all");
+                open(run.id);
+              } catch (e) {
+                setError(
+                  e instanceof Error
+                    ? e.message
+                    : "Couldn’t start task. Your draft is kept.",
                 );
               } finally {
                 setSaving(false);
@@ -540,16 +548,23 @@ export function Tasks({ s }: { s: WorkspaceState }) {
             }}
           >
             <label className="kd-field">
+              Outcome
+              <textarea
+                autoFocus
+                required
+                rows={5}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="Compare these options and recommend one with sources…"
+              />
+            </label>
+            <label className="kd-field">
               Bot
               <select
                 value={agentId}
-                onChange={(e) => {
-                  setAgentId(e.target.value);
-                  setModel(defaultModel(e.target.value));
-                }}
                 required
+                onChange={(e) => setAgentId(e.target.value)}
               >
-                <option value="">Choose a bot</option>
                 {s.data.agents
                   .filter((a) => !a.archived)
                   .map((a) => (
@@ -559,51 +574,66 @@ export function Tasks({ s }: { s: WorkspaceState }) {
                   ))}
               </select>
             </label>
-            <label className="kd-field">
-              Model
-              <select
-                required
+            <div className="kd-field">
+              <span>Model</span>
+              <ModelPicker
+                models={s.models}
+                providers={s.data.providers}
                 value={model}
-                onChange={(e) => setModel(e.target.value)}
-              >
-                <option value="">Choose a model</option>
-                {models.map((id) => (
-                  <option key={id} value={id}>
-                    {id === "demo" ? "Demo model" : id}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {!models.length && (
-              <p className="kd-muted">
-                Connect an account in Settings → Subscriptions or add a provider
-                in Settings → AI providers.
-              </p>
-            )}
-            <label className="kd-field">
-              Task
-              <textarea
-                required
-                rows={5}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Describe the outcome you need…"
+                onChange={setModel}
+                inherited={{ label: "Use bot default", model: inherited }}
+                onManage={() => {
+                  resumeCreate.current = true;
+                  setCreating(false);
+                  s.openSettings("Models & providers");
+                }}
+                onRefresh={s.modelCatalog.refresh}
               />
-            </label>
-            {dialogError && (
+            </div>
+            <p className="kd-muted">
+              {targetLabel(
+                s.data.agents.find((a) => a.id === agentId)?.target || {
+                  kind: "local",
+                },
+              )}
+              <br />
+              Kozmo will use this bot’s saved tools and approval rules.
+            </p>
+            {!eligible && (
+              <div className="kd-task-setup">
+                <p className="kd-error-text">
+                  Connect AI or choose an available model before starting. Your
+                  task draft is kept.
+                </p>
+                <button
+                  type="button"
+                  className="kd-button"
+                  onClick={() => {
+                    resumeCreate.current = true;
+                    setCreating(false);
+                    s.openSettings("Models & providers");
+                  }}
+                >
+                  Connect AI
+                </button>
+              </div>
+            )}
+            {error && (
               <p className="kd-error-text" role="alert">
-                {dialogError}
+                {error}
               </p>
             )}
-            <p className="kd-muted">
-              {s.adapter?.mode === "demo"
-                ? "This plays a scripted example using the bot’s delegation settings. No model or tools are called."
-                : "This run uses the selected model and the bot’s saved tool permissions and delegation settings."}
-            </p>
             <div className="kd-dialog-actions">
               <button
+                type="button"
+                className="kd-button"
+                onClick={() => setCreating(false)}
+              >
+                Cancel
+              </button>
+              <button
                 className="kd-button primary"
-                disabled={saving || !prompt.trim() || !model || !agentId}
+                disabled={saving || !prompt.trim() || !agentId || !eligible}
               >
                 {saving ? "Starting…" : "Start task"}
               </button>
@@ -611,16 +641,42 @@ export function Tasks({ s }: { s: WorkspaceState }) {
           </form>
         </Dialog>
       )}
-      {deleting && (
-        <Dialog title="Delete this task?" onClose={() => setDeleting(null)}>
-          <p className="kd-muted">
-            This removes the saved task and its output. Your conversations and
-            bots are kept.
+      {retrying && (
+        <Dialog title="Retry this task?" onClose={() => setRetrying(false)}>
+          <p>
+            A new run may repeat actions. Changes already made stay in place.
+            The original run is kept.
           </p>
-          <p className="kd-task-prompt">{deleting.prompt.slice(0, 160)}</p>
           <div className="kd-dialog-actions">
             <button
               className="kd-button"
+              autoFocus
+              onClick={() => setRetrying(false)}
+            >
+              Cancel
+            </button>
+            <button
+              className="kd-button primary"
+              onClick={() => {
+                setRetrying(false);
+                void act(true);
+              }}
+            >
+              Start a new attempt
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {deleting && (
+        <Dialog title="Delete task?" onClose={() => setDeleting(null)}>
+          <p>
+            This removes the saved task and output. Completed actions and files
+            stay in place.
+          </p>
+          <div className="kd-dialog-actions">
+            <button
+              className="kd-button"
+              autoFocus
               disabled={saving}
               onClick={() => setDeleting(null)}
             >
@@ -631,9 +687,10 @@ export function Tasks({ s }: { s: WorkspaceState }) {
               disabled={saving}
               onClick={async () => {
                 setSaving(true);
-                await s.remove("tasks", deleting.id);
-                if (selected === deleting.id) setSelected(null);
-                setDeleting(null);
+                if (await s.remove("tasks", deleting.id)) {
+                  if (selected === deleting.id) open("");
+                  setDeleting(null);
+                }
                 setSaving(false);
               }}
             >

@@ -1,0 +1,83 @@
+/* Website-only host adaptations. All selectors stay within the demo workspace. */
+.kozmo-workspace {
+  --font-body: var(--website-body), Inter, system-ui, sans-serif;
+  --font-display: var(--website-display), "Barlow Condensed", sans-serif;
+}
+/* The marketing shell is always dark; system-themed native controls follow the visitor. */
+.kozmo-workspace[data-theme="system"] {
+  color-scheme: light dark;
+}
+.kozmo-workspace .kd-demo-browser-note {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  line-height: 1.6;
+  color: var(--kd-muted);
+}
+.kozmo-workspace .kd-demo-browser-note h2 {
+  color: var(--kd-text);
+}
+.kozmo-workspace .kd-provider-connection {
+  display: grid;
+  gap: 16px;
+}
+.kozmo-workspace .kd-provider-connection-head small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.kozmo-workspace .kd-provider-connection > button {
+  justify-self: start;
+}
+@media (pointer: coarse) {
+  .kozmo-workspace
+    :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+    font-size: 16px;
+  }
+}
+
+.kozmo-workspace .kd-model-popover > .kd-settings-note {
+  margin: 0;
+  padding: 12px 16px;
+}
+
+.kozmo-workspace .kd-team-row > .agent-avatar {
+  color: var(--agent-color);
+}
+.kozmo-workspace .agent-avatar > span > svg {
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 619px) {
+  .kozmo-workspace .kd-bot-settings-head {
+    gap: 12px;
+  }
+  .kozmo-workspace .kd-bot-settings-head > .kd-text-btn {
+    flex-basis: auto;
+    order: -2;
+  }
+  .kozmo-workspace .kd-bot-settings-head > .kd-button {
+    order: -1;
+    margin-inline-start: auto;
+  }
+  .kozmo-workspace .kd-bot-summary {
+    flex-basis: 100%;
+  }
+  .kozmo-workspace .kd-bot-profile-fields {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .kozmo-workspace .kd-team-work h3 {
+    flex-wrap: wrap;
+  }
+  .kozmo-workspace .kd-work-list code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 859px) {
+  .kozmo-workspace .kd-bot-section-nav button {
+    flex: 0 0 auto;
+  }
+}

@@ -35,6 +35,13 @@ export function AvatarEditor({
   const groupId = useId();
   const upload = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const [crop, setCrop] = useState<{
+    url: string;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [offsetX, setOffsetX] = useState(50);
+  const [offsetY, setOffsetY] = useState(50);
   const appearance = agent.appearance || {
     color: agentColor(agent.id),
     shape: "nomi" as const,
@@ -52,10 +59,23 @@ export function AvatarEditor({
             id={agent.id}
             kind={agent.avatar}
             appearance={appearance}
-            size={136}
+            size={64}
           />
           <strong>{agent.name.trim() || "Your bot"}</strong>
-          <span>One familiar face, everywhere.</span>
+          <div className="kd-avatar-size-preview">
+            <AgentAvatar
+              id={agent.id}
+              kind={agent.avatar}
+              appearance={appearance}
+              size={32}
+            />
+            <AgentAvatar
+              id={agent.id}
+              kind={agent.avatar}
+              appearance={appearance}
+              size={20}
+            />
+          </div>
           <button
             type="button"
             className="kd-button"
@@ -204,33 +224,103 @@ export function AvatarEditor({
             return;
           }
           try {
-            const bitmap = await createImageBitmap(file);
-            try {
-              const canvas = document.createElement("canvas");
-              canvas.width = canvas.height = 256;
-              const context = canvas.getContext("2d");
-              if (!context) throw new Error();
-              const side = Math.min(bitmap.width, bitmap.height);
-              context.drawImage(
-                bitmap,
-                (bitmap.width - side) / 2,
-                (bitmap.height - side) / 2,
-                side,
-                side,
-                0,
-                0,
-                256,
-                256,
-              );
-              change({ image: canvas.toDataURL("image/webp", 0.8) });
-            } finally {
-              bitmap.close();
-            }
+            const url = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            setCrop({
+              url,
+              width: image.naturalWidth,
+              height: image.naturalHeight,
+            });
+            setOffsetX(50);
+            setOffsetY(50);
           } catch {
             setError("This image could not be read. Choose another file.");
           }
         }}
       />
+      {crop && (
+        <div className="kd-avatar-crop">
+          <h3>Position your image</h3>
+          <div className="kd-avatar-crop-preview">
+            <img
+              src={crop.url}
+              alt="Avatar crop preview"
+              style={{ objectPosition: `${offsetX}% ${offsetY}%` }}
+            />
+          </div>
+          <label className="kd-field">
+            Horizontal position
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={offsetX}
+              onChange={(event) => setOffsetX(Number(event.target.value))}
+            />
+          </label>
+          <label className="kd-field">
+            Vertical position
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={offsetY}
+              onChange={(event) => setOffsetY(Number(event.target.value))}
+            />
+          </label>
+          <div className="kd-dialog-actions">
+            <button
+              className="kd-button"
+              type="button"
+              onClick={() => setCrop(null)}
+            >
+              Cancel image
+            </button>
+            <button
+              className="kd-button"
+              type="button"
+              onClick={async () => {
+                try {
+                  const image = new Image();
+                  image.src = crop.url;
+                  await image.decode();
+                  const side = Math.min(crop.width, crop.height);
+                  const canvas = document.createElement("canvas");
+                  canvas.width = canvas.height = 256;
+                  const context = canvas.getContext("2d");
+                  if (!context) throw new Error();
+                  context.drawImage(
+                    image,
+                    ((crop.width - side) * offsetX) / 100,
+                    ((crop.height - side) * offsetY) / 100,
+                    side,
+                    side,
+                    0,
+                    0,
+                    256,
+                    256,
+                  );
+                  change({ image: canvas.toDataURL("image/webp", 0.8) });
+                  setCrop(null);
+                } catch {
+                  setError(
+                    "This image could not be read. Choose another file.",
+                  );
+                }
+              }}
+            >
+              Apply image
+            </button>
+          </div>
+        </div>
+      )}
       {error && (
         <p className="kd-error-text" role="alert">
           {error}

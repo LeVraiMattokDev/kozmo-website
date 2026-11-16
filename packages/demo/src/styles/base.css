@@ -1,0 +1,151 @@
+/* Workspace defaults: box sizing, typography, native controls, selection and scrollbars. Theme values and metrics belong to design-tokens. */
+body:has(> #root > .kozmo-workspace:not(.kd-embedded)) {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+:where(.kozmo-workspace) button,
+:where(.kozmo-workspace) input,
+:where(.kozmo-workspace) select,
+:where(.kozmo-workspace) textarea {
+  font: inherit;
+}
+:where(.kozmo-workspace) a,
+:where(.kozmo-workspace) button,
+:where(.kozmo-workspace) input,
+:where(.kozmo-workspace) select,
+:where(.kozmo-workspace) textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.kozmo-workspace) ::selection {
+  background: var(--kd-accent-soft);
+}
+:where(.kozmo-workspace) input,
+:where(.kozmo-workspace) select,
+:where(.kozmo-workspace) textarea {
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+:where(.kozmo-workspace) input::placeholder,
+:where(.kozmo-workspace) textarea::placeholder {
+  color: var(--subtle);
+}
+:where(.kozmo-workspace) * {
+  box-sizing: border-box;
+}
+:where(.kozmo-workspace) button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+:where(.kozmo-workspace) button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+:where(.kozmo-workspace) p {
+  margin: 0;
+}
+:where(.kozmo-workspace) h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+:where(.kozmo-workspace) h3 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 550;
+}
+:where(.kozmo-workspace) a {
+  color: var(--kd-accent);
+}
+@media (max-width: 620px) {
+  .kozmo-workspace {
+    min-height: 0;
+  }
+  :where(.kozmo-workspace).kd-embedded {
+    min-height: 650px;
+  }
+}
+:where(.kozmo-workspace).kd-embedded {
+  height: 100%;
+  min-height: 0;
+}
+@media (pointer: coarse) {
+  :where(.kozmo-workspace)
+    :is(button, select, input:not([type="checkbox"], [type="radio"])) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    touch-action: manipulation;
+  }
+}
+:where(.kozmo-workspace) [data-motion-part="name"] {
+  width: fit-content;
+}
+:where(.kozmo-workspace) h1 {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-family: var(--kd-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+:where(.kozmo-workspace) [tabindex="-1"]:focus {
+  outline: none;
+}
+.kozmo-workspace {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  background: var(--kd-bg);
+  color: var(--kd-text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  isolation: isolate;
+  text-align: left;
+  border-radius: inherit;
+  overflow: hidden;
+  font-size: var(--font-size-body);
+}
+:where(.kozmo-workspace) input[type="checkbox"] {
+  accent-color: var(--kd-signal);
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace, .kozmo-workspace *) {
+  scrollbar-width: thin;
+  --scrollbar-thumb: var(--kd-control-border);
+  --scrollbar-track: transparent;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* WebKitGTK versions without standard scrollbar colors use the same tokens. */
+@supports not (scrollbar-color: auto) {
+  :where(.kozmo-workspace, .kozmo-workspace *)::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  :where(.kozmo-workspace, .kozmo-workspace *)::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--radius-pill);
+  }
+  :where(.kozmo-workspace, .kozmo-workspace *)::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  :where(.kozmo-workspace, .kozmo-workspace *)::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}

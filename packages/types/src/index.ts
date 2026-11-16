@@ -1,3 +1,11 @@
+export * from "./models";
+import type {
+  ModelCatalogItem,
+  WorkspaceModelSettings,
+  ResolvedModel,
+  RecoverableError,
+  CoreLimits,
+} from "./models";
 /** Kozmo Core v1 integration contract. The Core implementation is a separate service. */
 export type Id = string;
 export type AdapterMode = "demo" | "remote";
@@ -41,6 +49,8 @@ export interface Agent {
   permissions: Permission;
   memoryEnabled: boolean;
   favorite: boolean;
+  greeting?: string;
+  starters?: string[];
   identity?: string;
   personality?: string;
   generation?: { temperature?: number; maxOutputTokens?: number };
@@ -69,12 +79,18 @@ export interface Message {
   status?: "streaming" | "complete" | "failed" | "cancelled";
   /** Tool actions the agent took while writing this reply, kept so the conversation shows them later. */
   activities?: ToolActivity[];
+  modelProvenance?: ResolvedModel;
+  taskId?: Id;
+  error?: RecoverableError;
 }
+export type ConversationModelSource = "bot" | "override";
 export interface Conversation {
   id: Id;
   title: string;
   agentId: Id;
   model: string;
+  /** Missing on older clients/records means override. */
+  modelSource?: ConversationModelSource;
   updatedAt: string;
   pinned: boolean;
   projectId?: Id;
@@ -127,9 +143,15 @@ export interface Provider {
   kind: ProviderKind;
   baseUrl?: string;
   configured: boolean;
+  /** Enabled model IDs, including manually configured IDs. Discovery never edits this selection. */
   models: string[];
+  /** Discovered suggestions; these are only enabled by an explicit configuration save. */
+  discoveredModels?: string[];
   source?: "subscription" | "api";
   cli?: "codex" | "claude" | "gemini";
+  availability?: import("./models").ModelAvailability;
+  reason?: string;
+  checkedAt?: string;
 }
 export interface SubscriptionConnection {
   id: "codex" | "claude" | "gemini";
@@ -142,6 +164,7 @@ export interface SubscriptionConnection {
 }
 /** Provider credentials are passed to Core, never persisted by the frontend adapter. */
 export interface ProviderConfiguration {
+  name?: string;
   kind: ProviderKind;
   baseUrl?: string;
   apiKey?: string;
@@ -159,25 +182,44 @@ export interface ToolActivity {
   approvalId?: Id;
 }
 export type StreamEvent =
-  | { type: "start"; messageId: Id }
+  | {
+      type: "start";
+      messageId: Id;
+      taskId?: Id;
+      modelProvenance?: ResolvedModel;
+    }
   | { type: "delta"; text: string }
   /** Replace the streamed text so far, e.g. when an agent turns a draft into a tool call. */
   | { type: "replace"; text: string }
   | { type: "tool"; activity: ToolActivity }
   | { type: "progress"; completed: number; total: number; label: string }
-  | { type: "done"; messageId: Id }
-  | { type: "error"; message: string; code?: string };
+  | {
+      type: "done";
+      messageId: Id;
+      taskId?: Id;
+      modelProvenance?: ResolvedModel;
+    }
+  | {
+      type: "error";
+      message: string;
+      code?: string;
+      field?: string;
+      retryable?: boolean;
+      providerId?: string;
+    };
 export interface SendMessageInput {
   conversationId: Id;
   content: string;
   agentId: Id;
   model: string;
+  modelSource?: ConversationModelSource;
   attachments?: Attachment[];
   regenerate?: boolean;
   /** Run the agent's tool loop (web, terminal, files, memory) instead of a plain chat reply. */
   agentMode?: boolean;
 }
 export interface NewConversation {
+  modelSource?: ConversationModelSource;
   title: string;
   agentId: Id;
   model: string;
@@ -198,6 +240,28 @@ export type ResourceName = keyof ResourceMap;
 export interface KozmoAdapter {
   readonly mode: AdapterMode;
   status(signal?: AbortSignal): Promise<BackendStatus>;
+  listModels?(signal?: AbortSignal): Promise<ModelCatalogItem[]>;
+  refreshModels?(signal?: AbortSignal): Promise<ModelCatalogItem[]>;
+  getModelSettings?(signal?: AbortSignal): Promise<WorkspaceModelSettings>;
+  setModelSettings?(
+    settings: WorkspaceModelSettings,
+    signal?: AbortSignal,
+  ): Promise<WorkspaceModelSettings>;
+  limits?(signal?: AbortSignal): Promise<CoreLimits>;
+  validateProvider?(
+    input: ProviderConfiguration,
+    signal?: AbortSignal,
+  ): Promise<ProviderValidationResult>;
+  reorderAgents?(agentIds: Id[], signal?: AbortSignal): Promise<Agent[]>;
+  testTarget?(
+    target: AgentTarget,
+    signal?: AbortSignal,
+  ): Promise<TargetTestResult>;
+  listApprovals?(
+    status?: Approval["status"],
+    signal?: AbortSignal,
+  ): Promise<Approval[]>;
+  getApproval?(id: Id, signal?: AbortSignal): Promise<Approval>;
   listSubscriptions?(signal?: AbortSignal): Promise<SubscriptionConnection[]>;
   list<K extends ResourceName>(
     resource: K,
@@ -227,6 +291,7 @@ export interface KozmoAdapter {
     configuration: ProviderConfiguration,
     signal?: AbortSignal,
   ): Promise<Provider>;
+  removeProvider(id: Id, signal?: AbortSignal): Promise<void>;
   uploadFile(
     file: File,
     projectId?: Id,
@@ -254,6 +319,13 @@ export interface TaskRun {
   id: Id;
   parentId?: Id;
   conversationId?: Id;
+  assistantMessageId?: Id;
+  modelProvenance?: ResolvedModel;
+  target?: AgentTarget;
+  errorCode?: string;
+  retryable?: boolean;
+  providerId?: string;
+  outcomeReason?: "declined" | "expired" | "stopped" | "interrupted";
   agentId: Id;
   prompt: string;
   model: string;
@@ -278,10 +350,19 @@ export interface NewTask {
   prompt: string;
   model?: string;
   conversationId?: Id;
+  assistantMessageId?: Id;
 }
 export interface Approval {
   id: Id;
   taskId: Id;
+  parentTaskId?: Id;
+  conversationId?: Id;
+  assistantMessageId?: Id;
+  agentId?: Id;
+  agentName?: string;
+  target?: AgentTarget;
+  createdAt?: string;
+  decidedAt?: string;
   tool: string;
   payload: Record<string, string>;
   expiresAt: string;
@@ -308,3 +389,17 @@ export type BrowserAction =
   | { type: "key"; key: string }
   | { type: "scroll"; delta: number }
   | { type: "read" };
+
+/** Draft discovery never persists credentials; model IDs are raw, ready for configureProvider. */
+export interface ProviderValidationResult {
+  ok: true;
+  message: string;
+  models: string[];
+  checkedAt: string;
+}
+export interface TargetTestResult {
+  ok: boolean;
+  message: string;
+  checkedAt: string;
+  code?: string;
+}

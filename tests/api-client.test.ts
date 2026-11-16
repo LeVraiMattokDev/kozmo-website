@@ -736,3 +736,150 @@ test("disconnecting an old playback cannot overwrite a reset demo", async () => 
   }
   assert.deepEqual(await new DemoAdapter({ storage }).list("tasks"), []);
 });
+
+test("website models are instantly ready and real provider and SSH checks stay desktop-only", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", () => {
+    throw new Error("Demo must not fetch");
+  });
+  const demo = new DemoAdapter({ delayMs: 0 });
+  const [model] = await demo.listModels();
+  assert.equal(model.id, "demo");
+  assert.equal(model.availability, "available");
+  assert.match(model.label, /scripted/i);
+  assert.equal((await demo.getModelSettings()).defaultModel, model.id);
+  assert.deepEqual(
+    (await demo.list("providers")).map((p) => p.name),
+    ["Demo model"],
+  );
+  await assert.rejects(
+    demo.setModelSettings({ defaultModel: "openai/real-model" }),
+  );
+  await assert.rejects(
+    demo.validateProvider({ kind: "openai", apiKey: "never-store" }),
+    /available in the desktop app/,
+  );
+  const target = await demo.testTarget({ kind: "ssh", host: "example.com" });
+  assert.equal(target.ok, false);
+  assert.match(target.message, /available in the desktop app/);
+  assert.equal(fetch.mock.calls.length, 0);
+});
+
+test("delegated turns link their parent task and model provenance to the assistant message", async () => {
+  const demo = new DemoAdapter({ delayMs: 0 });
+  const c = await demo.createConversation({
+    title: "Turn trail",
+    agentId: "kozmo",
+    model: "demo",
+    modelSource: "bot",
+  });
+  const events = await collect(
+    demo.streamMessage({
+      conversationId: c.id,
+      agentId: "kozmo",
+      content: "Coordinate the team",
+      model: "demo",
+      modelSource: "bot",
+      agentMode: true,
+    }),
+  );
+  const start = events.find((e) => e.type === "start")!;
+  assert(start.type === "start" && start.taskId);
+  const tasks = await demo.list("tasks");
+  const parent = tasks.find((task) => task.id === start.taskId)!;
+  assert.equal(parent.assistantMessageId, start.messageId);
+  assert.equal(parent.modelProvenance?.effectiveId, "demo");
+  assert.equal(parent.modelProvenance?.providerId, "demo");
+  assert.equal(parent.children.length, 3);
+  assert(
+    tasks
+      .filter((task) => task.parentId === parent.id)
+      .every((task) => task.modelProvenance?.effectiveId === "demo"),
+  );
+  const saved = (await demo.list("conversations"))
+    .find((item) => item.id === c.id)!
+    .messages.at(-1)!;
+  assert.equal(saved.taskId, parent.id);
+  assert.equal(saved.status, "complete");
+});
+
+test("the demo approvals inbox settles the originating turn and retains the decision", async () => {
+  const demo = new DemoAdapter({ delayMs: 0 });
+  const c = await demo.createConversation({
+    title: "Approve",
+    agentId: "kozmo",
+    model: "demo",
+  });
+  let approvalId = "";
+  for await (const event of demo.streamMessage({
+    conversationId: c.id,
+    agentId: "kozmo",
+    model: "demo",
+    content: "Run a command",
+    agentMode: true,
+  })) {
+    if (
+      event.type === "tool" &&
+      event.activity.status === "approval_required"
+    ) {
+      const [request] = await demo.listApprovals("pending");
+      approvalId = request.id;
+      assert.equal(request.conversationId, c.id);
+      assert.equal(
+        (await demo.list("tasks")).find((task) => task.id === request.taskId)
+          ?.pendingApprovalId,
+        request.id,
+      );
+      await demo.approve(request.id, true);
+    }
+  }
+  assert.equal((await demo.getApproval(approvalId)).status, "approved");
+  assert.deepEqual(await demo.listApprovals("pending"), []);
+  const [task] = await demo.list("tasks");
+  assert.equal(task.status, "completed");
+  assert.match(task.activities![0].description, /nothing ran/);
+  await assert.rejects(demo.approve(approvalId, true), {
+    code: "APPROVAL_EXPIRED",
+  });
+});
+
+test("a delegated turn stays cancellable from Tasks while its final summary streams", async () => {
+  const demo = new DemoAdapter({ delayMs: 0 });
+  const conversation = await demo.createConversation({
+    title: "Stop summary",
+    agentId: "kozmo",
+    model: "demo",
+  });
+  let parentId = "";
+  await assert.rejects(
+    async () => {
+      for await (const event of demo.streamMessage({
+        conversationId: conversation.id,
+        agentId: "kozmo",
+        model: "demo",
+        content: "Coordinate the team",
+        agentMode: true,
+      })) {
+        if (event.type === "start") parentId = event.taskId!;
+        if (event.type === "delta") {
+          assert.equal(
+            (await demo.list("tasks")).find((task) => task.id === parentId)
+              ?.status,
+            "running",
+          );
+          await demo.cancelTask(parentId);
+        }
+      }
+    },
+    { name: "AbortError" },
+  );
+  assert.equal(
+    (await demo.list("tasks")).find((task) => task.id === parentId)?.status,
+    "cancelled",
+  );
+  assert.equal(
+    (await demo.list("conversations"))
+      .find((c) => c.id === conversation.id)
+      ?.messages.at(-1)?.status,
+    "cancelled",
+  );
+});

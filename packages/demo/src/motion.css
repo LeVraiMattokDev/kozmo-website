@@ -1,45 +1,64 @@
-:root {
-  --motion-fast: 160ms;
-  --motion-view: 240ms;
-  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-[data-motion-part="name"] {
-  width: fit-content;
-}
-.kd-task-motion {
-  transition:
-    border-color var(--motion-fast),
-    background-color var(--motion-fast);
-}
-.kd-task-motion-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.kd-task-motion[data-status="completed"] .kd-task-motion-dot {
-  color: var(--success, #408b66);
-}
-.kd-task-motion[data-status="failed"] .kd-task-motion-dot {
-  color: var(--danger, #ce6666);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .kd-task-motion[data-status="running"] .kd-task-motion-dot {
-    animation: kozmo-working 1600ms var(--motion-ease) infinite;
-  }
-}
-@keyframes kozmo-working {
+/* Motion: shared keyframes and one OS/app reduced-motion policy. Durations/easing live in design-tokens.
+   The six !important declarations below are intentional: preferences must beat inline animations and feature rules, including pseudo-elements. */
+@keyframes kd-pulse {
   50% {
-    opacity: 0.35;
+    opacity: 0.3;
   }
 }
-.kd-home-agent-state {
-  color: var(--kd-muted);
-  font-size: 11px;
-  margin-top: 8px;
+@keyframes kd-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
-.kd-home-agent-state[data-state="running"],
-.kd-home-agent-state[data-state="awaiting_approval"] {
-  color: var(--kd-accent);
+@keyframes kd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kd-slide {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kd-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+:where(.kozmo-workspace).kd-reduced-motion,
+:where(.kozmo-workspace).kd-reduced-motion *,
+:where(.kozmo-workspace).kd-reduced-motion *::before,
+:where(.kozmo-workspace).kd-reduced-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    .kozmo-workspace,
+    .kozmo-workspace *,
+    .kozmo-workspace *::before,
+    .kozmo-workspace *::after
+  ) {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

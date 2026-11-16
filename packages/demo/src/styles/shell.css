@@ -1,0 +1,718 @@
+/* Navigation has one scroll owner. Pinned bots share the same row and move first. */
+:where(.kozmo-workspace) .kd-sidebar {
+  flex: 0 0 var(--layout-sidebar);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-3);
+  background: var(--kd-side);
+  border-right: 1px solid var(--kd-border);
+}
+:where(.kozmo-workspace) .kd-sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  flex-shrink: 0;
+  padding-inline: var(--space-2) 0;
+}
+:where(.kozmo-workspace) .kd-brand-button {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-width: 0;
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-brand-button .k-logo {
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-brand-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+:where(.kozmo-workspace) .kd-round-btn {
+  display: grid;
+  place-items: center;
+  width: var(--control-compact);
+  height: var(--control-compact);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-round-btn:hover {
+  background: var(--kd-surface-hover);
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-sidebar-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:where(.kozmo-workspace) .kd-bot-list {
+  min-inline-size: 0;
+}
+:where(.kozmo-workspace) :is(.kd-bot-list-label, .kd-sidebar-section-head h2) {
+  font: 500 11px var(--kd-mono);
+  color: var(--kd-subtle);
+  text-transform: none;
+  padding: var(--space-2);
+  margin: 0;
+}
+:where(.kozmo-workspace) .kd-bot-rows {
+  display: grid;
+  gap: var(--space-1);
+}
+:where(.kozmo-workspace) .kd-bot-row {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-inline-size: 0;
+  border-radius: var(--radius);
+}
+:where(.kozmo-workspace) .kd-bot-row-open {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 56px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--kd-text);
+  text-align: start;
+}
+:where(.kozmo-workspace) .kd-bot-row:has([aria-current="page"]) {
+  background: var(--kd-surface-raised);
+}
+:where(.kozmo-workspace) .kd-bot-row:hover {
+  background: var(--kd-surface-hover);
+}
+:where(.kozmo-workspace) .kd-bot-row-copy {
+  min-inline-size: 0;
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+:where(.kozmo-workspace) .kd-bot-row-copy strong {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 550;
+  white-space: nowrap;
+}
+:where(.kozmo-workspace) .kd-bot-row-copy strong > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.kozmo-workspace) .kd-bot-row-copy strong svg {
+  flex-shrink: 0;
+  color: var(--kd-subtle);
+}
+:where(.kozmo-workspace) .kd-bot-row-copy small {
+  font-size: var(--font-size-xs);
+  color: var(--kd-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.kozmo-workspace) .kd-bot-status-badge {
+  font-size: 10px;
+  color: var(--kd-accent);
+  max-inline-size: 65px;
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace) .kd-bot-list-menu {
+  position: absolute;
+  inset-inline-end: var(--space-1);
+  background: transparent;
+  border-radius: var(--radius-sm);
+}
+:where(.kozmo-workspace) .kd-bot-list-menu summary {
+  list-style: none;
+  cursor: pointer;
+  opacity: 0;
+  min-inline-size: var(--control-compact);
+  min-block-size: var(--control-compact);
+}
+:where(.kozmo-workspace)
+  :is(.kd-bot-list-menu, .kd-more-nav)
+  summary::-webkit-details-marker {
+  display: none;
+}
+:where(.kozmo-workspace)
+  .kd-bot-row:is(:hover, :focus-within)
+  .kd-bot-list-menu
+  summary,
+:where(.kozmo-workspace) .kd-bot-list-menu[open] summary {
+  opacity: 1;
+}
+:where(.kozmo-workspace) .kd-bot-list-actions {
+  position: fixed;
+  display: grid;
+  padding: var(--space-1);
+  inline-size: 184px;
+  max-block-size: calc(100dvh - var(--space-4));
+  overflow-y: auto;
+  border: 1px solid var(--kd-border-strong);
+  border-radius: var(--radius);
+  background: var(--kd-surface);
+  box-shadow: 0 var(--space-2) var(--space-6) var(--kd-shadow-color-md);
+  z-index: var(--z-menu);
+}
+:where(.kozmo-workspace) :is(.kd-bot-list-actions, .kd-more-nav) button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-height);
+  padding: var(--space-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  text-align: start;
+  color: var(--kd-text);
+  font-size: var(--font-size-sm);
+}
+:where(.kozmo-workspace) :is(.kd-bot-list-actions, .kd-more-nav) button:hover {
+  background: var(--kd-surface-hover);
+}
+:where(.kozmo-workspace) .kd-bot-create-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--control-height);
+  margin-block-start: var(--space-2);
+  color: var(--kd-muted);
+  font-size: var(--font-size-xs);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+:where(.kozmo-workspace) .kd-bot-create-button:hover {
+  background: var(--kd-surface-hover);
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-sidebar-conversations {
+  margin-block-start: var(--space-6);
+}
+:where(.kozmo-workspace) .kd-sidebar-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+:where(.kozmo-workspace) .kd-sidebar-conversations > p {
+  color: var(--kd-subtle);
+  font-size: var(--font-size-xs);
+  padding: var(--space-3) var(--space-2);
+}
+:where(.kozmo-workspace) .kd-sidebar-chat {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  position: relative;
+}
+:where(.kozmo-workspace) .kd-sidebar-chat > button {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--kd-muted);
+  padding: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+:where(.kozmo-workspace) .kd-sidebar-chat > button :is(span, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.kozmo-workspace) .kd-sidebar-chat > button small {
+  font-size: 11px;
+  color: var(--kd-subtle);
+  margin-top: 2px;
+}
+:where(.kozmo-workspace) .kd-sidebar-chat[data-current="true"],
+:where(.kozmo-workspace) .kd-sidebar-chat:hover {
+  background: var(--kd-surface-raised);
+}
+:where(.kozmo-workspace) .kd-sidebar-chat[data-current="true"] > button {
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-sidebar-chat .kd-conversation-actions {
+  display: none;
+  position: absolute;
+  inset-inline-end: 0;
+  background: var(--kd-surface-raised);
+  border-radius: var(--radius-sm);
+}
+:where(.kozmo-workspace)
+  .kd-sidebar-chat:is(:focus-within, :hover)
+  .kd-conversation-actions {
+  display: flex;
+}
+:where(.kozmo-workspace) .kd-sidebar-conversations > .kd-text-btn {
+  min-height: var(--control-height);
+  margin-left: var(--space-2);
+  font-size: 11px;
+}
+:where(.kozmo-workspace) .kd-side-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--kd-border);
+}
+:where(.kozmo-workspace) .kd-side-tools > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  text-align: left;
+  color: var(--kd-muted);
+  background: none;
+  font-size: var(--font-size-sm);
+}
+:where(.kozmo-workspace) .kd-side-tools > button.active,
+:where(.kozmo-workspace) .kd-side-tools > button:hover {
+  color: var(--kd-text);
+  background: var(--kd-surface-raised);
+}
+:where(.kozmo-workspace) .kd-side-tools > button svg {
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace) :is(.kd-nav-work-count, .kd-nav-attention-count) {
+  margin-left: auto;
+  min-width: var(--space-5);
+  text-align: center;
+  font: 11px var(--kd-mono);
+  background: var(--kd-surface-raised);
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+}
+:where(.kozmo-workspace) .kd-nav-attention-count {
+  color: var(--kd-accent);
+  background: var(--kd-accent-soft);
+}
+:where(.kozmo-workspace) .kd-connection-indicator {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  margin-inline-start: auto;
+  background: var(--kd-subtle);
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace) .kd-connection-indicator[data-connection="online"] {
+  background: var(--kd-success);
+}
+:where(.kozmo-workspace) .kd-connection-indicator[data-connection="offline"] {
+  background: var(--kd-danger);
+}
+:where(.kozmo-workspace) .kd-more-nav {
+  position: relative;
+}
+:where(.kozmo-workspace) .kd-more-nav summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-more-nav[open] summary {
+  background: var(--kd-surface-raised);
+}
+:where(.kozmo-workspace) .kd-more-nav > div {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  inline-size: 184px;
+  z-index: var(--z-menu);
+  display: grid;
+  padding: var(--space-1);
+  background: var(--kd-surface);
+  border: 1px solid var(--kd-border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 var(--space-2) var(--space-6) var(--kd-shadow-color-md);
+}
+
+:where(.kozmo-workspace) .kd-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:where(.kozmo-workspace) .kd-topbar {
+  flex: 0 0 var(--layout-header);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--kd-border);
+  background: var(--kd-bg);
+}
+:where(.kozmo-workspace) .kd-topbar > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+:where(.kozmo-workspace) .kd-topbar strong {
+  font-size: var(--font-size-body);
+  font-weight: 500;
+}
+:where(.kozmo-workspace) .kd-topbar-bot {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-2);
+}
+:where(.kozmo-workspace) .kd-topbar-bot strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.kozmo-workspace) .kd-topbar-bot small {
+  color: var(--kd-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 30ch;
+  font-size: var(--font-size-xs);
+}
+:where(.kozmo-workspace) .kd-topbar-actions {
+  flex-shrink: 0;
+}
+:where(.kozmo-workspace) .kd-topbar-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  border: 1px solid var(--kd-border-strong);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  background: transparent;
+  color: var(--kd-muted);
+  font-size: var(--font-size-sm);
+}
+:where(.kozmo-workspace) .kd-topbar-pill[aria-pressed="true"] {
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+}
+:where(.kozmo-workspace) .kd-content-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+:where(.kozmo-workspace) .kd-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+  container: workspace-content / inline-size;
+}
+:where(.kozmo-workspace) .kd-task-mount:not([hidden]) {
+  height: 100%;
+}
+:where(.kozmo-workspace) .kd-connect-screen {
+  max-width: 36em;
+  margin: auto;
+  min-height: 100%;
+  padding: var(--space-10) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+}
+:where(.kozmo-workspace) .kd-connect-screen > p {
+  text-align: center;
+  color: var(--kd-muted);
+  font-size: var(--font-size-body);
+  line-height: 1.6;
+}
+:where(.kozmo-workspace) .kd-connect-screen > form {
+  width: 100%;
+}
+:where(.kozmo-workspace) .kd-skip-link {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:where(.kozmo-workspace) .kd-skip-link:focus {
+  inline-size: auto;
+  block-size: auto;
+  clip-path: none;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--kd-accent);
+  border-radius: var(--radius-sm);
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  z-index: var(--z-toast);
+}
+:where(.kozmo-workspace) .kd-nav-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(90vw, var(--layout-sidebar));
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: var(--kd-side);
+  color: var(--kd-text);
+  border: 0;
+  overscroll-behavior: contain;
+}
+:where(.kozmo-workspace) .kd-nav-dialog > .kd-sidebar {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+:where(.kozmo-workspace) .kd-nav-dialog::backdrop {
+  background: var(--kd-drawer-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+:where(.kozmo-workspace) .kd-nav-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  background: var(--kd-side);
+}
+:where(.kozmo-workspace) .kd-keyboard-map > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--kd-border);
+  font-size: var(--font-size-sm);
+}
+:where(.kozmo-workspace) .kd-keyboard-map dd {
+  margin: 0;
+  color: var(--kd-muted);
+}
+:where(.kozmo-workspace) .kd-keyboard-map kbd {
+  font: var(--font-size-xs) var(--kd-mono);
+  white-space: nowrap;
+}
+:where(.kozmo-workspace) .kd-toast-queue {
+  position: absolute;
+  z-index: var(--z-toast);
+  right: var(--space-5);
+  bottom: var(--space-5);
+  max-width: min(24em, calc(100% - var(--space-10)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+:where(.kozmo-workspace) .kd-toast-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--kd-border-strong);
+  background: var(--kd-surface-raised);
+  color: var(--kd-text);
+  border-radius: var(--radius);
+  box-shadow: 0 var(--space-2) var(--space-6) var(--kd-shadow-color-sm);
+  font-size: var(--font-size-sm);
+  pointer-events: auto;
+}
+:where(.kozmo-workspace) .kd-toast-item > span {
+  flex: 1;
+}
+:where(.kozmo-workspace) .kd-command-snippet {
+  display: block;
+  max-width: 55ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-top: var(--space-1);
+}
+:where(.kozmo-workspace).kd-disconnected :is(.kd-sidebar, .kd-topbar) {
+  display: none;
+}
+/* Automatic rail preserves the user's explicit expanded/collapsed preference. */
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar {
+  flex-basis: var(--layout-rail);
+  inline-size: var(--layout-rail);
+  padding: var(--space-2);
+  gap: var(--space-3);
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  :is(
+    .kd-sidebar-conversations,
+    .kd-bot-list-label,
+    .kd-bot-row-copy,
+    .kd-bot-list-menu,
+    .kd-side-tools > button > span:not(.kd-connection-indicator),
+    .kd-brand-button .k-wordmark,
+    .kd-bot-create-button > span
+  ) {
+  display: none;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  .kd-sidebar-brand {
+  flex-direction: column;
+  padding: var(--space-2) 0 0;
+  gap: var(--space-3);
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  .kd-brand-actions {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  .kd-brand-button
+  .k-logo {
+  gap: 0;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  .kd-bot-row-open {
+  justify-content: center;
+  padding: 6px;
+  min-block-size: 46px;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  .kd-bot-status-badge {
+  font-size: 0;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--kd-signal);
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  :is(.kd-side-tools > button, .kd-bot-create-button) {
+  position: relative;
+  justify-content: center;
+  padding-inline: 0;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  :is(.kd-nav-work-count, .kd-nav-attention-count, .kd-connection-indicator) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  .kd-connection-indicator {
+  top: 6px;
+  right: 7px;
+}
+:where(.kozmo-workspace):is(.kd-sidebar-collapsed, .kd-auto-rail):not(
+    .kd-mobile-nav-open
+  )
+  > .kd-sidebar
+  .kd-more-nav
+  > div {
+  left: calc(100% + var(--space-3));
+  right: auto;
+  top: 0;
+}
+:where(.kozmo-workspace) .kd-nav-dialog .kd-sidebar-brand {
+  padding-inline-end: var(--space-8);
+}
+:where(.kozmo-workspace) .kd-toast-queue {
+  top: calc(var(--layout-header) + var(--space-3));
+  bottom: auto;
+}
+:where(.kozmo-workspace) .kd-toast-item {
+  pointer-events: none;
+}
+:where(.kozmo-workspace) .kd-toast-item button {
+  pointer-events: auto;
+}
+:where(.kozmo-workspace) .kd-command-result > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 759px) {
+  :where(.kozmo-workspace) .kd-topbar {
+    padding-inline: var(--space-3);
+  }
+  :where(.kozmo-workspace) :is(.kd-topbar-bot small, .kd-topbar-pill > span) {
+    display: none;
+  }
+}
+@media (max-width: 619px) {
+  :where(.kozmo-workspace):not(.kd-mobile-nav-open) > .kd-sidebar {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  :where(.kozmo-workspace) .kd-bot-list-menu summary {
+    opacity: 1;
+  }
+  :where(.kozmo-workspace) .kd-sidebar-chat .kd-conversation-actions {
+    display: flex;
+    position: static;
+  }
+  :where(.kozmo-workspace) .kd-side-tools > button {
+    min-height: var(--control-touch);
+  }
+}

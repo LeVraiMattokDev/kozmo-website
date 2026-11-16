@@ -7,6 +7,7 @@ import React, {
   useId,
   useRef,
 } from "react";
+import { ModelPicker } from "./ModelPicker";
 import {
   ArrowUp,
   Paperclip,
@@ -24,7 +25,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Logo, Mascot } from "@kozmo/ui";
-import "./interactions.css";
+import { SearchMatch } from "./SearchMatch";
 
 /** Each bot keeps one colour everywhere: a few hand-picked for the starter bots, the rest from its id. */
 const botPalette = [
@@ -202,7 +203,6 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const backdropPress = useRef(false);
   useLayoutEffect(() => {
     const el = ref.current;
     el?.showModal();
@@ -213,18 +213,7 @@ export function Dialog({
       ref={ref}
       className="kd-overlay kd-modal-host kd-interaction-dialog"
       aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        e.currentTarget.close();
-        onClose();
-      }}
-      onPointerDown={(e) => {
-        backdropPress.current = e.target === e.currentTarget;
-      }}
-      onPointerUp={(e) => {
-        if (backdropPress.current && e.target === e.currentTarget) onClose();
-        backdropPress.current = false;
-      }}
+      onCancel={onClose}
     >
       <div className={`kd-dialog ${wide ? "wide" : ""}`}>
         <div className="kd-dialog-head">
@@ -318,12 +307,6 @@ export function CopyButton({
   );
 }
 
-const cliModelLabels: Record<string, string> = {
-  "codex/default": "Codex",
-  "claude/default": "Claude Code",
-  "gemini/default": "Gemini CLI",
-};
-
 export function Composer({
   value,
   onChange,
@@ -337,7 +320,6 @@ export function Composer({
   onModel,
   files,
   onFiles,
-  models,
   mode,
   compact = false,
   attachmentsSupported = true,
@@ -346,6 +328,18 @@ export function Composer({
   agentTools = [],
   hero = false,
   agentPicker = true,
+  onCommand,
+  canDelegate = false,
+  delegateAgentIds = [],
+  stopping = false,
+  modelCatalog = [],
+  providers = [],
+  inheritedModel = "",
+  modelSource = "bot",
+  onConnectAI,
+  onRefreshModels,
+  onSaveBotDefault,
+  recentScope,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -356,7 +350,7 @@ export function Composer({
   agentId: string;
   onAgent: (id: string) => void;
   model: string;
-  onModel: (v: string) => void;
+  onModel: (v: string) => void | Promise<void>;
   files: File[];
   onFiles: (f: File[]) => void;
   compact?: boolean;
@@ -368,6 +362,18 @@ export function Composer({
   agentTools?: string[];
   hero?: boolean;
   agentPicker?: boolean;
+  onCommand?: (command: string) => void;
+  canDelegate?: boolean;
+  delegateAgentIds?: string[];
+  stopping?: boolean;
+  modelCatalog?: import("@kozmo/types").ModelCatalogItem[];
+  providers?: import("@kozmo/types").Provider[];
+  inheritedModel?: string;
+  modelSource?: "bot" | "override";
+  onConnectAI?: () => void;
+  onRefreshModels?: () => void | Promise<void>;
+  onSaveBotDefault?: (model: string) => Promise<void>;
+  recentScope?: string;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const composerId = useId();
@@ -377,22 +383,172 @@ export function Composer({
     textarea.current.style.height = "auto";
     textarea.current.style.height = `${Math.min(textarea.current.scrollHeight, 220)}px`;
   }, [value]);
+  const [focused, setFocused] = React.useState(false);
+  const expanded =
+    hero ||
+    focused ||
+    value.includes("\n") ||
+    value.length > 100 ||
+    files.length > 0;
+  const [dismissed, setDismissed] = React.useState(false);
+  const [selected, setSelected] = React.useState(0);
+  const slash = value.match(/^\/([a-z]*)$/i);
+  const mention = value.match(/@([\w-]*)$/);
+  const commands = [
+    { id: "new", label: "New chat", description: "Start with this bot" },
+    {
+      id: "search",
+      label: "Search",
+      description: "Find chats, tasks and settings",
+    },
+    {
+      id: "tools",
+      label: "Toggle tools",
+      description: "Switch Tools on / Chat only",
+    },
+    {
+      id: "model",
+      label: "Change model",
+      description: "Choose the AI for this chat",
+    },
+    {
+      id: "help",
+      label: "Keyboard shortcuts",
+      description: "Show the keyboard map",
+    },
+    ...(busy
+      ? [
+          {
+            id: "stop",
+            label: "Stop response",
+            description: "Stop this bot and delegated work",
+          },
+        ]
+      : []),
+  ];
+  const choices = dismissed
+    ? []
+    : slash && onCommand
+      ? commands
+          .filter((c) => c.id.startsWith(slash[1]))
+          .map((c) => ({
+            ...c,
+            run: () => {
+              onChange("");
+              onCommand(c.id);
+            },
+          }))
+      : mention
+        ? agents
+            .filter(
+              (a) =>
+                a.id !== agentId &&
+                (!canDelegate || delegateAgentIds.includes(a.id)) &&
+                a.name.toLowerCase().startsWith(mention[1].toLowerCase()),
+            )
+            .map((a) => ({
+              id: a.id,
+              label: canDelegate ? `Involve ${a.name}` : `Message ${a.name}`,
+              description: canDelegate
+                ? `Ask the bot to delegate to ${a.name}; routing is not guaranteed`
+                : `Open ${a.name}’s chat; keep this draft`,
+              run: () => {
+                if (canDelegate)
+                  onChange(
+                    value.replace(
+                      /@[\w-]*$/,
+                      `Please involve ${a.name} in this task. `,
+                    ),
+                  );
+                else onAgent(a.id);
+              },
+            }))
+        : [];
+  const activeChoice = Math.min(selected, choices.length - 1);
   const current = agents.find((a) => a.id === agentId);
   return (
     <div
-      className={`kd-composer kd-composer-surface ${compact ? "compact" : ""} ${hero ? "hero" : ""}`}
+      className={`kd-composer kd-composer-surface ${compact ? "compact" : ""} ${hero ? "hero" : ""} ${expanded ? "is-expanded" : ""}`}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
     >
       <label className="kd-interaction-sr" htmlFor={composerId}>
         Message {current?.name ?? "your bot"}
       </label>
+      {choices.length > 0 && (
+        <div
+          className="kd-composer-menu"
+          id={`${composerId}-menu`}
+          role="listbox"
+          aria-label={slash ? "Chat commands" : "Bots"}
+        >
+          {choices.map((choice, i) => (
+            <div
+              key={choice.id}
+              id={`${composerId}-choice-${i}`}
+              role="option"
+              aria-selected={activeChoice === i}
+              onPointerDown={(e) => e.preventDefault()}
+              onPointerMove={() => setSelected(i)}
+              onClick={() => {
+                choice.run();
+                setDismissed(true);
+                textarea.current?.focus();
+              }}
+            >
+              <strong>{slash ? `/${choice.id}` : choice.label}</strong>
+              <small>{choice.description}</small>
+            </div>
+          ))}
+        </div>
+      )}
       <textarea
         id={composerId}
         ref={textarea}
         aria-describedby={`${composerId}-hint`}
         placeholder={`Message ${current?.name ?? "your bot"}`}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          setDismissed(false);
+          setSelected(0);
+          onChange(e.target.value);
+        }}
+        role={choices.length ? "combobox" : undefined}
+        aria-expanded={choices.length ? true : undefined}
+        aria-autocomplete={choices.length ? "list" : undefined}
+        aria-controls={choices.length ? `${composerId}-menu` : undefined}
+        aria-activedescendant={
+          choices.length ? `${composerId}-choice-${activeChoice}` : undefined
+        }
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)
+            return;
+          if (choices.length) {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              setDismissed(true);
+              return;
+            }
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              setSelected(
+                (activeChoice +
+                  (e.key === "ArrowDown" ? 1 : -1) +
+                  choices.length) %
+                  choices.length,
+              );
+              return;
+            }
+            if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+              e.preventDefault();
+              choices[activeChoice].run();
+              setDismissed(true);
+              return;
+            }
+          }
           if (
             e.key === "Enter" &&
             !e.shiftKey &&
@@ -456,7 +612,7 @@ export function Composer({
               type="button"
               className="kd-agent-toggle"
               aria-pressed={!!agentMode}
-              aria-label="Use tools"
+              aria-label={agentMode ? "Tools on" : "Chat only"}
               title={
                 agentMode
                   ? "Tools on: the bot can search, browse, and act. Risky actions ask first."
@@ -474,7 +630,7 @@ export function Composer({
                 {!agentTools.some((t) => t.startsWith("web_")) &&
                   !agentTools.includes("shell_run") && <FileText size={14} />}
               </span>
-              Tools
+              <span className="kd-tools-label">Tools</span>
             </button>
           )}
         </div>
@@ -487,7 +643,7 @@ export function Composer({
               <AgentAvatar size={20} kind={current?.avatar} id={current?.id} />
               <select
                 id={`${composerId}-agent`}
-                aria-label="Select bot"
+                aria-label={`Message bot, currently ${current?.name || "none"}`}
                 value={agentId}
                 onChange={(e) => onAgent(e.target.value)}
               >
@@ -500,31 +656,47 @@ export function Composer({
               <ChevronDown size={13} />
             </label>
           )}
-          <label
-            className="kd-select-wrap model-select"
-            htmlFor={`${composerId}-model`}
-          >
-            <select
-              id={`${composerId}-model`}
-              aria-label="Select model"
-              value={model}
-              onChange={(e) => onModel(e.target.value)}
-            >
-              {!model && <option value="">Choose model</option>}
-              {[...new Set([...(model ? [model] : []), ...models])].map((m) => (
-                <option key={m} value={m}>
-                  {m === "demo" ? "Demo model" : (cliModelLabels[m] ?? m)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={13} />
-          </label>
+          <ModelPicker
+            compact
+            value={modelSource === "override" ? model : ""}
+            onChange={async (id) => {
+              await onModel(id);
+              requestAnimationFrame(() => textarea.current?.focus());
+            }}
+            models={modelCatalog}
+            providers={providers}
+            inherited={{
+              label:
+                modelSource === "override"
+                  ? "Reset to bot default"
+                  : "Use bot default",
+              model: inheritedModel,
+            }}
+            scope={modelSource === "override" ? "this chat" : undefined}
+            disabled={busy}
+            onManage={onConnectAI}
+            onRefresh={onRefreshModels}
+            onSaveBotDefault={onSaveBotDefault}
+            botName={current?.name}
+            recentScope={recentScope}
+          />
           <button
             className={`kd-send ${busy ? "is-busy" : ""}`}
             type="button"
             title={busy ? "Stop response" : "Send message"}
-            disabled={!busy && !value.trim()}
-            aria-label={busy ? "Stop response" : "Send message"}
+            disabled={stopping || (!busy && !value.trim())}
+            aria-label={
+              stopping
+                ? "Stopping response"
+                : busy
+                  ? "Stop response"
+                  : "Send message"
+            }
+            aria-description={
+              busy
+                ? "Stop this bot and its delegated work. The partial reply is kept."
+                : undefined
+            }
             onClick={busy ? onStop : onSend}
           >
             {busy ? <Square size={13} /> : <ArrowUp size={18} />}
@@ -537,8 +709,8 @@ export function Composer({
         role="status"
       >
         {busy
-          ? "You can stop this response at any time."
-          : "Use Send to send your message. Enter adds a line on touch devices; on desktop, use Shift + Enter for a new line."}
+          ? "Draft for your next message. Stop keeps the partial reply."
+          : "Use Send on touch devices. On desktop, Enter sends; Shift + Enter adds a line."}
       </span>
     </div>
   );
@@ -549,8 +721,17 @@ export function SearchDialog({
   onSelect,
 }: {
   onClose: () => void;
-  items: { id: string; label: string; type: string }[];
-  onSelect: (id: string, type: string) => void;
+  items: {
+    id: string;
+    label: string;
+    type: string;
+    keywords?: string;
+    snippet?: string;
+    shortcut?: string;
+    enabled?: boolean;
+    disabledReason?: string;
+  }[];
+  onSelect: (id: string, type: string, query?: string) => void;
 }) {
   const [q, setQ] = React.useState("");
   const [active, setActive] = React.useState(0);
@@ -562,9 +743,36 @@ export function SearchDialog({
     return () => cancelAnimationFrame(frame);
   }, []);
   const matching = items.filter((item) =>
-    `${item.label} ${item.type}`.toLowerCase().includes(q.trim().toLowerCase()),
+    `${item.label} ${item.type} ${item.keywords || ""}`
+      .toLowerCase()
+      .includes(q.trim().toLowerCase()),
   );
+  matching.sort((a, b) => {
+    const query = q.trim().toLowerCase();
+    return (
+      Number(b.label.toLowerCase() === query) -
+        Number(a.label.toLowerCase() === query) ||
+      Number(b.label.toLowerCase().startsWith(query)) -
+        Number(a.label.toLowerCase().startsWith(query))
+    );
+  });
   const types = [...new Set(matching.map((item) => item.type))];
+  if (!q.trim()) {
+    const order = [
+      "Suggested",
+      "Conversations",
+      "Actions",
+      "Settings",
+      "Bots",
+      "Tasks",
+      "Navigation",
+    ];
+    types.sort((a, b) => {
+      const rank = (type: string) =>
+        order.includes(type) ? order.indexOf(type) : order.length;
+      return rank(a) - rank(b);
+    });
+  }
   const results = types.flatMap((type) =>
     matching.filter((item) => item.type === type),
   );
@@ -575,7 +783,7 @@ export function SearchDialog({
       ?.scrollIntoView({ block: "nearest" });
   }, [active, q]);
   return (
-    <Dialog title="Search your workspace" onClose={onClose}>
+    <Dialog title="Search & commands" onClose={onClose}>
       <div className="kd-command-search">
         <div className="kd-search-input">
           <Search size={18} aria-hidden="true" />
@@ -615,10 +823,10 @@ export function SearchDialog({
               if (e.key === "Enter" && activeIndex >= 0) {
                 e.preventDefault();
                 const item = results[activeIndex];
-                onSelect(item.id, item.type);
+                if (item.enabled !== false) onSelect(item.id, item.type, q);
               }
             }}
-            placeholder="Find a conversation, bot or page…"
+            placeholder="Search chats, bots, settings or commands…"
           />
           {q && (
             <button
@@ -638,7 +846,7 @@ export function SearchDialog({
         <div className="kd-command-summary">
           {q.trim()
             ? `${results.length} ${results.length === 1 ? "result" : "results"}`
-            : "Go to a page or pick up your work"}
+            : "Pick up your work or run a command"}
         </div>
         <div
           className="kd-search-results"
@@ -648,9 +856,9 @@ export function SearchDialog({
           aria-label="Workspace results"
         >
           {types.map((type) => (
-            <div key={type} role="group" aria-label={`${type}s`}>
+            <div key={type} role="group" aria-label={type}>
               <div className="kd-command-group" aria-hidden="true">
-                {type === "Page" ? "Pages" : `${type}s`}
+                {type === "Page" ? "Pages" : type}
               </div>
               {results.map(
                 (item, index) =>
@@ -660,12 +868,45 @@ export function SearchDialog({
                       id={`${resultsId}-${index}`}
                       role="option"
                       aria-selected={index === activeIndex}
+                      aria-disabled={item.enabled === false || undefined}
                       className="kd-command-result"
                       onPointerMove={() => setActive(index)}
-                      onClick={() => onSelect(item.id, item.type)}
+                      onClick={() => {
+                        if (item.enabled !== false)
+                          onSelect(item.id, item.type, q);
+                      }}
                     >
-                      <span>{item.label}</span>
-                      <small>{item.type}</small>
+                      <span>
+                        <SearchMatch text={item.label} query={q} />
+                        {(item.snippet || item.disabledReason) && (
+                          <small className="kd-command-snippet">
+                            <SearchMatch
+                              text={
+                                item.disabledReason ||
+                                (q.trim() &&
+                                item.keywords
+                                  ?.toLowerCase()
+                                  .includes(q.toLowerCase())
+                                  ? item.keywords.slice(
+                                      Math.max(
+                                        0,
+                                        item.keywords
+                                          .toLowerCase()
+                                          .indexOf(q.toLowerCase()) - 35,
+                                      ),
+                                      item.keywords
+                                        .toLowerCase()
+                                        .indexOf(q.toLowerCase()) + 95,
+                                    )
+                                  : item.snippet) ||
+                                ""
+                              }
+                              query={q}
+                            />
+                          </small>
+                        )}
+                      </span>
+                      <small>{item.shortcut || item.type}</small>
                     </div>
                   ),
               )}
@@ -676,7 +917,7 @@ export function SearchDialog({
           <div className="kd-command-empty">
             <Search size={24} aria-hidden="true" />
             <h3>No matches</h3>
-            <p>Try another name or search for a page, bot or conversation.</p>
+            <p>Try a bot, conversation, task or setting.</p>
           </div>
         )}
         <div className="kd-command-footer">
