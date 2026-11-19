@@ -7,3 +7,4 @@ target/
 package-lock.json
 Cargo.lock
 next-env.d.ts
+test-results/

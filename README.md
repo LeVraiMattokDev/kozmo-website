@@ -19,7 +19,25 @@ npm run format:check
 npm run build
 ```
 
-`npm run check` runs the type checker, ESLint and the tests in `tests/`. The tests check internal links, the sitemap, the screenshots and the copy. Serve the generated `out/` directory with a static web server. The export does not need a Node server in production.
+`npm run check` runs the type checker, ESLint and the tests in `tests/`. The tests check internal links, the sitemap, the screenshots, the copy, and the account client, validation and avatars. Serve the generated `out/` directory with a static web server. The export does not need a Node server in production.
+
+## Account pages
+
+The site also serves the browser pages of Kozmo Cloud, the optional account service of the desktop app: sign-in and registration, password reset (`/reset-password/`, which reads the token from the URL fragment), the account overview, wallet, sessions and settings under `/account/`, model prices (`/pricing/`), Komet Studio (`/komets/`) and the desktop sign-in approval page (`/native/authorize/`). They are static, client-rendered pages that call the Cloud API on the same origin under `/api/`. The API and its rules are documented in the application repository’s `cloud/API.md`.
+
+- `lib/account/`: the API client, validation, error copy and the shared sign-in state. The session is an HttpOnly cookie that the pages never read; nothing secret is stored in the browser.
+- `components/account/`: the page components and form parts.
+- `packages/ui/src/KometAvatar.tsx`: the Komet avatar shared with the desktop app, as specified in the application repository’s `docs/komet-avatars.md`.
+
+Account pages use `privatePageMetadata` (no indexing, no referrer) and stay out of `public/sitemap.xml`; the tests check both. Without the Cloud API, for example under `npm run dev`, they say the service is not available.
+
+### End-to-end test
+
+```sh
+npm run test:e2e
+```
+
+This builds the site, starts the real Cloud service from the application repository with `--static-dir out` on a disposable database at `http://127.0.0.1:8011` (port 8012 serves the desktop callback), and drives sign-up, sign-out, sign-in, password reset, a desktop sign-in approved and declined, promo redemption, model prices, Komet Studio, settings, export and deletion in a headless browser through Playwright. Reset emails are captured instead of sent, and the account pages get the Content-Security-Policy from `deploy/nginx.conf`. It needs Python 3.11+ and the application repository with its `node_modules` installed, found at `../kozmo-app` or `KOZMO_APP_DIR`; without it the script reports the skip and exits successfully. Screenshots go to `test-results/e2e/`.
 
 ## Production
 

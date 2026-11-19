@@ -10,3 +10,4 @@ target/
 coverage/
 *.log
 apps/desktop/src-tauri/binaries/
+test-results/
