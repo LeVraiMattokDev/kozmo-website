@@ -17,6 +17,6 @@ Only the contents of `out/` are deployed. Source code, dependencies, and Git met
 
 Run `npm ci`, `npm run check`, and `npm run build` in this repository. Transfer `out/` into a new release directory, then atomically replace `current` with a symlink to that directory. Leave earlier releases in place until the new version has been checked.
 
-Check the homepage, `/docs/`, `/demo/`, JS/CSS assets, HTTP redirection, and an unknown URL. HTML uses `Cache-Control: no-cache`; hashed Next.js assets are cached for one year.
+Check the homepage, `/docs/`, `/download/`, a redirect such as `/demo/`, JS/CSS assets, HTTP redirection, and an unknown URL. HTML uses `Cache-Control: no-cache`; hashed Next.js assets are cached for one year.
 
 For rollback, point `current` at the previous release. An Nginx reload is needed only when changing its configuration; run `nginx -t` first. VPS configuration changes should preserve the other Nginx Proxy Manager hosts.
