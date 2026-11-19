@@ -54,6 +54,18 @@ test("whole numbers are read exactly or refused", () => {
   for (const bad of ["1.5", "1e3", "0x10", "", "-5", "abc", "12 34x"])
     assert.equal(readInteger(bad, { min: 0, max: 10_000 }), null, bad);
   assert.equal(readInteger("10001", { min: 0, max: 10_000 }), null);
+  assert.equal(readInteger("1 000 000", { min: 0, max: 2e6 }), 1_000_000);
+  assert.equal(
+    readInteger("-1,000", { min: -2000, max: 0, signed: true }),
+    -1000,
+  );
+  // A decimal comma or a stray space is refused, not read as a larger number.
+  for (const bad of ["1,5", "1,00", "12 34", "1,0000", "5,", ",5", "1 000,000"])
+    assert.equal(
+      readInteger(bad, { min: -1e12, max: 1e12, signed: true }),
+      null,
+      bad,
+    );
   assert.equal(
     readInteger("99999999999999999", { min: 0, max: Number.MAX_VALUE }),
     null,

@@ -21,18 +21,23 @@ export type Checked<T, K extends string> =
 const group = (value: number) => value.toLocaleString("en-US");
 const length = (value: string) => [...value].length;
 
+// Digits, or digits grouped in threes by one kind of separator: "1,000",
+// "1 000" or "1_000". "1,5" or "12 34" is refused, not read as 15 or 1234.
+const GROUPED =
+  /^[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+|[0-9]{1,3}(?:_[0-9]{3})+)$/;
+
 /**
  * Reads a whole number typed by a person. Accepts an optional sign (when
- * `signed`), digits and thin grouping commas or spaces, nothing else.
+ * `signed`), digits, and commas or spaces between groups of three digits,
+ * nothing else.
  */
 export function readInteger(
   text: string,
   { min, max, signed = false }: { min: number; max: number; signed?: boolean },
 ): number | null {
-  const compact = text
-    .trim()
-    .replace(/[,\s _]/g, "")
-    .replace("−", "-");
+  const typed = text.trim().replace(/^\u2212/, "-");
+  if (!GROUPED.test(typed)) return null;
+  const compact = typed.replace(/[, \u00a0\u202f_]/g, "");
   const pattern = signed ? /^[+-]?[0-9]{1,16}$/ : /^\+?[0-9]{1,16}$/;
   if (!pattern.test(compact)) return null;
   const value = Number(compact);
