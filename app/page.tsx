@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Mascot } from "@kozmo/ui";
 import { SiteShell } from "../components/SiteChrome";
-import { BotTeam } from "../components/BotTeam";
+import { KometTeam } from "../components/KometTeam";
 import { ProductFigure } from "../components/ProductFigure";
 import { pageMetadata } from "../lib/metadata";
 
 export const metadata = pageMetadata(
-  "Kozmo | Your own team of AI bots",
-  "A desktop app for AI bots with memory, a real browser, a terminal and workspace files. Use your existing AI accounts. Try the scripted browser demo.",
+  "Kozmo | A GUI for your coding agents",
+  "A desktop app that opens your projects and drives Claude Code, Codex, Cursor and other agent CLIs with your own sign-ins. Sessions in tabs, Git worktrees, review, automations and Komets.",
   "/",
 );
 
@@ -17,29 +17,25 @@ export default function Home() {
       <section className="home-hero wrap">
         <div className="hero-copy">
           <h1 id="content" tabIndex={-1}>
-            Your own team
+            A GUI for your
             <br />
-            of AI bots.
+            coding agents.
           </h1>
           <p className="hero-lead">
-            A desktop app for bots with their own memory, a real browser, a
-            terminal and files. Give Kozmo the brief. It brings the team
-            together.
+            Kozmo opens your projects and drives the agent CLIs you already use:
+            Claude Code, Codex, Cursor and more. Run sessions side by side,
+            review what changed and commit from one window.
           </p>
           <div className="actions">
-            <Link
-              className="site-button primary"
-              href="/demo/"
-              prefetch={false}
-            >
-              Open the browser demo
+            <Link className="site-button primary" href="/download/">
+              Build from source
             </Link>
             <Link className="site-button" href="/features/">
-              See what bots can do
+              See what it does
             </Link>
           </div>
           <p className="hero-note">
-            Scripted demo. No account or API key needed.
+            Beta. No installer yet. Linux is the tested platform.
           </p>
         </div>
         <div className="hero-character" aria-hidden="true">
@@ -47,141 +43,141 @@ export default function Home() {
           <span>
             Kozmo
             <br />
-            Your chief of staff
+            Desktop beta
           </span>
         </div>
       </section>
       <div className="edition-line wrap">
         <span>Kozmo Desktop / Beta</span>
-        <span>Your accounts. Your computer or server.</span>
+        <span>Your projects. Your agent sign-ins.</span>
         <span>MIT licensed</span>
       </div>
-      <section className="home-product wrap" aria-label="The real product">
-        <ProductFigure shot="chat" priority />
+      <section className="home-product wrap" aria-label="The desktop app">
+        <ProductFigure shot="workspace" priority />
+      </section>
+
+      <section className="feature-story wrap" aria-labelledby="agents-title">
+        <div className="story-copy">
+          <h2 id="agents-title">
+            Ten agents.
+            <br />
+            One window.
+          </h2>
+          <p>
+            Kozmo runs installed CLIs for Claude Code, Codex, Cursor, Grok
+            Build, OpenCode, Antigravity, Pi, omp, fx and Devin. The model
+            picker lists what your connected providers offer in the current
+            project.
+          </p>
+          <p>
+            Each provider keeps its own sign-in, plan and usage limits. Kozmo
+            starts the CLI; it does not resell its access.
+          </p>
+          <Link className="text-link" href="/docs/providers/">
+            Set up a provider
+          </Link>
+        </div>
+        <div className="story-detail">
+          <p className="small-label">In every session</p>
+          <dl className="capability-list">
+            <div>
+              <dt>Tabs and panes</dt>
+              <dd>Each tab is a session. Split panes right or down.</dd>
+            </div>
+            <div>
+              <dt>Permission mode</dt>
+              <dd>From supervised to full access, as the agent allows.</dd>
+            </div>
+            <div>
+              <dt>Worktrees</dt>
+              <dd>Give a parallel task its own Git checkout.</dd>
+            </div>
+          </dl>
+        </div>
+        <ProductFigure shot="providers" className="story-wide" />
+      </section>
+
+      <section className="approval-story wrap" aria-labelledby="review-title">
+        <div className="section-heading">
+          <h2 id="review-title">Read the diff before you commit.</h2>
+          <div>
+            <p>
+              The Changes panel shows what the agent touched. Open a diff,
+              comment on a line and send it back to the chat, stage files and
+              commit. The history graph, branches and pull requests are in the
+              same place.
+            </p>
+            <Link className="text-link" href="/docs/source-control/">
+              Worktrees and source control
+            </Link>
+          </div>
+        </div>
+        <ProductFigure shot="changes" />
+        <p className="safety-note">
+          Agents run as your user account. Kozmo adds no sandbox of its own, so
+          choose the permission mode before you send.
+        </p>
       </section>
 
       <section className="team-section wrap" aria-labelledby="team-title">
         <div className="section-heading">
-          <h2 id="team-title">Meet your first four bots.</h2>
+          <h2 id="team-title">Komets work across your projects.</h2>
           <p>
-            Start with Kozmo, your chief of staff. It delegates to the others,
-            follows their tasks and brings the results back to you. Talk to any
-            specialist directly, too.
+            Komets are experimental agents of your own. Each one has its own
+            conversation, instructions, memory and habits. Give it projects to
+            look after and it can start sessions there for you.
           </p>
         </div>
-        <BotTeam />
+        <KometTeam />
         <div className="team-after">
           <p>
-            Different briefs. Their own memory. Change their shape, colour,
-            expression and accessory. Edit their instructions, model and tools,
-            or create a bot of your own.
+            Combine a body, face, colour and accessory in the avatar editor.
+            Export the look as a PNG, or save it to your Kozmo account to use it
+            on another desktop.
           </p>
-          <Link className="text-link" href="/docs/bots/">
-            Meet and customise your bots
+          <Link className="text-link" href="/docs/komets/">
+            Meet Komets
           </Link>
         </div>
-        <ProductFigure shot="delegation" />
+        <ProductFigure shot="kometAvatar" className="compact-shot" />
       </section>
 
-      <section className="feature-story wrap" aria-labelledby="browser-title">
+      <section className="feature-story wrap" aria-labelledby="auto-title">
         <div className="story-copy">
-          <h2 id="browser-title">
-            A real browser.
+          <h2 id="auto-title">
+            Work that starts
             <br />
-            You can take the wheel.
+            on its own.
           </h2>
           <p>
-            Bots can open websites, click, type and read pages in their own
-            Chromium sessions. Open the Browser panel to watch. Take control
-            when you need to, then hand it back.
+            Automations run a prompt on a schedule, or when a new issue or pull
+            request appears in your inbox. Each run opens a session in the
+            project you chose, in its checkout or a fresh worktree.
           </p>
           <p>
-            Browsers run on the computer hosting Core. Their sign-ins last only
-            for that session. Private network destinations and downloads are
-            blocked.
+            The inbox brings in GitHub, GitLab, Jira, Linear and Azure DevOps
+            work items, and the checks on your pull requests.
           </p>
-          <Link className="text-link" href="/docs/browser/">
-            How the live browser works
+          <Link className="text-link" href="/docs/automations/">
+            Set up an automation
           </Link>
         </div>
-        <div className="story-detail">
-          <p className="small-label">In the desktop app</p>
-          <dl className="capability-list">
-            <div>
-              <dt>Watch</dt>
-              <dd>See the live page from the conversation.</dd>
-            </div>
-            <div>
-              <dt>Take control</dt>
-              <dd>The bot waits while you navigate, click or type.</dd>
-            </div>
-            <div>
-              <dt>Resume bot</dt>
-              <dd>Let the bot continue where you left off.</dd>
-            </div>
-          </dl>
-        </div>
-        <ProductFigure shot="browser" className="story-wide" />
-      </section>
-
-      <section className="approval-story wrap" aria-labelledby="approval-title">
-        <div className="section-heading">
-          <h2 id="approval-title">The command is yours to approve.</h2>
-          <div>
-            <p>
-              See the exact command and where it will run. Approve it once, or
-              decline. Commands and file writes ask first by default. New
-              memories always need your approval.
-            </p>
-            <Link className="text-link" href="/docs/agent-tools/">
-              Read the approval rules
-            </Link>
-          </div>
-        </div>
-        <ProductFigure shot="approval" />
-        <p className="safety-note">
-          Approved commands run with Core’s operating-system permissions. They
-          are not sandboxed.
-        </p>
-      </section>
-
-      <section className="feature-story wrap" aria-labelledby="tools-title">
-        <div className="story-copy">
-          <h2 id="tools-title">
-            Files and a terminal.
-            <br />
-            In the same workspace.
-          </h2>
-          <p>
-            Give each bot the tools its job needs. Keep related conversations in
-            projects. Let bots read and search the Core workspace, then review
-            their proposed changes.
-          </p>
-          <p>
-            Use a terminal on the Core computer, or connect it to a server over
-            SSH with the keys you already use.
-          </p>
-          <Link className="text-link" href="/features/">
-            Explore tools, memory and projects
-          </Link>
-        </div>
-        <ProductFigure shot="capabilities" />
+        <ProductFigure shot="automations" />
       </section>
 
       <section className="home-bottom wrap">
         <div>
-          <h2>Bring the AI account you already use.</h2>
+          <h2>Bring the agents you already pay for.</h2>
           <p>
-            Connect an installed Codex, Claude Code or Gemini CLI through its
-            existing sign-in. Or add a provider API key, Ollama or an
-            OpenAI-compatible endpoint.
+            Sign in to each CLI the way its maker documents. Kozmo uses that
+            sign-in, so your plan, billing and limits stay with the provider.
           </p>
           <p>
-            Your provider’s eligibility, billing and usage limits still apply.
-            Kozmo does not sell model access.
+            Optional: connect a Kozmo account to use paid models through Kozmo
+            Cloud. You see the estimated credits before each message is sent.
           </p>
-          <Link className="text-link" href="/docs/subscriptions/">
-            Connect your accounts
+          <Link className="text-link" href="/docs/kozmo-cloud/">
+            How Kozmo Cloud credits work
           </Link>
         </div>
         <div>
@@ -196,28 +192,25 @@ export default function Home() {
               currently private.
             </li>
             <li>
-              Linux is the tested development platform. macOS and Windows still
-              need live validation.
+              Linux is the tested platform. macOS and Windows have not been
+              validated on real machines yet.
             </li>
             <li>
-              Automations are saved drafts. They do not run on a schedule.
+              Automatic updates stay off until signed releases are published.
             </li>
-            <li>
-              No workspace file uploads or external service integrations. Avatar
-              image uploads are supported.
-            </li>
+            <li>Komets and remote sessions over SSH are experimental.</li>
           </ul>
         </div>
       </section>
       <section className="end-callout wrap">
-        <h2>See how the workspace feels.</h2>
+        <h2>Run it on your machine.</h2>
         <div>
           <p>
-            Explore the scripted demo in your browser. Real tools run in the
-            desktop app with your own Core and model.
+            With source access, two commands start the desktop app. Then open a
+            project folder, choose an agent and send a message.
           </p>
-          <Link className="site-button primary" href="/demo/" prefetch={false}>
-            Open the browser demo
+          <Link className="site-button primary" href="/download/">
+            Build from source
           </Link>
         </div>
       </section>

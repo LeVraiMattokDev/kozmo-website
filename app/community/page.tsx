@@ -3,7 +3,7 @@ import { SiteShell } from "../../components/SiteChrome";
 import { pageMetadata } from "../../lib/metadata";
 export const metadata = pageMetadata(
   "Community and source access",
-  "Kozmo’s repositories are currently private. Find the working demo, build documentation and architecture notes. No public community channel has been announced.",
+  "Kozmo’s source repository is currently private. Find the build guide, provider setup and security notes. No public community channel has been announced.",
   "/community/",
 );
 export default function Community() {
@@ -16,32 +16,34 @@ export default function Community() {
           taking shape.
         </h1>
         <p>
-          Kozmo is MIT licensed and in beta. Its source repositories are
-          currently private. No public community channel or contribution route
-          has been announced.
+          Kozmo is MIT licensed and in beta. Its source repository is currently
+          private. No public community channel or contribution route has been
+          announced.
         </p>
       </header>
       <div className="community-body wrap">
         <div className="community-statement">
           <h2>
             For now, <br />
-            come take a look.
+            read the docs.
           </h2>
           <p>
-            The demo is available without an account. The docs explain what the
-            product does today and what building it requires. Public source
-            access is not available yet.
+            The documentation explains what the desktop app does today, what it
+            needs to build and what is still missing. Public source access is
+            not available yet.
           </p>
         </div>
         <nav className="resource-links" aria-label="Explore Kozmo">
-          <Link href="/demo/" prefetch={false}>
+          <Link href="/features/">
             <span>
-              Try the browser demo
-              <small>Explore a sample workspace with scripted responses.</small>
+              See what Kozmo does
+              <small>
+                Sessions, review, Komets, automations and the inbox.
+              </small>
             </span>
             <span aria-hidden="true">↗</span>
           </Link>
-          <Link href="/docs/install/">
+          <Link href="/docs/build-from-source/">
             <span>
               Read the build guide
               <small>
@@ -50,19 +52,17 @@ export default function Community() {
             </span>
             <span aria-hidden="true">↗</span>
           </Link>
-          <Link href="/docs/architecture/">
+          <Link href="/docs/providers/">
             <span>
-              Understand the architecture
-              <small>
-                How the desktop, Core, providers and tools fit together.
-              </small>
+              Set up your agents
+              <small>The agent CLIs Kozmo runs and how they sign in.</small>
             </span>
             <span aria-hidden="true">↗</span>
           </Link>
           <Link href="/docs/security/">
             <span>
               Read the security notes
-              <small>Permissions, storage and the limits of approvals.</small>
+              <small>What runs where, and where your data is stored.</small>
             </span>
             <span aria-hidden="true">↗</span>
           </Link>

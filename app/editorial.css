@@ -1,5 +1,5 @@
 /*
-  A blue printed poster for a desktop bot team.
+  A blue printed poster for a desktop app for coding agents.
   Electric blue #2f3cff; paper #ffffff; ink #11121a; secondary #e2e5ff.
   Barlow Condensed carries the display; Inter carries explanations.
   Fixed colour, hairline rules, square edges, real product captures.
@@ -103,7 +103,7 @@
 .site-brand .k-logo {
   gap: 9px;
 }
-.site .header-demo {
+.site .header-cta {
   justify-self: end;
 }
 .site-button {
@@ -313,7 +313,7 @@
   padding-block-start: 5px;
   max-inline-size: 35em;
 }
-.site .bot-team {
+.site .komet-team {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   list-style: none;
@@ -322,35 +322,35 @@
   background: #fff;
   color: #11121a;
 }
-.bot-team li {
+.komet-team li {
   padding: 20px 26px 30px;
   min-inline-size: 0;
 }
-.bot-team li + li {
+.komet-team li + li {
   border-inline-start: 1px solid #2f3cff38;
 }
-.bot-portrait {
+.komet-portrait {
   block-size: 170px;
   display: grid;
   align-items: center;
   justify-items: start;
 }
-.bot-portrait svg {
+.komet-portrait svg {
   max-inline-size: 100%;
   block-size: auto;
 }
-.site .bot-team h3 {
+.site .komet-team h3 {
   font-size: 2.5rem;
   margin-block-end: 6px;
 }
-.bot-role {
+.komet-role {
   display: block;
   font-size: 0.75rem;
   color: #30334c;
   margin-block-end: 18px;
   font-weight: 500;
 }
-.site .bot-team p {
+.site .komet-team p {
   font-size: 0.8125rem;
   line-height: 1.65;
   color: #42455c;
@@ -421,8 +421,9 @@
 .story-wide {
   grid-column: 1 / -1;
 }
-.character-shot {
-  max-inline-size: 800px;
+.compact-shot {
+  max-inline-size: 560px;
+  margin-inline: auto;
   justify-self: center;
 }
 .approval-story {
@@ -855,80 +856,6 @@
   color: var(--muted);
 }
 
-/* Only the demo's outer frame is themed here. The app copy is intentionally separate. */
-.demo-page {
-  --font-body: var(--website-body), Inter, system-ui, sans-serif;
-  display: flex;
-  flex-direction: column;
-  block-size: 100dvh;
-  color: #fff;
-  background: #000;
-}
-.demo-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-shrink: 0;
-  min-block-size: 56px;
-  padding: 4px 20px;
-  background: #2f3cff;
-  color: #fff;
-  border-block-end: 1px solid #ffffff70;
-}
-.demo-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-block-size: 44px;
-  color: #fff;
-}
-.demo-note {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  margin: 0;
-  text-align: center;
-  color: #fff;
-}
-.demo-download {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 40px;
-  padding: 6px 14px;
-  border: 1px solid #ffffffb0;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-.demo-bar a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-.demo-stage {
-  flex: 1;
-  min-block-size: 0;
-}
-.demo-stage > .kozmo-workspace,
-.demo-stage .kd-embedded {
-  block-size: 100%;
-  border-radius: 0;
-}
-.demo-stage .workspace-loading {
-  block-size: 100%;
-  display: grid;
-  place-content: center;
-  font-size: 1rem;
-}
-.demo-noscript {
-  margin: 0;
-  padding: 24px;
-  background: #fff;
-  color: #11121a;
-}
-.demo-noscript a {
-  text-decoration: underline;
-}
-
 @media (max-width: 1100px) {
   .site {
     --gutter: 32px;
@@ -948,7 +875,7 @@
     grid-row: 2;
     gap: 4px 28px;
   }
-  .header-demo {
+  .header-cta {
     grid-column: 2;
     grid-row: 1;
   }
@@ -967,13 +894,13 @@
   .page-heading {
     gap: 40px;
   }
-  .bot-team li {
+  .komet-team li {
     padding-inline: 20px;
   }
-  .bot-portrait {
+  .komet-portrait {
     block-size: 140px;
   }
-  .bot-portrait svg {
+  .komet-portrait svg {
     inline-size: 120px;
   }
   .team-after {
@@ -1013,19 +940,19 @@
   .site h2 {
     font-size: 3.2rem;
   }
-  .site .bot-team {
+  .site .komet-team {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .bot-team li:nth-child(3) {
+  .komet-team li:nth-child(3) {
     border-inline-start: 0;
   }
-  .bot-team li:nth-child(n + 3) {
+  .komet-team li:nth-child(n + 3) {
     border-block-start: 1px solid #2f3cff38;
   }
-  .bot-portrait {
+  .komet-portrait {
     block-size: 150px;
   }
-  .bot-portrait svg {
+  .komet-portrait svg {
     inline-size: 140px;
   }
   .page-heading h1 {
@@ -1131,7 +1058,7 @@
     font-size: 0.625rem;
     letter-spacing: 0.09em;
   }
-  .site .header-demo {
+  .site .header-cta {
     min-block-size: 44px;
     padding: 10px 14px;
     font-size: 0.75rem;
@@ -1211,23 +1138,23 @@
   .section-heading > div {
     padding: 0;
   }
-  .bot-team li {
+  .komet-team li {
     padding: 12px 16px 24px;
   }
-  .bot-portrait {
+  .komet-portrait {
     block-size: 120px;
   }
-  .bot-portrait svg {
+  .komet-portrait svg {
     inline-size: 112px;
   }
-  .site .bot-team h3 {
+  .site .komet-team h3 {
     font-size: 2.25rem;
   }
-  .bot-role {
+  .komet-role {
     font-size: 0.6875rem;
     margin-block-end: 12px;
   }
-  .site .bot-team p {
+  .site .komet-team p {
     font-size: 0.75rem;
   }
   .team-after {
@@ -1397,20 +1324,6 @@
   .not-found > svg {
     display: none;
   }
-  .demo-bar {
-    flex-wrap: wrap;
-    gap: 0 12px;
-    padding: 4px 12px 8px;
-  }
-  .demo-note {
-    flex-basis: 100%;
-    order: 3;
-    font-size: 0.6875rem;
-    padding-block-start: 4px;
-  }
-  .demo-download {
-    min-block-size: 44px;
-  }
 }
 @media (forced-colors: active) {
   .site-button,
@@ -1422,9 +1335,4 @@
   .docs-sidebar a[aria-current] {
     border-color: LinkText;
   }
-}
-
-html:has(.demo-page) {
-  scrollbar-gutter: auto;
-  background: #000;
 }

@@ -37,12 +37,8 @@ export function Header() {
         <Link className="site-brand" href="/" aria-label="Kozmo home">
           <Logo size={32} />
         </Link>
-        <Link
-          className="site-button primary header-demo"
-          href="/demo/"
-          prefetch={false}
-        >
-          Open the demo
+        <Link className="site-button primary header-cta" href="/download/">
+          Build from source
         </Link>
       </header>
     </>
@@ -58,7 +54,7 @@ export function Footer() {
             <Logo size={32} />
           </Link>
           <p>
-            Your own team of AI bots.
+            A GUI for your coding agents.
             <br />
             On your desktop. With your accounts.
           </p>
@@ -68,9 +64,7 @@ export function Footer() {
             <span>Product</span>
             <Link href="/features/">Features</Link>
             <Link href="/download/">Build from source</Link>
-            <Link href="/demo/" prefetch={false}>
-              Browser demo
-            </Link>
+            <Link href="/docs/providers/">Supported agents</Link>
           </div>
           <div>
             <span>Project</span>
@@ -80,9 +74,9 @@ export function Footer() {
           </div>
           <div>
             <span>Your data</span>
-            <Link href="/docs/security/">Security</Link>
+            <Link href="/docs/security/">Security and storage</Link>
             <Link href="/privacy/">Privacy</Link>
-            <Link href="/docs/local/">Local storage</Link>
+            <Link href="/docs/kozmo-cloud/">Kozmo Cloud credits</Link>
           </div>
         </nav>
       </div>

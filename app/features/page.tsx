@@ -4,8 +4,8 @@ import { ProductFigure } from "../../components/ProductFigure";
 import { pageMetadata } from "../../lib/metadata";
 
 export const metadata = pageMetadata(
-  "What bots can do",
-  "Meet Kozmo’s chief of staff and specialist bots. Explore delegation, live browsing, memory, terminal commands, character editing and approval controls.",
+  "What Kozmo does",
+  "Sessions in tabs and split panes, Git worktrees, a file editor, diff review, source control, a terminal, notes, automations, an inbox for work items, Komets and Kozmo Cloud.",
   "/features/",
 );
 
@@ -14,190 +14,213 @@ export default function Features() {
     <SiteShell>
       <header className="page-heading wrap">
         <h1 id="content" tabIndex={-1}>
-          Give your bots
+          Your agents,
           <br />
-          real work.
+          in one workspace.
         </h1>
         <p>
-          A browser to look things up. A terminal to get things done. Memory to
-          keep the context. You choose the tools, and review the actions that
-          need approval.
+          Open a project, pick an agent and a model, and send a message. Kozmo
+          keeps the sessions, the files, the diffs and the Git history next to
+          each other, so you can follow the work and decide what to keep.
         </p>
       </header>
       <div className="feature-index wrap">
-        <a href="#tasks">Delegation</a>
-        <a href="#web">Browser</a>
-        <a href="#agents">Characters</a>
-        <a href="#tools">Approvals</a>
-        <a href="#memory">Memory & files</a>
-        <a href="#subscriptions">AI accounts</a>
+        <a href="#sessions">Sessions</a>
+        <a href="#review">Review & Git</a>
+        <a href="#komets">Komets</a>
+        <a href="#automations">Automations</a>
+        <a href="#inbox">Inbox</a>
+        <a href="#accounts">Accounts</a>
       </div>
-      <section className="feature-story wrap" id="tasks">
+      <section className="feature-story wrap" id="sessions">
         <div className="story-copy">
-          <h2>Kozmo keeps the team together.</h2>
+          <h2>Every tab is a session.</h2>
           <p>
-            Start a conversation with Kozmo. Your chief of staff can delegate a
-            bounded task to Atlas, Ada or Muse, run independent tasks in
-            parallel and combine their answers.
+            Open a project folder, choose an agent and send a message. Keep
+            conversations grouped by project, in folders if you like. Split
+            panes right or down to watch two sessions side by side.
           </p>
           <p>
-            Follow delegated work in the conversation and Tasks. Cancelling a
-            parent task also cancels its children. A specialist’s tools are
-            limited by both its own permissions and the parent’s.
+            Choose the model, reasoning effort and permission mode in the
+            composer. Mention files with <code>@</code>, run skills and slash
+            commands with <code>/</code>, and attach files or images.
           </p>
-          <Link className="text-link" href="/docs/bots/">
-            How the bots work together
+          <Link className="text-link" href="/docs/sessions/">
+            Projects and sessions
           </Link>
         </div>
         <div className="story-detail">
-          <h3>One brief, several specialists.</h3>
+          <h3>Supported agent CLIs.</h3>
           <dl className="capability-list">
             <div>
-              <dt>Atlas</dt>
-              <dd>Code, files and server work.</dd>
+              <dt>Agent CLIs</dt>
+              <dd>
+                Claude Code, Codex, Cursor, Grok Build, OpenCode, Antigravity,
+                Pi, omp, fx and Devin.
+              </dd>
             </div>
             <div>
-              <dt>Ada</dt>
-              <dd>Research and source comparisons.</dd>
+              <dt>Antigravity</dt>
+              <dd>Available on macOS and Linux only.</dd>
             </div>
             <div>
-              <dt>Muse</dt>
-              <dd>Writing and editing.</dd>
+              <dt>Kozmo Cloud</dt>
+              <dd>Optional paid models through a Kozmo account.</dd>
             </div>
           </dl>
-          <p>You can also talk to a specialist directly.</p>
+          <p>One is enough. Kozmo shows install help for the others.</p>
         </div>
-        <ProductFigure shot="delegation" className="story-wide" />
+        <ProductFigure shot="workspace" className="story-wide" />
       </section>
-      <section className="feature-story wrap" id="web">
-        <div className="story-copy">
-          <h2>Browse the actual website.</h2>
-          <p>
-            Each bot can have its own Chromium session. It can navigate, click,
-            type, scroll and read pages that run JavaScript. Open the Browser
-            panel to see the live page.
-          </p>
-          <p>
-            Take control to interact yourself. The bot waits until you select
-            Resume bot. Stop browser ends the session and clears its sign-ins.
-          </p>
-          <Link className="text-link" href="/docs/browser/">
-            Set up the live browser
-          </Link>
-        </div>
-        <div className="story-detail">
-          <h3>Know the boundaries.</h3>
-          <ul className="ruled-list">
-            <li>Install Chromium on the machine running Core.</li>
-            <li>Up to four separate bot browsers at a time.</li>
-            <li>No restored sessions after Core restarts.</li>
-            <li>Private network destinations and downloads are blocked.</li>
-            <li>
-              The separate page-reading tool can request private addresses with
-              approval.
-            </li>
-          </ul>
-        </div>
-        <ProductFigure shot="browser" className="story-wide" />
-      </section>
-      <section className="feature-story wrap" id="agents">
-        <div className="story-copy">
-          <h2>
-            Give each bot
-            <br />
-            its own character.
-          </h2>
-          <p>
-            Choose a shape, colour, expression and accessory. Or upload a PNG,
-            JPEG or WebP as its avatar. The app crops and resizes it on your
-            device. Image generation is not included.
-          </p>
-          <p>
-            Set its name, instructions and model separately. Appearance gives a
-            bot a familiar face; instructions tell it how to work.
-          </p>
-          <Link className="text-link" href="/docs/bots/">
-            Edit a bot
-          </Link>
-        </div>
-        <div className="story-detail">
-          <h3>Choose what it can use.</h3>
-          <p>
-            Memory, web browsing, terminal access and workspace files are
-            separate capabilities. Choose where terminal commands run: the Core
-            computer or a server over SSH.
-          </p>
-          <ProductFigure shot="capabilities" />
-        </div>
-        <ProductFigure shot="character" className="story-wide character-shot" />
-      </section>
-      <section className="approval-story wrap" id="tools">
+      <section className="approval-story wrap" id="review">
         <div className="section-heading">
           <h2>
-            Review the action
+            Review the change
             <br />
-            before it runs.
+            before it ships.
           </h2>
           <div>
             <p>
-              By default, terminal commands, file writes and live-browser tool
-              actions ask first. New memories always require approval. Each
-              request is shown in the conversation and can be approved once or
-              declined.
+              Each task can run in its own Git worktree, so parallel agents do
+              not edit the same checkout. The Changes panel lists modified
+              files. Open a diff, comment on a line to send it back to the chat,
+              then stage and commit.
             </p>
             <p>
-              Global tool policies can ask, allow or deny. A bot’s permission
-              setting can add further restrictions.
+              Switch or create branches, read the history graph, push, and
+              create, merge or close pull requests through the GitHub CLI.
             </p>
-            <Link className="text-link" href="/docs/agent-tools/">
-              Understand tools and approvals
+            <Link className="text-link" href="/docs/source-control/">
+              Worktrees and source control
             </Link>
           </div>
         </div>
-        <ProductFigure shot="approval" />
+        <ProductFigure shot="changes" />
         <p className="safety-note">
-          Approvals expire after five minutes. Approved shell commands are not
-          sandboxed.
+          Agents run as your user account. Kozmo adds no sandbox of its own.
         </p>
       </section>
-      <section className="feature-notes wrap" id="memory">
-        <div>
-          <h2>Context that stays with the bot.</h2>
+      <section className="feature-notes wrap" id="tools">
+        <div id="editor">
+          <h2>An editor when you need one.</h2>
           <p>
-            Each bot searches its own memory and proposes notes for you to
-            approve. Inspect, edit and delete those entries in Memory.
-          </p>
-        </div>
-        <div id="projects">
-          <h2>A place for the work.</h2>
-          <p>
-            Group conversations in projects with their own instructions and
-            assigned bots. Bots can list, read and search the configured Core
-            workspace. File writes are a separate capability.
+            Browse the project in Explorer, open files in editor tabs and save
+            them. Go to File and Find in Files work across the project.
           </p>
         </div>
         <div id="terminal">
           <h2>
-            A terminal here.
+            A terminal.
             <br />
-            Or on your server.
+            In the same window.
           </h2>
           <p>
-            Run one non-interactive command at a time, with a two-minute limit.
-            SSH uses your existing keys or SSH agent. It does not ask for a
-            password.
+            Open a terminal tab or the terminal dock for the project. It runs on
+            your machine with your shell.
           </p>
         </div>
-        <div id="chat">
-          <h2>Talk, then put it to work.</h2>
+        <div id="notes">
+          <h2>Notes and search.</h2>
           <p>
-            Choose a bot and model in the composer. Keep Tools on for tool use
-            in the conversation, or turn it off for plain chat. You can also
-            start an explicit task from Tasks.
+            Keep notes beside your sessions and mention them in a message.
+            Search finds files, conversations, messages and projects.
+          </p>
+        </div>
+        <div id="operator">
+          <h2>Let an agent drive Kozmo.</h2>
+          <p>
+            Start a message with <code>/operator</code> and the agent can open
+            sessions, split panes, manage worktrees and read your notes, in that
+            thread only.
           </p>
         </div>
       </section>
-      <section className="feature-story wrap" id="subscriptions">
+      <section className="feature-story wrap" id="komets">
+        <div className="story-copy">
+          <h2>
+            Komets look after
+            <br />
+            your projects.
+          </h2>
+          <p>
+            A Komet is an experimental agent of your own. It has its own
+            conversation, instructions and memory. Assign it projects and it can
+            see their sessions, notes and folders, start new sessions there and
+            hear back when they finish.
+          </p>
+          <p>
+            Habits are scheduled tasks you set up with a Komet. Choose what it
+            should do on each run and when the result is worth telling you
+            about.
+          </p>
+          <Link className="text-link" href="/docs/komets/">
+            Meet Komets
+          </Link>
+        </div>
+        <div className="story-detail">
+          <h3>Give it a face.</h3>
+          <p>
+            Three bodies, four faces, four colours and four accessories. Export
+            the preview as a PNG. Image uploads are not supported.
+          </p>
+          <ProductFigure shot="kometAvatar" />
+        </div>
+      </section>
+      <section className="feature-story wrap" id="automations">
+        <div className="story-copy">
+          <h2>Automations that run.</h2>
+          <p>
+            Schedule a prompt hourly, daily, on weekdays or weekly. Or trigger
+            it when a new issue or pull request appears in your inbox. Each run
+            opens a session with the agent, model and permission mode you chose.
+          </p>
+          <p>
+            Runs start while Kozmo is open. A run missed while the app was
+            closed can catch up within the grace window you set.
+          </p>
+          <Link className="text-link" href="/docs/automations/">
+            Set up an automation
+          </Link>
+        </div>
+        <ProductFigure shot="automations" />
+      </section>
+      <section className="feature-notes wrap" id="inbox">
+        <div>
+          <h2>Your work items, in an inbox.</h2>
+          <p>
+            Connect GitHub, GitLab, Jira, Linear or Azure DevOps. Read issues
+            and pull requests, comment, ask an agent about one or start work on
+            it in a project.
+          </p>
+        </div>
+        <div id="checks">
+          <h2>Pull request checks.</h2>
+          <p>
+            See the checks on your GitHub pull requests. When one fails, start a
+            session to repair it with the failure as context.
+          </p>
+        </div>
+        <div id="remote">
+          <h2>
+            Sessions on
+            <br />
+            another machine.
+          </h2>
+          <p>
+            Experimental: add a machine over SSH. Kozmo installs a small host
+            there and its sessions keep running when you close the desktop.
+          </p>
+        </div>
+        <div id="mobile">
+          <h2>Follow along on your phone.</h2>
+          <p>
+            A companion app pairs with the desktop. Read sessions, send
+            messages, start sessions and stop turns. It is built from source for
+            now.
+          </p>
+        </div>
+      </section>
+      <section className="feature-story wrap" id="accounts">
         <div className="story-copy">
           <h2>
             Your accounts.
@@ -205,40 +228,42 @@ export default function Features() {
             Your choice of model.
           </h2>
           <p>
-            Use an installed Codex, Claude Code or Gemini CLI through its
-            existing sign-in. Or configure OpenAI, Anthropic, Google, Ollama or
-            an OpenAI-compatible API.
+            Kozmo uses each CLI’s own sign-in or API key. Add several Claude
+            Code or Codex accounts and switch between them. Provider plans and
+            limits still apply.
           </p>
           <p>
-            Provider plans and limits still apply. Local Ollama and the official
-            CLIs are separate installations.
+            Kozmo Cloud is optional. Connect a Kozmo account to use paid models
+            in the same conversation, with the estimated credits shown before
+            you send.
           </p>
           <Link className="text-link" href="/docs/providers/">
-            Configure model access
+            Set up providers
           </Link>
         </div>
-        <div className="story-detail" id="automations">
+        <div className="story-detail" id="missing">
           <h3>What is still missing?</h3>
           <ul className="ruled-list">
-            <li>Automations are schedule drafts. Execution is not enabled.</li>
-            <li>
-              Workspace file uploads and external integrations are not
-              implemented.
-            </li>
             <li>No installer is published. Source access is private.</li>
-            <li>macOS and Windows still need live validation.</li>
+            <li>macOS and Windows have not been validated on real machines.</li>
+            <li>Automatic updates wait for signed releases.</li>
+            <li>
+              Komets and remote sessions are experimental. Remote projects have
+              no terminal, <code>@</code> mentions or <code>/operator</code>.
+            </li>
+            <li>The phone app needs your own Expo build.</li>
           </ul>
         </div>
       </section>
       <section className="end-callout wrap">
-        <h2>Try the workspace.</h2>
+        <h2>Build it and try it.</h2>
         <div>
           <p>
-            The web demo uses sample data and scripted responses. Real tools
-            need a connected Core and model.
+            Node.js, Rust and your platform’s Tauri prerequisites are all you
+            need, along with source access.
           </p>
-          <Link className="site-button primary" href="/demo/" prefetch={false}>
-            Open the browser demo
+          <Link className="site-button primary" href="/download/">
+            Build from source
           </Link>
         </div>
       </section>

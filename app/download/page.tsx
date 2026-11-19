@@ -1,33 +1,34 @@
 import Link from "next/link";
 import { SiteShell } from "../../components/SiteChrome";
 import { CodeBlock } from "../../components/CodeBlock";
+import { ProductFigure } from "../../components/ProductFigure";
 import { pageMetadata } from "../../lib/metadata";
 
 export const metadata = pageMetadata(
   "Run Kozmo",
-  "Kozmo is in beta with no published installer. Try the scripted browser demo, or read the source-build requirements for Linux, macOS and Windows.",
+  "Kozmo is in beta with no published installer. Build the desktop app from source on Linux, macOS or Windows with Node.js and Rust.",
   "/download/",
 );
 const platforms = [
   {
     name: "Linux",
-    status: "Tested development platform",
-    text: "Build with Node.js 26+, Rust and the Tauri prerequisites for your distribution.",
-    href: "/docs/install/#native",
-    action: "Read the Linux build steps",
+    status: "Tested platform",
+    text: "Build with Node.js 20+, Rust and the Tauri prerequisites. Setup scripts cover Debian, Ubuntu, Fedora and Enterprise Linux 10.",
+    href: "/docs/build-from-source/#linux",
+    action: "Read the Linux steps",
   },
   {
     name: "macOS",
-    status: "Live validation still needed",
-    text: "The source uses Tauri. Builds on real Macs still need validation before a release.",
-    href: "/docs/install/#platforms",
+    status: "Not yet validated",
+    text: "The app is built with Tauri and supports macOS. Builds on real Macs still need validation before a release.",
+    href: "/docs/build-from-source/#platforms",
     action: "Read the platform status",
   },
   {
     name: "Windows",
-    status: "Live validation still needed",
-    text: "The source uses Tauri. Builds on real Windows machines still need validation before a release.",
-    href: "/docs/install/#platforms",
+    status: "Not yet validated",
+    text: "The Windows build produces an NSIS installer. It still needs validation on real Windows machines before a release.",
+    href: "/docs/build-from-source/#platforms",
     action: "Read the platform status",
   },
 ];
@@ -36,18 +37,18 @@ export default function Download() {
     <SiteShell>
       <header className="page-heading wrap">
         <h1 id="content" tabIndex={-1}>
-          First, try it
+          Build it
           <br />
-          in your browser.
+          from source.
         </h1>
         <div>
           <p>
-            Kozmo is in beta. There is no published installer, and access to the
-            MIT-licensed source is currently private. The scripted demo is open
-            to everyone.
+            Kozmo is in beta. There is no published installer yet, and access to
+            the MIT-licensed source is currently private. With access, the
+            desktop app builds on Linux, macOS and Windows.
           </p>
-          <Link className="site-button primary" href="/demo/" prefetch={false}>
-            Open the browser demo
+          <Link className="site-button primary" href="/docs/build-from-source/">
+            Read the build guide
           </Link>
         </div>
       </header>
@@ -72,28 +73,33 @@ export default function Download() {
             the source?
           </h2>
           <p>
-            Install Node.js 26 or newer, npm, Rust and your platform’s Tauri
-            prerequisites. Run these commands from the application repository.
+            Install Node.js 20 or newer, a stable Rust toolchain and your
+            platform’s Tauri prerequisites. Run these commands from the root of
+            the application repository.
           </p>
           <p>
-            The native window starts its own Core and connects automatically.
-            Install and sign in to your preferred CLI separately, or configure
-            an API provider.
+            Then install and sign in to at least one agent CLI, such as Claude
+            Code or Codex. Open a project folder, choose that agent and send a
+            message.
           </p>
-          <Link className="text-link" href="/docs/install/">
-            Read the full build guide
+          <Link className="text-link" href="/docs/providers/">
+            Set up a provider
           </Link>
         </div>
         <div className="source-command">
           <span className="small-label">In the application source folder</span>
           <CodeBlock>
-            <code>{"npm ci\nnpm run desktop"}</code>
+            <code>{"npm ci\nnpm run tauri dev"}</code>
           </CodeBlock>
           <p>
             Source access is required. There is no public repository or download
-            link yet.
+            link yet. Automatic updates stay off until signed releases are
+            published.
           </p>
         </div>
+      </section>
+      <section className="home-product wrap" aria-label="What you will see">
+        <ProductFigure shot="workspace" />
       </section>
     </SiteShell>
   );
