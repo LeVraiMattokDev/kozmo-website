@@ -1,0 +1,205 @@
+/*
+  Operator console: the account pages' poster, rules and square edges, with
+  a narrower menu so tables get the width. Dialogs reuse the same fields.
+*/
+.admin-layout {
+  grid-template-columns: minmax(0, 0.32fr) minmax(0, 1fr);
+  gap: 64px;
+}
+.site .admin-main {
+  max-inline-size: none;
+}
+.admin-main .form-stack {
+  max-inline-size: 36rem;
+}
+
+/* Selects and text areas match the account inputs. */
+.field > select,
+.field > textarea {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--field);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.field > textarea {
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+}
+.site .field > select:focus-visible,
+.site .field > textarea:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.field > textarea[aria-invalid="true"] {
+  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+.admin-main .form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 24px 20px;
+}
+
+/* Filters above a report. */
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px 20px;
+  margin-block-end: 32px;
+}
+.admin-filters .field {
+  min-inline-size: min(100%, 12rem);
+}
+.admin-toolbar {
+  margin-block-end: 24px;
+}
+
+/* Identifiers and codes are shown whole and wrap anywhere. */
+.admin-id,
+.admin-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.data-table th .admin-id {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.admin-code {
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  color: #fff;
+  font-size: 0.9375rem;
+  word-break: normal;
+}
+.admin-wrap {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.data-table .admin-wrap {
+  min-inline-size: 12rem;
+}
+.tag.muted {
+  border-style: dashed;
+  color: var(--muted);
+}
+.data-table td .tag {
+  margin-inline-start: 0;
+}
+.cell-note {
+  display: block;
+}
+.data-table td.admin-actions {
+  white-space: nowrap;
+}
+.admin-actions .site-button + .site-button {
+  margin-inline-start: 8px;
+}
+.site .admin-subheading {
+  margin: 32px 0 12px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.site .admin-preview,
+.site .admin-warning {
+  margin: 0;
+  padding: 12px 14px;
+  border-inline-start: 3px solid #fff;
+  background: #ffffff0d;
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.site .admin-warning {
+  border-inline-start-color: var(--error);
+}
+.detail-list.compact > div {
+  grid-template-columns: 140px minmax(0, 1fr);
+  padding-block: 8px;
+}
+
+/* Modal dialogs on the same blue as the page. */
+.site-dialog {
+  inline-size: min(40rem, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: #2f3cff;
+  color: var(--muted);
+  overflow: auto;
+}
+.site-dialog::backdrop {
+  background: #0d0f12cc;
+}
+.site-dialog-body {
+  display: grid;
+  gap: 20px;
+  padding: 32px;
+}
+.site .site-dialog h2 {
+  margin: 0;
+  color: #fff;
+  font-family: var(--website-display, var(--font-display));
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.site-dialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.site-dialog .form-stack {
+  max-inline-size: none;
+}
+
+@media (max-width: 1100px) {
+  .admin-layout {
+    gap: 40px;
+  }
+}
+@media (max-width: 800px) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .site-dialog-body {
+    padding: 24px 16px;
+  }
+  .site .site-dialog h2 {
+    font-size: 1.5rem;
+  }
+  .detail-list.compact > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .data-table td.admin-actions {
+    white-space: normal;
+  }
+  .admin-actions .site-button {
+    margin-block: 4px;
+  }
+}
+@media (forced-colors: active) {
+  .field > select,
+  .field > textarea,
+  .site-dialog {
+    border-color: ButtonText;
+  }
+}
