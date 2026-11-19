@@ -71,7 +71,9 @@ export default function Home() {
           </p>
           <p>
             Each provider keeps its own sign-in, plan and usage limits. Kozmo
-            starts the CLI; it does not resell its access.
+            starts the CLI; it does not resell its access. On first launch, a
+            short setup finds the CLIs you have installed and opens your first
+            session.
           </p>
           <Link className="text-link" href="/docs/providers/">
             Set up a provider

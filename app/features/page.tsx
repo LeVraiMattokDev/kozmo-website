@@ -68,7 +68,10 @@ export default function Features() {
               <dd>Optional paid models through a Kozmo account.</dd>
             </div>
           </dl>
-          <p>One is enough. Kozmo shows install help for the others.</p>
+          <p>
+            One is enough. On first launch, a short setup finds the ones you
+            have and shows install help for the others.
+          </p>
         </div>
         <ProductFigure shot="workspace" className="story-wide" />
       </section>

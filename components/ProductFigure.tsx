@@ -29,6 +29,14 @@ const shots = {
     alt: "Settings, Providers page, listing Claude Code, Codex and Devin with their default accounts and an Add account button.",
     caption: "Kozmo uses the sign-ins of the agent CLIs you install.",
   },
+  setup: {
+    file: "setup.webp",
+    width: 1112,
+    height: 1346,
+    title: "The first-launch setup",
+    alt: "Set up Kozmo dialog, step 1 of 3, Agents on this computer. Claude Code and Codex are found, each with its sign-in command; eight other agents are folded away and Kozmo Cloud offers Sign in with browser.",
+    caption: "The first launch checks which agent CLIs are installed.",
+  },
   automations: {
     file: "automations.webp",
     width: 1798,

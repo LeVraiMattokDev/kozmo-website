@@ -19,7 +19,7 @@ export const docPages: DocPage[] = [
     slug: "getting-started",
     title: "Get started with Kozmo.",
     navTitle: "Getting started",
-    lead: "Build the desktop app, connect an agent CLI, open a project and send your first message.",
+    lead: "Build the desktop app, let the first-launch setup find your agent CLIs, open a project and send your first message.",
     group: "Start here",
     body: (
       <>
@@ -48,19 +48,46 @@ export const docPages: DocPage[] = [
           See <Link href="/docs/build-from-source/">Build from source</Link> for
           platform details and packages.
         </p>
-        <h2 id="provider">2. Connect an agent</h2>
+        <h2 id="setup">2. Follow the first-launch setup</h2>
         <p>
-          Install at least one supported agent CLI and sign in the way its maker
-          documents, for example <code>claude auth login</code> or{" "}
-          <code>codex login</code>. One provider is enough. Kozmo shows
-          installation help for the agents it cannot find.{" "}
-          <Link href="/docs/providers/">Provider setup</Link> lists each one.
+          The first time Kozmo starts with a new profile, it opens{" "}
+          <strong>Set up Kozmo</strong>. It takes three steps:
         </p>
-        <h2 id="first-session">3. Open a project and send a message</h2>
+        <ol>
+          <li>
+            <strong>Agents.</strong> Kozmo lists the supported agent CLIs it
+            finds on the computer, with the sign-in command for each one, such
+            as <code>claude auth login</code> or <code>codex login</code>. For
+            the others it shows the install command where the provider documents
+            one, or a link to the provider’s guide. Install one in a terminal,
+            then choose <strong>Check again</strong>. Kozmo checks that a CLI is
+            installed, not that you are signed in to it.
+          </li>
+          <li>
+            <strong>Project.</strong> Open the folder you want to work in.
+          </li>
+          <li>
+            <strong>Start.</strong> Kozmo opens a first session in that project
+            on an agent it found.
+          </li>
+        </ol>
+        <ProductFigure shot="setup" className="compact-shot" />
         <p>
-          Open a project folder, choose an agent and a model in the composer,
-          and send a message. Each tab is a session. Split panes to work with
-          sessions side by side.
+          One agent is enough. With none installed, you can still open a project
+          and use the editor, notes and terminal, or sign in to{" "}
+          <Link href="/docs/kozmo-cloud/">Kozmo Cloud</Link> to use paid models
+          instead. <strong>Skip setup</strong> closes it. Reopen it later with{" "}
+          <strong>Open setup</strong> in <strong>Settings → Providers</strong>{" "}
+          or <strong>Set up Kozmo</strong> in the command palette. A profile
+          that was already in use does not see it.{" "}
+          <Link href="/docs/providers/">Provider setup</Link> covers each
+          agent’s sign-in.
+        </p>
+        <h2 id="first-session">3. Send your first message</h2>
+        <p>
+          Choose a model in the composer and send a message. Each tab is a
+          session. Open more project folders from the sidebar, and split panes
+          to work with sessions side by side.
         </p>
         <ProductFigure shot="workspace" />
         <h2 id="next">Where to go next</h2>
@@ -103,6 +130,14 @@ export const docPages: DocPage[] = [
           sessions, then sign in. Kozmo runs the installed CLI or connects to
           its local server. If you use an environment variable for a key, export
           it in the environment that launches Kozmo or the CLI.
+        </p>
+        <p>
+          On a new profile, the{" "}
+          <Link href="/docs/#setup">first-launch setup</Link> shows which
+          supported CLIs are installed. Reopen it with{" "}
+          <strong>Open setup</strong> in <strong>Settings → Providers</strong>.
+          If you installed a CLI somewhere Kozmo does not look, set its path on
+          the same page.
         </p>
         <h2 id="supported">Supported agents</h2>
         <ul>
