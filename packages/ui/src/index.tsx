@@ -2,18 +2,12 @@
 import React, { useEffect, useRef, useId } from "react";
 import { X } from "lucide-react";
 
-// The Kozmo mascot: one shared silhouette; eye shapes give each Komet face its character.
-const mascotBody =
-  "M28 30 C80 35 134 42 181 69 C215 89 234 117 230 151 C225 192 191 220 150 220 C106 220 75 190 75 152 C75 142 78 132 81 125 L28 84 Q20 78 32 75 L65 70 L23 38 Q15 28 28 30 Z";
-const mascotEyes: Record<string, string> = {
-  general:
-    "M129 129 A12 12 0 0 1 153 129 V149 A12 12 0 0 1 129 149 Z M171 129 A12 12 0 0 1 195 129 V149 A12 12 0 0 1 171 149 Z",
-  research:
-    "M140 116 A19 19 0 1 1 140 154 A19 19 0 1 1 140 116 Z M184 116 A19 19 0 1 1 184 154 A19 19 0 1 1 184 116 Z",
-  code: "M140 112 L118 134 L140 156 L151 145 L140 134 L151 123 Z M176 112 L198 134 L176 156 L165 145 L176 134 L165 123 Z",
-  writing:
-    "M129 129 A12 12 0 0 1 153 129 V149 A12 12 0 0 1 129 149 Z M178 126 H193 A8 8 0 0 1 193 142 H178 A8 8 0 0 1 178 126 Z",
-};
+import { KOMET_BODIES, KOMET_FACES } from "./KometAvatar";
+
+export * from "./KometAvatar";
+
+// The Kozmo mascot: the Comet body; eye shapes give each Komet face its character.
+const mascotBody = KOMET_BODIES.comet.path;
 const wordmarkPaths = [
   "M8 8 H24 V70 L62 32 H85 L43 74 L93 124 H67 L24 81 V124 H8 Z",
   "M139 30 A35 48 0 1 1 139 126 A35 48 0 1 1 139 30 Z M139 46 A19 32 0 1 1 139 110 A19 32 0 1 1 139 46 Z",
@@ -31,9 +25,9 @@ export function Mascot({
   size?: number;
   className?: string;
 }) {
-  const eyes = Object.hasOwn(mascotEyes, kind)
-    ? mascotEyes[kind]
-    : mascotEyes.general;
+  const eyes = Object.hasOwn(KOMET_FACES, kind)
+    ? KOMET_FACES[kind as keyof typeof KOMET_FACES].path
+    : KOMET_FACES.general.path;
   return (
     <svg
       className={className}
