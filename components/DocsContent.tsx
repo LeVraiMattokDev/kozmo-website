@@ -3,11 +3,13 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { DocsNavigation } from "./DocsNavigation";
 import { CodeBlock } from "./CodeBlock";
+import { ProductFigure } from "./ProductFigure";
 import { SiteShell } from "./SiteChrome";
 
 export interface DocPage {
   slug: string;
   title: string;
+  navTitle: string;
   lead: string;
   group: string;
   body: ReactNode;
@@ -16,704 +18,756 @@ export const docPages: DocPage[] = [
   {
     slug: "getting-started",
     title: "Get started with Kozmo.",
-    lead: "Explore the demo, meet your bots and learn what you need to run the desktop app.",
+    navTitle: "Getting started",
+    lead: "Build the desktop app, connect an agent CLI, open a project and send your first message.",
     group: "Start here",
     body: (
       <>
         <div className="doc-note">
           Kozmo is in beta. There is no published installer, and source access
-          is currently private. The browser demo is open to everyone.
+          is currently private. Linux is the tested platform.
         </div>
-        <h2>Try the workspace first</h2>
+        <h2 id="what">What Kozmo is</h2>
         <p>
-          <Link href="/demo/" prefetch={false}>
-            Open the browser demo
-          </Link>
-          . You do not need an account or API key. Write a message, pick a bot
-          and send it. With Tools on, web-enabled bots can play a scripted
-          search and page read. Choose Atlas and ask it to run a command to try
-          approval. The demo does not call a model or execute tools.
+          Kozmo is a desktop app for the coding agents you already use. It opens
+          local projects and runs installed CLIs for Claude Code, Codex, Cursor,
+          Grok Build, OpenCode, Antigravity, Pi, omp, fx and Devin. The models
+          come from your own provider sign-ins. Kozmo Cloud adds optional paid
+          models through a Kozmo account.
         </p>
+        <h2 id="build">1. Build the app</h2>
         <p>
-          The demo saves its records in this browser when local storage is
-          available. Use sample content. It does not include the desktop’s live
-          browser or character editor yet.
+          With source access, install Node.js 20 or newer, a stable Rust
+          toolchain and your platform’s Tauri prerequisites. Then, from the root
+          of the application repository:
         </p>
-        <h2>Meet your team</h2>
+        <CodeBlock>
+          <code>{"npm ci\nnpm run tauri dev"}</code>
+        </CodeBlock>
         <p>
-          Kozmo is the default bot in the desktop app. It acts as chief of
-          staff: it can delegate to Atlas for code and servers, Ada for
-          research, and Muse for writing. It follows their tasks and combines
-          their results. You can talk to the specialists directly too.
+          See <Link href="/docs/build-from-source/">Build from source</Link> for
+          platform details and packages.
         </p>
+        <h2 id="provider">2. Connect an agent</h2>
         <p>
-          Under <strong>Your bots</strong>, edit a bot’s instructions, model,
-          tools and character. Projects group conversations with their own
-          instructions and assigned bots. Memory lets you inspect and edit each
-          bot’s saved notes.
+          Install at least one supported agent CLI and sign in the way its maker
+          documents, for example <code>claude auth login</code> or{" "}
+          <code>codex login</code>. One provider is enough. Kozmo shows
+          installation help for the agents it cannot find.{" "}
+          <Link href="/docs/providers/">Provider setup</Link> lists each one.
         </p>
-        <h2>Run the desktop app</h2>
+        <h2 id="first-session">3. Open a project and send a message</h2>
         <p>
-          If you have source access, follow the{" "}
-          <Link href="/docs/install/">build guide</Link>. The native app starts
-          Core automatically. Core is the service that stores the workspace and
-          runs models and tools. You can run it on your computer or{" "}
-          <Link href="/docs/connection/">host it on a server</Link>.
+          Open a project folder, choose an agent and a model in the composer,
+          and send a message. Each tab is a session. Split panes to work with
+          sessions side by side.
         </p>
-        <p>
-          Connect an installed Codex, Claude Code or Gemini CLI through its
-          existing sign-in, or configure an API provider. Provider eligibility,
-          model availability and usage limits still apply.
-        </p>
-        <h2>Give a bot work</h2>
-        <p>
-          In a connected conversation, choose a bot and model and keep{" "}
-          <strong>Tools</strong> on. The bot can use its enabled browser,
-          terminal, file and memory tools. Turn Tools off for plain chat. You
-          can also start an explicit task from Tasks.
-        </p>
-        <p>
-          Commands, file writes and live-browser tool actions ask first by
-          default. New memories always need approval. Review the payload in the
-          conversation before approving. Cancelling a parent task also cancels
-          its children.
-        </p>
-        <h2>Know what is missing</h2>
-        <p>
-          Automations are saved schedule drafts and do not execute. Workspace
-          file uploads and external service integrations are not implemented.
-          Linux is the tested development platform; macOS and Windows need live
-          validation.
-        </p>
-        <h2>Useful shortcuts</h2>
+        <ProductFigure shot="workspace" />
+        <h2 id="next">Where to go next</h2>
         <ul>
           <li>
-            <code>Ctrl / ⌘ N</code> starts a new conversation.
+            <Link href="/docs/sessions/">Projects and sessions</Link>: tabs,
+            panes, permission modes, skills and the command palette.
           </li>
           <li>
-            <code>Ctrl / ⌘ K</code> opens workspace search.
+            <Link href="/docs/source-control/">
+              Worktrees and source control
+            </Link>
+            : parallel tasks, branches, commits and pull requests.
           </li>
           <li>
-            On desktop, Enter sends; Shift Enter adds a line. On touch devices,
-            use the Send button.
+            <Link href="/docs/komets/">Komets</Link>: experimental agents that
+            work across your projects.
           </li>
         </ul>
-      </>
-    ),
-  },
-  {
-    slug: "bots",
-    title: "Meet and edit your bots.",
-    lead: "Start with a chief of staff and three specialists. Make their instructions, tools and characters your own.",
-    group: "Start here",
-    body: (
-      <>
-        <h2>Kozmo is your chief of staff</h2>
+        <h2 id="missing">Know what is missing</h2>
         <p>
-          Kozmo is the default bot for new conversations. It is instructed to
-          own the request, delegate bounded work to eligible specialists and
-          deliver a combined response. It can start up to three independent
-          delegated tasks in one request, subject to the configured limits.
-        </p>
-        <ul>
-          <li>
-            <strong>Atlas:</strong> code and server work.
-          </li>
-          <li>
-            <strong>Ada:</strong> research and source comparisons.
-          </li>
-          <li>
-            <strong>Muse:</strong> writing and editing.
-          </li>
-        </ul>
-        <p>
-          Delegated work appears in the conversation and Tasks. A child can use
-          only tools allowed by both its own policy and its ancestors. A parent
-          waits for its children; cancelling it cancels them. Model instructions
-          guide the work, but do not guarantee that a particular task succeeds.
-        </p>
-        <h2>Change a bot’s brief</h2>
-        <p>
-          Open <strong>Your bots</strong> and edit a bot. Choose its name,
-          description, instructions and model. Select its memory, web, terminal
-          and workspace capabilities. File writing is separate from reading.
-          Review its delegation and approval settings before giving it access.
-        </p>
-        <h2>Make its character recognisable</h2>
-        <p>
-          The Character editor offers a shape, colour, expression and accessory.
-          Upload a PNG, JPEG or WebP under 5 MB if you prefer an image. It is
-          centre-cropped and resized to 256 × 256 pixels on the device before
-          being stored with the bot.
-        </p>
-        <p>
-          Choose <strong>Use character instead</strong> to return from an
-          uploaded image to the character. Image generation is not included.
-        </p>
-        <div className="doc-note">
-          The public demo has an earlier copy of the workspace. The live browser
-          and character editor are desktop features and are not present in that
-          demo yet.
-        </div>
-      </>
-    ),
-  },
-  {
-    slug: "agent-tools",
-    title: "Tools and approvals.",
-    lead: "Choose what each bot can use, where commands run and which actions must wait for you.",
-    group: "Start here",
-    body: (
-      <>
-        <h2>Enable tools for the job</h2>
-        <p>
-          Open <strong>Your bots</strong> and edit a bot. Enable the
-          capabilities it needs. In a conversation, keep the{" "}
-          <strong>Tools</strong> switch on to run the tool loop. Turn it off for
-          plain chat. Tools execute in Core, with Core’s operating-system
-          permissions.
-        </p>
-        <ul>
-          <li>
-            <strong>Memory:</strong> search its own notes and propose new
-            entries.
-          </li>
-          <li>
-            <strong>Web:</strong> search, read page text or use a live Chromium
-            session. See <Link href="/docs/browser/">Live browser</Link>.
-          </li>
-          <li>
-            <strong>Terminal:</strong> run one non-interactive command on the
-            Core computer or an SSH server. Each command has a two-minute limit
-            and bounded output.
-          </li>
-          <li>
-            <strong>Workspace files:</strong> list, read and search files inside
-            Core’s configured workspace. Enable file writing separately.
-          </li>
-        </ul>
-        <h2>What asks first?</h2>
-        <p>
-          With <strong>Ask before risky actions</strong>, terminal commands,
-          file writes and live-browser tool actions wait for approval. A private
-          address requested through the text page reader asks too. A new memory
-          always requires approval, even when other tool policies allow actions.
-        </p>
-        <p>
-          The request shows the exact command, file, URL or browser action. You
-          can approve it once or decline. It expires after five minutes. Core
-          binds the approval to that action; it cannot be reused.
-        </p>
-        <p>
-          Public search, text page reads and file reads normally run without
-          asking. In <strong>Tools and permissions</strong>, a global tool
-          policy can ask, allow or deny. A bot can add restrictions.{" "}
-          <strong>Follow tool policies only</strong> removes its extra risk
-          check; <strong>Never use tools</strong> disables its tools.
-        </p>
-        <div className="doc-note">
-          The live browser blocks private destinations and downloads. Approval
-          does not unlock those destinations. Only the separate text page reader
-          supports approved private-address requests.
-        </div>
-        <h2>Run commands over SSH</h2>
-        <p>
-          Choose <strong>Server or VPS (SSH)</strong> in the bot’s Terminal
-          capability. Enter its host, user, port and optional working folder.
-          Core uses <code>ssh -o BatchMode=yes</code> with existing keys or the
-          SSH agent on the Core machine. It never asks for or stores a password.
-        </p>
-        <p>
-          Configure and test your keys first. A new host key is accepted on
-          first connection and checked afterwards. When Core runs remotely,
-          “this computer” means the Core server, not your desktop.
-        </p>
-        <h2>Understand the boundary</h2>
-        <p>
-          Workspace file tools reject paths outside their configured folder and
-          symlink components. Shell commands have no equivalent workspace
-          sandbox. An approved command can do anything Core’s operating-system
-          user can do, locally or on the SSH server.
-        </p>
-        <p>
-          Pages and tool output are untrusted data. A model can still be
-          influenced by instructions in them. Read commands before approving
-          them, and check results. Task budgets limit execution; they are not
-          exact token or spending caps.
-        </p>
-      </>
-    ),
-  },
-  {
-    slug: "browser",
-    title: "Use the live browser.",
-    lead: "Watch a bot navigate a real website, take control when you need to and hand it back.",
-    group: "Start here",
-    body: (
-      <>
-        <h2>Install Chromium beside Core</h2>
-        <p>
-          Install Chromium on the machine running Core. Core looks for{" "}
-          <code>chromium</code> on its PATH. Set <code>KOZMO_CHROMIUM</code> to
-          the executable path if needed. Chromium’s sandbox remains enabled.
-          Remote Core opens browsers on the server.
-        </p>
-        <h2>Watch and take control</h2>
-        <ol>
-          <li>
-            Open <strong>Browser</strong> in the desktop workspace and choose a
-            bot.
-          </li>
-          <li>
-            The panel shows its live page. Each bot has a separate temporary
-            Chromium profile.
-          </li>
-          <li>
-            Select <strong>Take control</strong> before clicking the page,
-            navigating or typing into a focused field. The bot waits while you
-            control it.
-          </li>
-          <li>
-            Select <strong>Resume bot</strong> to return control.
-          </li>
-          <li>
-            Select <strong>Stop browser</strong> to end the session and clear
-            its sign-ins.
-          </li>
-        </ol>
-        <p>
-          Closing the panel leaves the browser running until it is stopped or
-          Core shuts down. Up to four bot browsers can be open at once. Sessions
-          are not restored after a Core restart.
-        </p>
-        <h2>What bots can do</h2>
-        <p>
-          The browser can navigate, click, type, send supported keys, scroll and
-          read visible page text and controls. Websites can run JavaScript and
-          keep cookies during the session. Bot browser actions follow tool
-          permissions and ask first under the default risk policy.
-        </p>
-        <p>
-          Private network destinations and downloads are blocked. Do not expect
-          a browser session to keep your sign-ins after you stop it.
-        </p>
-        <h2>Search and text reading still exist</h2>
-        <p>
-          <code>web_search</code> uses DuckDuckGo’s HTML search.{" "}
-          <code>web_fetch</code> returns one page’s text and links, without
-          JavaScript or a cookie session. It limits responses to 2 MB, uses a
-          20-second timeout and rechecks redirects.
-        </p>
-        <p>
-          The text reader can request a private address with approval under the
-          default policy. That is separate from the live browser’s stricter
-          destination rules.
-        </p>
-        <div className="doc-note">
-          The website demo plays scripted tool activity. It does not launch
-          Chromium, contact searched pages or sign you in to websites.
-        </div>
-      </>
-    ),
-  },
-  {
-    slug: "subscriptions",
-    title: "Connect your AI accounts.",
-    lead: "Use an installed Codex, Claude Code or Gemini CLI through the sign-in you already have.",
-    group: "Start here",
-    body: (
-      <>
-        <h2>Sign in on the Core machine</h2>
-        <p>
-          Install and sign in to the official CLI on the computer that runs
-          Core. The CLI owns its sign-in; do not paste subscription credentials
-          into Kozmo.
-        </p>
-        <ul>
-          <li>
-            <a href="https://developers.openai.com/codex/auth/">
-              Codex authentication
-            </a>
-          </li>
-          <li>
-            <a href="https://code.claude.com/docs/en/authentication">
-              Claude Code authentication
-            </a>
-          </li>
-          <li>
-            <a href="https://geminicli.com/docs/get-started/authentication/">
-              Gemini CLI authentication
-            </a>
-          </li>
-        </ul>
-        <p>
-          Open <strong>Settings → Subscriptions</strong>. Check the detected
-          CLIs and choose the one to use. Installation and sign-in checks are
-          shown separately. A sign-in that cannot be checked without a request
-          is reported as unverified.
-        </p>
-        <div className="doc-note">
-          Your plan’s eligibility, model access and usage limits still apply.
-          CLI requests follow that CLI’s configuration. An API key and a
-          consumer subscription have separate billing rules.
-        </div>
-        <h2>Connect Core</h2>
-        <p>
-          The native app starts and connects to Core automatically. For a source
-          frontend in a browser, start Core in a separate terminal:
-        </p>
-        <CodeBlock>
-          <code>npm run dev:core</code>
-        </CodeBlock>
-        <p>
-          The terminal prints its loopback address and the path to a private{" "}
-          <code>session-token</code> file. Read the token locally and enter it
-          under <strong>Settings → Backend connection</strong>. Keep it private.
-        </p>
-        <h2>Chat or use tools</h2>
-        <p>
-          Choose a bot and a connected model. With Tools on, the conversation
-          runs Core’s task loop, including enabled tools and delegation. Tools
-          off is a plain text chat. The official CLIs use their configured
-          default models.
-        </p>
-        <p>
-          Use the native app or local development frontend for HTTP loopback
-          Core. A hosted HTTPS page may be blocked from contacting a local HTTP
-          service. The scripted website demo does not use your subscription.
-        </p>
-      </>
-    ),
-  },
-  {
-    slug: "install",
-    title: "Build the desktop app.",
-    lead: "For people with source access: requirements, development commands and the current platform status.",
-    group: "Start here",
-    body: (
-      <>
-        <div className="doc-note">
-          No installer is published. The repositories are currently private.
-          These commands assume you already have a copy of the application
-          source. Everyone can{" "}
-          <Link href="/demo/" prefetch={false}>
-            try the browser demo
-          </Link>
-          .
-        </div>
-        <h2 id="native">Open a native window</h2>
-        <p>
-          Install Node.js 26 or newer, npm, Rust and the{" "}
-          <a href="https://v2.tauri.app/start/prerequisites/">
-            Tauri prerequisites
-          </a>{" "}
-          for your operating system. From the application repository:
-        </p>
-        <CodeBlock>
-          <code>{"npm ci\nnpm run desktop"}</code>
-        </CodeBlock>
-        <p>
-          This builds the Core sidecar and opens the native window. The app
-          starts Core on an available loopback port, connects automatically and
-          saves the workspace in the platform’s application data directory.
-        </p>
-        <h2>Run the development frontend</h2>
-        <p>After installing dependencies, run these in separate terminals:</p>
-        <CodeBlock>
-          <code>{"npm run dev:core\nnpm run dev:desktop"}</code>
-        </CodeBlock>
-        <p>
-          Open <code>http://127.0.0.1:1420</code>. Enter Core’s address and
-          session token in Settings → Backend connection.
-        </p>
-        <h2>Build a native bundle</h2>
-        <CodeBlock>
-          <code>npm run desktop:build</code>
-        </CodeBlock>
-        <p>
-          The bundle includes Core and its Node runtime. An installed build does
-          not need a separate Node installation. The official CLIs and Chromium
-          remain separate installations.
-        </p>
-        <h2 id="platforms">Platform status</h2>
-        <p>
-          Linux is the tested development platform. macOS and Windows still need
-          live validation. No installer is published, and signing, notarisation
-          and automatic updates are not configured. Do not infer release support
-          from Tauri’s platform list.
-        </p>
-        <h2>Check your changes</h2>
-        <CodeBlock>
-          <code>{"npm run check\nnpm run build"}</code>
-        </CodeBlock>
-        <p>
-          In the app repository, these run TypeScript, ESLint and tests, then
-          compile the frontend and Core. They do not create a native installer.
-          Use <code>desktop:build</code> for a bundle.
-        </p>
-        <h2>The website is separate</h2>
-        <p>
-          From the website source, use <code>npm ci</code> and{" "}
-          <code>npm run dev</code> for port 3000. Its <code>npm run build</code>{" "}
-          exports static files into <code>out/</code>. Hosting those files does
-          not deploy Core.
-        </p>
-      </>
-    ),
-  },
-  {
-    slug: "connection",
-    title: "Connect to Core.",
-    lead: "Use the local service or connect your desktop to a Core you host over HTTPS.",
-    group: "Your Core",
-    body: (
-      <>
-        <h2>Choose the machine that does the work</h2>
-        <p>
-          Core runs models and tools and stores workspace records. The native
-          app starts a bundled local Core automatically. A remote Core does that
-          work on the server, including local terminal commands and Chromium
-          sessions. Kozmo does not provide a hosted Core service.
-        </p>
-        <ol>
-          <li>
-            Open <strong>Settings → Backend connection</strong>.
-          </li>
-          <li>
-            Choose <strong>On this computer</strong> or{" "}
-            <strong>On your server</strong>.
-          </li>
-          <li>Enter the base URL and private access token.</li>
-          <li>
-            Select <strong>Test connection</strong> to check the API, then{" "}
-            <strong>Connect to Core</strong>.
-          </li>
-        </ol>
-        <p>
-          Remote addresses require HTTPS. HTTP is accepted for loopback, such as{" "}
-          <code>http://127.0.0.1:8080</code>. Embedded URL credentials are
-          rejected. Tokens stay in frontend memory for the session and are
-          cleared on disconnect.
-        </p>
-        <h2>Remote configuration</h2>
-        <p>
-          Put Core behind an HTTPS reverse proxy. Configure{" "}
-          <code>KOZMO_PUBLIC_HOST</code>, a private{" "}
-          <code>KOZMO_CORE_TOKEN</code> and <code>KOZMO_TRUST_PROXY=true</code>.
-          Restrict direct access to Core’s port. Set{" "}
-          <code>KOZMO_TRUSTED_PROXY_ADDRESSES</code> for the exact proxy peers
-          and <code>KOZMO_ALLOWED_ORIGINS</code> for intended frontends.
-        </p>
-        <p>
-          The service is for one trusted owner, without multi-user accounts or
-          tenant isolation. A bearer token authorises access to the workspace.
-          Protect it as a secret.
-        </p>
-        <h2>Compatibility</h2>
-        <p>
-          The client checks <code>GET /v1/status</code> for API version 1. A
-          health endpoint alone is insufficient: a compatible backend must
-          implement the shared resource and stream types. The application’s{" "}
-          <code>docs/API.md</code> is the contract.
-        </p>
-        <h2>Troubleshooting</h2>
-        <ul>
-          <li>Check the address, access token and that Core is running.</li>
-          <li>Use a valid HTTPS certificate remotely.</li>
-          <li>Allow the frontend’s exact origin in the Core configuration.</li>
-          <li>
-            Use the native app or local frontend if a hosted page blocks HTTP
-            loopback.
-          </li>
-        </ul>
-        <p>
-          See <Link href="/docs/docker/">Docker deployment</Link> for the
-          included server setup.
-        </p>
-      </>
-    ),
-  },
-  {
-    slug: "local",
-    title: "Keep Core on your computer.",
-    lead: "Understand local storage, workspace files and which requests can still leave your machine.",
-    group: "Your Core",
-    body: (
-      <>
-        <h2>Local app, local runtime</h2>
-        <p>
-          The native desktop starts Core on loopback. Core handles providers,
-          tasks, approvals, browser sessions and storage. The desktop sends
-          authenticated requests to it. A standalone source Core is started with{" "}
-          <code>npm run dev:core</code>.
-        </p>
-        <h2>Storage locations</h2>
-        <p>
-          The native app uses its platform application data directory, with task
-          files under <code>files/</code>. The source launcher defaults to{" "}
-          <code>~/.local/share/kozmo</code>. Set <code>KOZMO_DATA_DIR</code> to
-          change it and <code>KOZMO_WORKSPACE_DIR</code> to choose the file-tool
-          workspace.
-        </p>
-        <p>
-          The source launcher writes a private <code>session-token</code> file.
-          Native startup passes its token through a private pipe. Frontend
-          access tokens stay in memory.
-        </p>
-        <h2>Local does not mean offline</h2>
-        <p>
-          Core can send conversation context to a remote provider. Web search
-          and browsing contact websites. Local model inference requires a
-          separately installed runtime such as Ollama. Kozmo does not bundle
-          model weights.
-        </p>
-        <h2>Keep file access deliberate</h2>
-        <p>
-          File tools stay within the configured workspace and reject path
-          traversal and symlink components. These boundaries are not a sandbox
-          for shell commands, which run with Core’s operating-system
-          permissions.
-        </p>
-        <p>
-          Keep untrusted concurrent writers out of the same workspace. File
-          checks cannot prevent every race with another local process. Workspace
-          file uploads are not available.
-        </p>
-        <h2>Back up the complete workspace</h2>
-        <p>
-          Stop Core before copying data. Keep the data directory, including{" "}
-          <code>workspace.json</code> and <code>credentials.key</code>, together
-          with the configured file workspace. Conversations and output are
-          plaintext; protect backups.
-        </p>
-        <p>
-          After a restart, active tasks become interrupted and pending approvals
-          expire. Nothing resumes automatically. Inspect existing effects before
-          retrying the parent task.
-        </p>
-      </>
-    ),
-  },
-  {
-    slug: "docker",
-    title: "Deploy Core with Docker.",
-    lead: "Build the included image and connect through an authenticated HTTPS proxy.",
-    group: "Your Core",
-    body: (
-      <>
-        <p>
-          The application source includes a Dockerfile, Compose configuration
-          and Caddy proxy. No published container image or hosted service is
-          supplied. Source access is required.
-        </p>
-        <h2>Prepare the deployment</h2>
-        <CodeBlock>
-          <code>
-            {
-              "cp deploy/compose.env.example .env\nchmod 600 .env\n# Edit .env with your domain and a private random token\ndocker compose config --quiet\ndocker compose up --build -d"
-            }
-          </code>
-        </CodeBlock>
-        <p>
-          Use a random token of at least 32 characters. Keep{" "}
-          <code>KOZMO_BIND_ADDRESS=127.0.0.1</code> while preparing the
-          deployment. Compose binds the proxy to host loopback by default; Core
-          has no publicly mapped HTTP port.
-        </p>
-        <p>
-          Public HTTPS needs DNS, a certificate, a firewall and an intentional
-          bind-address change. Restrict Core’s origin port and configure trusted
-          proxy peers and frontend origins. The application’s{" "}
-          <code>docs/HOSTING.md</code> lists the complete settings.
-        </p>
-        <h2>Models and browsers</h2>
-        <p>
-          The image does not include the official provider CLIs or their
-          sign-ins. Configure direct API providers or prepare a CLI installation
-          separately. The live browser requires Chromium on the Core machine; do
-          not assume it is included in this image.
-        </p>
-        <p>
-          Provider endpoints allow public HTTPS and explicit loopback. Private
-          remote addresses are rejected, including private LAN and container
-          addresses. Another container’s model endpoint is not automatically
-          supported.
-        </p>
-        <h2>Keep the data</h2>
-        <p>
-          Named volumes retain Core records, encrypted provider keys, workspace
-          files and Caddy state. Stop Core before backup. Preserve the whole
-          data volume, including <code>credentials.key</code>, and the separate
-          file-workspace volume. Do not use <code>docker compose down -v</code>{" "}
-          if you need to retain them.
-        </p>
-        <h2>Connect your desktop</h2>
-        <p>
-          Enter the public HTTPS URL and private token under Settings → Backend
-          connection. See <Link href="/docs/connection/">Connect to Core</Link>.
-          This is a single-owner service, without tenant isolation.
+          macOS and Windows have not been validated on real machines yet.
+          Automatic updates stay off until signed releases are published. Komets
+          and remote sessions are experimental. Kozmo is still early; if
+          something breaks, expect rough edges.
         </p>
       </>
     ),
   },
   {
     slug: "providers",
-    title: "Configure model APIs.",
-    lead: "Use an API key or a local model runtime. Core makes provider requests and stores the credentials.",
-    group: "Configuration",
+    title: "Set up your agents.",
+    navTitle: "Providers",
+    lead: "Kozmo runs the agent CLIs installed on your machine. The sign-in you choose decides which account, limits and billing apply.",
+    group: "Start here",
     body: (
       <>
         <p>
-          Core supports OpenAI, Anthropic, Google, Ollama and OpenAI-compatible
-          APIs. For subscription accounts, follow{" "}
-          <Link href="/docs/subscriptions/">Connect your AI accounts</Link>.
+          Install at least one supported agent on the machine that runs your
+          sessions, then sign in. Kozmo runs the installed CLI or connects to
+          its local server. If you use an environment variable for a key, export
+          it in the environment that launches Kozmo or the CLI.
         </p>
-        <h2>Configure a provider</h2>
-        <ol>
-          <li>Connect to your Core.</li>
+        <h2 id="supported">Supported agents</h2>
+        <ul>
           <li>
-            Open <strong>Settings → AI providers</strong> and select{" "}
-            <strong>Configure</strong>.
+            <strong>Claude Code.</strong> Run <code>claude auth login</code>, or
+            set <code>ANTHROPIC_API_KEY</code> for direct API billing.
           </li>
           <li>
-            Enter the API key if needed. Ollama does not require one in the
-            form.
+            <strong>Codex.</strong> Run <code>codex login</code> with an
+            eligible ChatGPT account, or <code>codex login --with-api-key</code>{" "}
+            for OpenAI Platform billing.
           </li>
           <li>
-            For Ollama or a compatible API, enter a base URL Core can reach.
+            <strong>Cursor CLI.</strong> Run <code>agent login</code>, or set{" "}
+            <code>CURSOR_API_KEY</code>.
           </li>
           <li>
-            Select <strong>Save to Core</strong>.
+            <strong>Grok Build.</strong> Run <code>grok login --oauth</code>, or
+            set <code>XAI_API_KEY</code>.
           </li>
-        </ol>
+          <li>
+            <strong>OpenCode.</strong> Run <code>opencode auth login</code> and
+            choose a model provider.
+          </li>
+          <li>
+            <strong>Antigravity.</strong> macOS and Linux only. Run{" "}
+            <code>agy</code> to sign in with an eligible Google account.
+          </li>
+          <li>
+            <strong>Pi</strong> and <strong>omp.</strong> Use{" "}
+            <code>/login</code> inside the CLI to choose a provider and
+            credential.
+          </li>
+          <li>
+            <strong>fx.</strong> Kozmo’s sign-in action runs{" "}
+            <code>fx login vercel</code>. An AI Gateway key also works.
+          </li>
+          <li>
+            <strong>Devin CLI.</strong> Run <code>devin auth login</code> with
+            an account that has CLI access.
+          </li>
+        </ul>
         <p>
-          Keys go through the authenticated connection to Core. They are
-          encrypted in Core’s data directory and are not saved with browser
-          preferences. Protect both the stored data and{" "}
-          <code>credentials.key</code>.
+          Follow each maker’s installation guide for platform requirements. A
+          plan’s eligibility for a given CLI is set by its provider, not by
+          Kozmo.
         </p>
-        <h2>Choose a model</h2>
+        <h2 id="accounts">Several accounts</h2>
         <p>
-          Use a model ID your configured provider supports. Choose the
-          conversation model in the composer or Settings → Models. Set a bot’s
-          model in its editor. Official CLIs use their configured defaults.
+          In <strong>Settings → Providers</strong>, add separate accounts for
+          Claude Code and Codex. Each named profile keeps its own credential
+          store, and Kozmo clears an inherited API key for those profiles.
+          Switch accounts from the usage control in the footer, which also shows
+          your usage windows and reset times.
+        </p>
+        <ProductFigure shot="providers" />
+        <h2 id="default">Default model</h2>
+        <p>
+          The model picker starts with your current provider and can list the
+          other enabled providers. <strong>Use by default</strong> sets the
+          starting model for new conversations.
+        </p>
+        <h2 id="cloud">Kozmo Cloud</h2>
+        <p>
+          When your Kozmo account can use a paid model, it also appears in the
+          picker under <strong>Kozmo Cloud</strong>. See{" "}
+          <Link href="/docs/kozmo-cloud/">Kozmo Cloud and credits</Link>.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "sessions",
+    title: "Projects and sessions.",
+    navTitle: "Projects and sessions",
+    lead: "Open a project folder, work in tabs and panes, and choose how much an agent may do on its own.",
+    group: "Using Kozmo",
+    body: (
+      <>
+        <h2 id="projects">Projects</h2>
+        <p>
+          A project is a folder on your computer. Open one with{" "}
+          <code>Ctrl / ⌘ O</code> or the <strong>+</strong> next to Projects.
+          Each project keeps its own sessions, which you can sort into sidebar
+          folders, archive or delete.
+        </p>
+        <h2 id="tabs">Tabs and panes</h2>
+        <p>
+          Each tab is a session. <code>Ctrl / ⌘ T</code> opens a new one.{" "}
+          <code>Ctrl / ⌘ D</code> splits the pane to the right and{" "}
+          <code>Ctrl / ⌘ Shift D</code> splits it down, so you can follow
+          several sessions at once. <code>Ctrl / ⌘ Shift N</code> opens a new
+          window.
+        </p>
+        <h2 id="composer">The composer</h2>
+        <p>
+          Choose the agent, model and reasoning effort for the session, then the
+          permission mode. Type <code>@</code> to mention a file or note and{" "}
+          <code>/</code> for skills and slash commands. The <strong>+</strong>{" "}
+          menu attaches files and images and switches to Plan mode where the
+          agent supports it. A message sent while the agent is working can be
+          queued or used to steer the current turn.
+        </p>
+        <h2 id="permissions">Permission modes</h2>
+        <p>
+          <strong>Supervised</strong> asks before the agent acts.{" "}
+          <strong>Auto-accept edits</strong>, <strong>Auto</strong> and{" "}
+          <strong>Full access</strong> let it do more on its own, depending on
+          what the agent supports. Agents run as your user account and Kozmo
+          adds no sandbox of its own, so choose the mode before you send.
+        </p>
+        <h2 id="skills">Skills and MCP</h2>
+        <p>
+          <strong>Settings → Skills</strong> finds skill files in your project,
+          personal and agent folders, and can create a starter{" "}
+          <code>SKILL.md</code>. <strong>Settings → MCP</strong> finds MCP
+          servers across your agents and manages their connections.
+        </p>
+        <h2 id="notes">Notes and search</h2>
+        <p>
+          Notes live beside your sessions. Mention one with <code>@</code> to
+          give an agent its contents. <code>Ctrl / ⌘ K</code> searches files,
+          conversations, messages and projects. <code>Ctrl / ⌘ P</code> goes to
+          a file and <code>Ctrl / ⌘ Shift P</code> opens the command palette.
+        </p>
+        <h2 id="operator">Let an agent drive Kozmo</h2>
+        <p>
+          Start a message with <code>/operator</code> to give the agent access
+          to Kozmo in that thread. It can list models, open sessions in tabs or
+          split panes, send follow-ups, manage worktrees, organise sessions in
+          folders and read your notes. It can act only during an active turn,
+          and other threads get no access.
+        </p>
+        <CodeBlock>
+          <code>
+            {
+              "/operator start two Codex sessions: one to inspect the API and one to review the UI"
+            }
+          </code>
+        </CodeBlock>
+        <h2 id="shortcuts">Useful shortcuts</h2>
+        <ul>
+          <li>
+            <code>Ctrl / ⌘ ,</code> opens Settings.
+          </li>
+          <li>
+            <code>Ctrl / ⌘ .</code> switches the model.
+          </li>
+          <li>
+            <code>Ctrl / ⌘ `</code> opens a terminal; <code>Ctrl / ⌘ J</code>{" "}
+            toggles the terminal dock.
+          </li>
+          <li>
+            <code>Ctrl / ⌘ B</code> toggles the sidebar.
+          </li>
+        </ul>
+        <p>
+          <strong>Settings → Keybindings</strong> lists every shortcut.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "source-control",
+    title: "Worktrees and source control.",
+    navTitle: "Worktrees and Git",
+    lead: "Give parallel tasks their own checkout, then manage branches, commits and pull requests without leaving the app.",
+    group: "Using Kozmo",
+    body: (
+      <>
+        <h2 id="worktrees">Worktrees for parallel tasks</h2>
+        <p>
+          Two agents editing the same checkout get in each other’s way. Before
+          the first message, choose <strong>Worktree</strong> under the composer
+          to run the session in a separate Git worktree. Create one on a new or
+          existing branch, or pick one that already exists. Once the
+          conversation starts, its worktree is fixed; start a new session to use
+          another.
         </p>
         <p>
-          Kozmo includes no inference credits or provider subscription.
-          Availability, costs and usage limits depend on your provider and
-          configuration. The website demo does not accept provider credentials.
+          <strong>Settings → Worktrees</strong> lists the worktrees of each
+          project.
         </p>
-        <h2>Check the endpoint</h2>
+        <h2 id="branches">Branches</h2>
         <p>
-          A provider URL is interpreted on the Core machine. For remote or
-          container Core, <code>localhost</code> means that runtime. Public
-          HTTPS and explicit loopback endpoints are supported. Private remote
-          endpoints are rejected, including during DNS resolution, and redirects
-          are not followed.
+          The branch picker searches local and remote branches, creates a local
+          branch and switches the current checkout when it is clean and the
+          project’s sessions are idle.
+        </p>
+        <h2 id="commit">Changes and commits</h2>
+        <p>
+          The <strong>Changes</strong> panel lists modified files. Open a file
+          to see its diff, stage or discard changes, write a commit message or
+          generate one, and commit. Push from the same panel.
+        </p>
+        <ProductFigure shot="changes" />
+        <h2 id="history">History graph</h2>
+        <p>
+          The <strong>History</strong> tab draws the commit graph with branches
+          and remotes. Open a commit to read its diff.
+        </p>
+        <h2 id="pull-requests">Pull requests</h2>
+        <p>
+          Kozmo creates, merges, closes and reopens GitHub pull requests through
+          the GitHub CLI. Install <code>gh</code> and run{" "}
+          <code>gh auth login</code> first. The{" "}
+          <Link href="/docs/inbox/">inbox</Link> shows your pull requests and
+          their checks.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "review",
+    title: "Review and edit.",
+    navTitle: "Review and editor",
+    lead: "Read what the agent did, comment on a line, and edit files yourself when that is quicker.",
+    group: "Using Kozmo",
+    body: (
+      <>
+        <h2 id="transcript">Follow the work</h2>
+        <p>
+          The transcript folds the agent’s steps into a short summary, such as
+          the files it read, the commands it ran and the files it edited. Expand
+          it to see each step and its output.
+        </p>
+        <h2 id="diffs">Read the diffs</h2>
+        <p>
+          Open a changed file from the transcript or the Changes panel to read
+          its diff. <strong>Settings → Chat</strong> chooses whether diffs open
+          in the editor or in a unified view.
+        </p>
+        <h2 id="comments">Comment on a line</h2>
+        <p>
+          Click a line in a diff and write a comment. Kozmo adds it to the chat
+          with the file and line, so the agent knows exactly what you mean.
+        </p>
+        <h2 id="editor">The editor</h2>
+        <p>
+          The <strong>Explorer</strong> sidebar shows the project’s files. Open
+          a text file in an editor tab, change it and save. Create, rename and
+          delete files from the same tree. <code>Ctrl / ⌘ P</code> goes to a
+          file and <code>Ctrl / ⌘ Shift F</code> finds text across the project.
+        </p>
+        <h2 id="terminal">The terminal</h2>
+        <p>
+          <code>Ctrl / ⌘ `</code> opens a terminal for the project, and{" "}
+          <code>Ctrl / ⌘ J</code> shows or hides the terminal dock. It runs your
+          shell on your computer.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "komets",
+    title: "Komets.",
+    navTitle: "Komets",
+    lead: "Experimental agents of your own that work across your projects, keep a memory and run habits on a schedule.",
+    group: "Agents and automation",
+    body: (
+      <>
+        <div className="doc-note">
+          Komets are experimental. Their behaviour and settings may change
+          between versions.
+        </div>
+        <h2 id="what">What a Komet is</h2>
+        <p>
+          A Komet has its own conversation, its own instructions and its own
+          memory. Assign it projects and it can see every session, note and
+          folder in them. It can start sessions in those projects, and it hears
+          back when they finish.
+        </p>
+        <h2 id="create">Create one</h2>
+        <p>
+          Choose <strong>New Komet</strong> in the sidebar. In its settings, set
+          its name, look, model and what it may do without asking.{" "}
+          <strong>Soul</strong> describes who it is and how it works.{" "}
+          <strong>Memory</strong> holds what it keeps between turns.
         </p>
         <p>
-          Install Ollama and model weights separately if you want local
-          inference.
+          Sessions a Komet starts appear in your project sidebar unless you hide
+          them. <strong>Reset conversation</strong> clears its messages and
+          keeps its soul, memory and habits. <code>Ctrl / ⌘ I</code> toggles the
+          Komet of the current project.
+        </p>
+        <h2 id="habits">Habits</h2>
+        <p>
+          Habits are scheduled tasks you set up with a Komet: hourly, daily, on
+          weekdays or weekly. Write what it should do on each run and when the
+          result is worth telling you about.
+        </p>
+        <h2 id="avatar">Change its avatar</h2>
+        <p>
+          Open <strong>Change avatar</strong> from the Komet’s settings. Combine
+          one of three bodies, four faces, four colours and four accessories.{" "}
+          <strong>Export PNG</strong> saves the preview as a transparent 512 ×
+          512 image. Image uploads are not supported.
+        </p>
+        <ProductFigure shot="kometAvatar" className="compact-shot" />
+        <p>
+          With a Kozmo account connected in <strong>Settings → General</strong>,{" "}
+          <strong>Save to account</strong> shares a look with your other
+          desktops and <strong>Apply account look</strong> brings it back into
+          the preview. Each Komet keeps its own look for offline use.
+        </p>
+        <h2 id="off">Turn them off</h2>
+        <p>
+          Hide Komets from the sidebar in <strong>Settings → Komets</strong>.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "automations",
+    title: "Automations.",
+    navTitle: "Automations",
+    lead: "Run a prompt on a schedule, or when new work appears in your inbox. Each run opens a real session.",
+    group: "Agents and automation",
+    body: (
+      <>
+        <h2 id="create">Create an automation</h2>
+        <p>
+          Open <strong>Automations</strong> in the sidebar. Start from scratch
+          or from a template, such as a weekday bug hunt or a weekly
+          vulnerability scan. Write the prompt, then choose the project, agent,
+          model and permission mode the run should use.
+        </p>
+        <ProductFigure shot="automations" />
+        <h2 id="triggers">Triggers</h2>
+        <ul>
+          <li>
+            <strong>Time:</strong> hourly, daily, on weekdays or weekly.
+          </li>
+          <li>
+            <strong>GitHub:</strong> a pull request, draft or issue is opened.
+          </li>
+          <li>
+            <strong>GitLab:</strong> a merge request or issue is opened.
+          </li>
+          <li>
+            <strong>Jira</strong> and <strong>Linear:</strong> an issue is
+            created.
+          </li>
+          <li>
+            <strong>Azure DevOps:</strong> a pull request or work item appears.
+          </li>
+        </ul>
+        <p>
+          Inbox triggers come from polling the connected service, not from
+          webhooks. They fire when an item first appears after the initial
+          snapshot.
+        </p>
+        <h2 id="workspace">Where a run happens</h2>
+        <p>
+          A run can use the project’s current checkout, a new worktree or an
+          existing one. It can start a fresh session each time or reuse the same
+          one. You can also start a run by hand.
+        </p>
+        <h2 id="when">When runs start</h2>
+        <p>
+          Automations run inside the desktop app, so runs start while Kozmo is
+          open. Under <strong>Advanced</strong>, the missed-run grace sets how
+          long Kozmo may catch up on a scheduled run it missed.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "inbox",
+    title: "Inbox integrations.",
+    navTitle: "Inbox",
+    lead: "Bring issues, pull requests and their checks from GitHub, GitLab, Jira, Linear and Azure DevOps into Kozmo.",
+    group: "Agents and automation",
+    body: (
+      <>
+        <h2 id="connect">Connect a service</h2>
+        <p>
+          Open <strong>Settings → Inbox</strong>. Tokens are stored in the app’s
+          local data, and <strong>Disconnect</strong> deletes them.
+        </p>
+        <ul>
+          <li>
+            <strong>GitHub:</strong> pull requests, reviews and issues, read
+            through the GitHub CLI. Install <code>gh</code> and run{" "}
+            <code>gh auth login</code>.
+          </li>
+          <li>
+            <strong>GitLab:</strong> GitLab.com or a self-managed instance, with
+            a personal access token that has API access.
+          </li>
+          <li>
+            <strong>Jira Cloud:</strong> your site, Atlassian email and an API
+            token without scopes. Scoped tokens and Jira Data Center are not
+            supported.
+          </li>
+          <li>
+            <strong>Linear:</strong> issues assigned to you, from the teams you
+            pick, with a personal API key.
+          </li>
+          <li>
+            <strong>Azure DevOps:</strong> your organisation and a personal
+            access token with Boards and Repos read and write.
+          </li>
+        </ul>
+        <h2 id="work">Work from the inbox</h2>
+        <p>
+          Select a source to browse its items. Read descriptions and comments,
+          post a comment, ask an agent about an item, or start work on it in a
+          local project. The new session gets the item’s description and
+          identifier.
+        </p>
+        <h2 id="checks">Pull request checks</h2>
+        <p>
+          A GitHub pull request shows its checks. When one fails, you can start
+          a session to repair it with the failure as context, and follow its
+          progress from the pull request.
+        </p>
+        <h2 id="notifications">Notifications</h2>
+        <p>
+          Choose which projects and services notify you in{" "}
+          <strong>Settings → Inbox</strong>. Unchecked Jira projects and Linear
+          teams are not fetched.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "kozmo-cloud",
+    title: "Kozmo Cloud and credits.",
+    navTitle: "Kozmo Cloud",
+    lead: "Optional paid models through a Kozmo account, in the same conversation, with the cost shown before you send.",
+    group: "Accounts and machines",
+    body: (
+      <>
+        <h2 id="what">What it is</h2>
+        <p>
+          Kozmo Cloud is an optional service. Your provider sign-ins keep
+          working without it. With a Kozmo account, paid models appear in the
+          model picker under <strong>Kozmo Cloud</strong>, and selecting one
+          keeps you in the same conversation.
+        </p>
+        <h2 id="connect">Connect your account</h2>
+        <p>
+          Open <strong>Kozmo Cloud</strong> in the sidebar or{" "}
+          <strong>Settings → General</strong> and choose{" "}
+          <strong>Sign in with browser</strong>. Kozmo stores the desktop’s
+          credentials in your system keyring.
+        </p>
+        <h2 id="credits">Credits</h2>
+        <p>
+          Prices are in credits. A new account starts with zero credits. Credits
+          are currently added with promo codes or by the service operator; Kozmo
+          Cloud does not take card payments yet. The picker only lists models
+          your balance can cover.
+        </p>
+        <h2 id="send">Before each send</h2>
+        <p>
+          Kozmo shows the estimated credits for the message and its
+          conversation, and the time the quote expires. Nothing is charged until
+          you confirm. Kozmo Cloud holds the estimate, then charges what the
+          provider actually reports and returns the rest.
+        </p>
+        <p>
+          Confirming sends the message and its conversation to Kozmo Cloud,
+          which forwards it to OpenRouter. Kozmo Cloud keeps the reply for seven
+          days so an interrupted send can be recovered from its receipt.
+        </p>
+        <h2 id="wallet">Wallet and receipts</h2>
+        <p>
+          The <strong>Kozmo Cloud</strong> view shows your wallet, its
+          transactions and your receipts. You can export or delete your Kozmo
+          account.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "remote-sessions",
+    title: "Remote sessions over SSH.",
+    navTitle: "Remote sessions",
+    lead: "Experimental: run agent sessions on another Linux, macOS or Windows machine, and keep them running when the desktop closes.",
+    group: "Accounts and machines",
+    body: (
+      <>
+        <div className="doc-note">
+          Remote sessions are experimental. Some features are not available in
+          remote projects yet.
+        </div>
+        <h2 id="how">How it works</h2>
+        <p>
+          A small host runs on the other machine. It owns the agent processes
+          and the session database there. Closing the desktop, closing a tab or
+          losing the SSH tunnel does not stop a host session. A folder on that
+          machine appears as a project marked with a globe.
+        </p>
+        <h2 id="connect">Add a machine</h2>
+        <p>
+          In <strong>Settings → Connections → Add machine</strong>, enter an SSH
+          address such as <code>user@my-mac-mini</code> or an alias from your
+          SSH config. Kozmo downloads the host package for that machine, checks
+          it against a SHA-256 pin bundled with the desktop, installs a
+          background service and pairs this desktop.
+        </p>
+        <ul>
+          <li>
+            SSH must already work. Kozmo uses your OpenSSH client, config, keys
+            and agent.
+          </li>
+          <li>
+            Hosts: Linux, macOS, or Windows 10/11 and Server 2019+, on x64 or
+            arm64.
+          </li>
+          <li>
+            Install and sign in to each agent on the host, under the account you
+            connect with. Antigravity runs on macOS and Linux hosts only.
+          </li>
+          <li>
+            A macOS host needs an active desktop login. A Windows host needs the
+            user to stay signed in.
+          </li>
+        </ul>
+        <h2 id="start">Start a session</h2>
+        <p>
+          Click <strong>+</strong> next to Projects, choose{" "}
+          <strong>Open folder on a machine…</strong>, pick the machine and an
+          existing checkout, then send a message. Explorer, the editor, Changes,
+          the history graph, commits, pushes and pull requests work on the
+          host’s files.
+        </p>
+        <h2 id="limits">Not available remotely</h2>
+        <p>
+          Remote projects have no terminal, <code>@</code> file mentions,{" "}
+          <code>/operator</code>, or skills and slash commands other than{" "}
+          <code>/plan</code> and <code>/compact</code>. Remote file edits are
+          limited to text files up to 1 MiB. Generated commit messages and
+          worktree deletion are not available yet. Source files stay on the
+          host; Kozmo does not sync them.
+        </p>
+        <h2 id="remove">Remove a machine</h2>
+        <p>
+          <strong>Remove</strong> in Settings can forget the machine on this
+          desktop only, or revoke this desktop’s access first. Neither option
+          stops the host or deletes its sessions.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "mobile",
+    title: "The mobile companion.",
+    navTitle: "Mobile companion",
+    lead: "Pair an iOS or Android app with your desktop to follow sessions, send messages and start work from your phone.",
+    group: "Accounts and machines",
+    body: (
+      <>
+        <div className="doc-note">
+          The phone app is not in an app store. Build it from source with your
+          own Expo project.
+        </div>
+        <h2 id="what">What it does</h2>
+        <p>
+          The app shows your desktop’s real workspace: projects, Komets and
+          recent sessions. Open a conversation to read its latest messages and
+          live updates, send text, start a session or stop a turn. The changes
+          view reads the project’s Git changes on demand. Agent approvals and
+          questions still need the desktop.
+        </p>
+        <h2 id="pair">Pair your phone</h2>
+        <p>
+          On the desktop, open <strong>Settings → Connections</strong> and
+          choose <strong>Pair phone</strong>. Scan the code with the app, then
+          pick the projects and Komets to show. Pairing codes expire after 15
+          minutes and work once. Revoke a phone from the same settings.
+        </p>
+        <h2 id="away">Away from home</h2>
+        <p>
+          The phone connects directly to the desktop, which must stay awake and
+          running. To reach it from another network, let Kozmo open the router
+          port automatically, use a VPN address, or forward UDP port{" "}
+          <code>38416</code> yourself.
+        </p>
+        <h2 id="accounts">Switch accounts</h2>
+        <p>
+          Tap the model in the composer, then <strong>Account</strong>, to pick
+          a Claude Code or Codex profile saved on your desktop.
+        </p>
+        <h2 id="build">Build the app</h2>
+        <p>
+          The app lives in the <code>mobile/</code> folder of the source
+          repository. It needs a development build with its native connection
+          module; Expo Go cannot load it.
+        </p>
+        <CodeBlock>
+          <code>{"cd mobile\nnpm ci\nnpm run ios"}</code>
+        </CodeBlock>
+        <p>
+          Use <code>npm run android</code> for Android. Both need Rust, and
+          Xcode or Android Studio with the NDK.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "build-from-source",
+    title: "Build from source.",
+    navTitle: "Build from source",
+    lead: "Requirements and commands for running the desktop app from a checkout, and for building Linux and Windows packages.",
+    group: "Reference",
+    body: (
+      <>
+        <div className="doc-note">
+          Source access is currently private and no installer is published.
+          These steps are for people with access to the application repository.
+        </div>
+        <h2 id="requirements">Requirements</h2>
+        <p>
+          Node.js 20 or newer, npm, a current stable Rust toolchain and the
+          Tauri prerequisites for your platform. Install and sign in to at least
+          one <Link href="/docs/providers/">agent CLI</Link>.
+        </p>
+        <h2 id="run">Run locally</h2>
+        <CodeBlock>
+          <code>{"npm ci\nnpm run tauri dev"}</code>
+        </CodeBlock>
+        <h2 id="linux">Linux</h2>
+        <p>
+          On Debian and Ubuntu, install the standard Tauri prerequisites,
+          including <code>libwebkit2gtk-4.1-dev</code>. The repository can
+          install them and build <code>.deb</code> and AppImage packages:
+        </p>
+        <CodeBlock>
+          <code>{"npm run setup:linux:deb\nnpm ci\nnpm run build:linux"}</code>
+        </CodeBlock>
+        <p>
+          On Fedora or Enterprise Linux 10, use{" "}
+          <code>npm run setup:linux:fedora</code> and{" "}
+          <code>npm run build:fedora</code> to build an <code>.rpm</code>.
+          Enterprise Linux 9 and older are not supported.
+        </p>
+        <p>
+          If a Wayland session shows blank windows or protocol errors, start
+          with the X11 fallback:
+        </p>
+        <CodeBlock>
+          <code>{"GDK_BACKEND=x11 npm run tauri dev"}</code>
+        </CodeBlock>
+        <h2 id="windows">Windows</h2>
+        <CodeBlock>
+          <code>{"npm ci\nnpm run build:windows"}</code>
+        </CodeBlock>
+        <p>
+          This builds an NSIS installer. It installs the WebView2 runtime when
+          it is missing.
+        </p>
+        <h2 id="platforms">Platform status</h2>
+        <p>
+          Linux x86-64 is the tested platform. macOS and Windows are supported
+          by the source but have not been validated on real machines. Automatic
+          updates stay off until Kozmo publishes signed releases.
+        </p>
+        <h2 id="remote-host">Other parts</h2>
+        <p>
+          The <Link href="/docs/remote-sessions/">remote host</Link> and the{" "}
+          <Link href="/docs/mobile/">mobile app</Link> build separately from the
+          same repository.
         </p>
       </>
     ),
@@ -721,163 +775,70 @@ export const docPages: DocPage[] = [
   {
     slug: "security",
     title: "Security and storage.",
-    lead: "What approvals protect, what they do not and how to look after a connected workspace.",
-    group: "Configuration",
+    navTitle: "Security and storage",
+    lead: "What runs where, what Kozmo stores on your computer, and the limits to keep in mind during the beta.",
+    group: "Reference",
     body: (
       <>
-        <h2>Approvals belong to Core</h2>
+        <h2 id="agents">Agents act as you</h2>
         <p>
-          Core validates the tool request, captures the policy, associates
-          approval with an immutable payload and waits for your decision.
-          Approvals expire after five minutes and resolve once. Cancellation
-          propagates to child tasks, and delegated tools obey ancestor
-          permissions.
+          Agent CLIs run with your user account’s permissions in the projects
+          you open. Kozmo adds no sandbox of its own. The permission mode and
+          the agent’s own settings decide what it does without asking. Review
+          diffs before you commit, and prefer a worktree for risky tasks.
         </p>
+        <h2 id="storage">What is stored where</h2>
+        <ul>
+          <li>
+            Sessions, notes, settings and automations: the app’s data directory
+            on your computer.
+          </li>
+          <li>
+            Kozmo account credentials and phone pairing keys: the system
+            keyring.
+          </li>
+          <li>
+            Inbox tokens for GitLab, Jira, Linear and Azure DevOps: the app’s
+            local data. Disconnect deletes them.
+          </li>
+          <li>
+            Agent sign-ins: each CLI’s own credential store. Named Claude Code
+            and Codex profiles use separate stores.
+          </li>
+        </ul>
+        <h2 id="operator">App access for agents</h2>
         <p>
-          New memories always require approval. Commands, file writes,
-          live-browser actions and private-address text fetches ask by default.
-          Per-tool policies can add restrictions. See{" "}
-          <Link href="/docs/agent-tools/">Tools and approvals</Link>.
+          An agent can drive Kozmo only in a thread where you started a message
+          with <code>/operator</code>, and only during an active turn. Other
+          threads receive no access.
         </p>
-        <h2>Approval is not a sandbox</h2>
+        <h2 id="remote">Remote hosts and phones</h2>
         <p>
-          Shell commands run with Core’s operating-system permissions. On an SSH
-          target, they run as the configured remote user. Task budgets and
-          file-tool boundaries do not isolate an approved command. Use a
-          dedicated, unprivileged user for a remote Core.
+          A remote host package is checked against a SHA-256 pin before it is
+          installed. The desktop reaches the host through your SSH session and a
+          device credential that you can revoke. Phones pair with a one-time
+          code and connect over mutually authenticated TLS 1.3, with the
+          desktop’s identity pinned. A paired phone has workspace access until
+          you revoke it.
         </p>
+        <h2 id="cloud">Kozmo Cloud</h2>
         <p>
-          Pages, memory and command output remain untrusted model input. A model
-          can still be misled. Review requests and results. The official CLIs
-          are separate programs with their own capabilities and configuration;
-          use trusted installations.
+          Cloud requests send the conversation to Kozmo Cloud and on to
+          OpenRouter. See <Link href="/privacy/">Privacy</Link> for what the
+          account stores.
         </p>
-        <h2>Browser boundaries</h2>
+        <h2 id="beta">Beta limits</h2>
         <p>
-          Each bot’s Chromium profile is temporary. Private destinations and
-          downloads are blocked. Stop browser closes the process and clears its
-          sign-ins. Closing the panel alone does not end the session.
-        </p>
-        <h2>Credentials and records</h2>
-        <p>
-          Frontend Core tokens stay in memory and are cleared on disconnect.
-          Provider keys are encrypted at rest in Core with a separate{" "}
-          <code>credentials.key</code> in the same directory. Access to both can
-          recover them. This is not an operating-system keychain. Conversations
-          and task output are plaintext.
-        </p>
-        <p>
-          Back up the complete stopped data directory and workspace. Keep
-          secrets out of URLs, logs and exported settings. The client requires
-          HTTPS outside loopback and rejects embedded URL credentials.
-        </p>
-        <h2>Single-owner hosting</h2>
-        <p>
-          Core has no multi-user accounts or tenant isolation. Restrict its
-          port, use authenticated HTTPS, trust only configured proxy peers and
-          allow exact frontend origins. The static website does not host Core or
-          store your provider keys.
-        </p>
-        <h2>Recovery and reporting</h2>
-        <p>
-          A restart interrupts active tasks and expires pending approvals.
-          Review earlier effects before manually retrying. Do not remove a live
-          workspace lock.
-        </p>
-        <p>
-          No public security reporting address is configured. If you already
-          have an established private channel with the maintainer, report
-          concerns there without secrets. A public reporting route is still
-          needed.
-        </p>
-      </>
-    ),
-  },
-  {
-    slug: "architecture",
-    title: "How Kozmo fits together.",
-    lead: "A desktop workspace, a Core you control and adapters for your existing AI accounts and model APIs.",
-    group: "Configuration",
-    body: (
-      <>
-        <h2>The desktop and Core</h2>
-        <p>
-          The app uses React, TypeScript and Vite inside a Tauri shell. The
-          native shell starts bundled Core through a fixed bootstrap command.
-          Core handles providers, browser sessions, task execution, approvals
-          and storage.
-        </p>
-        <p>
-          The same authenticated API supports local loopback and remote HTTPS
-          deployments. The desktop can connect to either. Core is intended for
-          one trusted workspace owner.
-        </p>
-        <h2>Conversations and work</h2>
-        <p>
-          Tools off sends a plain conversation to the chosen provider. Tools on
-          runs Core’s task loop and streams activity into the conversation.
-          Explicit tasks use the same loop. The model requests structured tools
-          or delegation; Core checks permissions before execution.
-        </p>
-        <p>
-          Kozmo’s chief instructions guide delegation to specialists. Child
-          tools are limited by their own and ancestor policies. Parent
-          cancellation propagates. After a restart, interrupted work needs a
-          manual retry.
-        </p>
-        <h2>Storage and transport</h2>
-        <p>
-          Shared types define resources and stream events. The API client
-          provides an authenticated HTTP adapter and a separate scripted demo
-          adapter. Streams report response text, progress, tool activity,
-          approvals and errors.
-        </p>
-        <p>
-          Core persists workspace records in a versioned JSON snapshot. Provider
-          secrets are encrypted with a separate key; ordinary records are
-          plaintext. See <Link href="/docs/local/">Local hosting</Link> for
-          backup and recovery.
-        </p>
-        <h2>The public website</h2>
-        <p>
-          The website is a separate Next.js static export. Its browser demo uses
-          an earlier copy of the React workspace and a scripted adapter. It does
-          not run a model, tools or the live Chromium browser. Hosting the
-          static website does not deploy Core.
-        </p>
-        <h2>The source layout</h2>
-        <CodeBlock>
-          <code>
-            {
-              "apps/desktop/          React workspace and Tauri shell\napps/core/             Providers, tools, tasks and storage\npackages/ui/           Shared interface components\npackages/design-tokens/ Shared visual tokens\npackages/types/        Resource and stream types\npackages/api-client/   HTTP and demo adapters\ndocs/API.md            Backend contract\ndocs/HOSTING.md        Local and remote deployment"
-            }
-          </code>
-        </CodeBlock>
-        <p>
-          The app and website are MIT licensed. Both source repositories are
-          currently private. There is no claimed direct compatibility with
-          Hermes Agent or another agent runtime; an integration needs an adapter
-          that implements the contract.
+          Releases are not signed yet, so automatic updates are off. The desktop
+          and the Cloud service have had read-only source reviews, and some
+          hardening items from them are still open. Treat Kozmo as beta
+          software.
         </p>
       </>
     ),
   },
 ];
 
-const navTitles: Record<string, string> = {
-  "getting-started": "Getting started",
-  bots: "Your bots",
-  "agent-tools": "Tools & approvals",
-  browser: "Live browser",
-  subscriptions: "AI accounts",
-  install: "Build from source",
-  connection: "Connect to Core",
-  local: "Local hosting",
-  docker: "Docker deployment",
-  providers: "Model APIs",
-  security: "Security",
-  architecture: "Architecture",
-};
 export function docHref(slug: string) {
   return slug === "getting-started" ? "/docs/" : `/docs/${slug}/`;
 }
@@ -891,7 +852,7 @@ export function DocsContent({ page }: { page: DocPage }) {
           current={page.slug}
           items={docPages.map((item) => ({
             slug: item.slug,
-            title: navTitles[item.slug],
+            title: item.navTitle,
             group: item.group,
             href: docHref(item.slug),
           }))}
@@ -900,7 +861,7 @@ export function DocsContent({ page }: { page: DocPage }) {
           <div className="docs-breadcrumb">
             <Link href="/docs/">Documentation</Link>
             <ChevronRight size={12} aria-hidden="true" />
-            <span>{navTitles[page.slug]}</span>
+            <span>{page.navTitle}</span>
           </div>
           <h1 id="content" tabIndex={-1}>
             {page.title}
@@ -909,12 +870,9 @@ export function DocsContent({ page }: { page: DocPage }) {
           <div className="prose">{page.body}</div>
           <Link
             className="doc-next"
-            href={next ? docHref(next.slug) : "/demo/"}
-            prefetch={next ? undefined : false}
+            href={next ? docHref(next.slug) : "/download/"}
           >
-            <span>
-              {next ? `Next: ${navTitles[next.slug]}` : "Open the browser demo"}
-            </span>
+            <span>{next ? `Next: ${next.navTitle}` : "Build from source"}</span>
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </article>

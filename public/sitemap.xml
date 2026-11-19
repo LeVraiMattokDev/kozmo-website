@@ -6,17 +6,17 @@
   <url><loc>https://kozmo.ch/about/</loc></url>
   <url><loc>https://kozmo.ch/community/</loc></url>
   <url><loc>https://kozmo.ch/privacy/</loc></url>
-  <url><loc>https://kozmo.ch/demo/</loc></url>
   <url><loc>https://kozmo.ch/docs/</loc></url>
-  <url><loc>https://kozmo.ch/docs/bots/</loc></url>
-  <url><loc>https://kozmo.ch/docs/agent-tools/</loc></url>
-  <url><loc>https://kozmo.ch/docs/browser/</loc></url>
-  <url><loc>https://kozmo.ch/docs/subscriptions/</loc></url>
-  <url><loc>https://kozmo.ch/docs/install/</loc></url>
-  <url><loc>https://kozmo.ch/docs/connection/</loc></url>
-  <url><loc>https://kozmo.ch/docs/local/</loc></url>
-  <url><loc>https://kozmo.ch/docs/docker/</loc></url>
   <url><loc>https://kozmo.ch/docs/providers/</loc></url>
+  <url><loc>https://kozmo.ch/docs/sessions/</loc></url>
+  <url><loc>https://kozmo.ch/docs/source-control/</loc></url>
+  <url><loc>https://kozmo.ch/docs/review/</loc></url>
+  <url><loc>https://kozmo.ch/docs/komets/</loc></url>
+  <url><loc>https://kozmo.ch/docs/automations/</loc></url>
+  <url><loc>https://kozmo.ch/docs/inbox/</loc></url>
+  <url><loc>https://kozmo.ch/docs/kozmo-cloud/</loc></url>
+  <url><loc>https://kozmo.ch/docs/remote-sessions/</loc></url>
+  <url><loc>https://kozmo.ch/docs/mobile/</loc></url>
+  <url><loc>https://kozmo.ch/docs/build-from-source/</loc></url>
   <url><loc>https://kozmo.ch/docs/security/</loc></url>
-  <url><loc>https://kozmo.ch/docs/architecture/</loc></url>
 </urlset>

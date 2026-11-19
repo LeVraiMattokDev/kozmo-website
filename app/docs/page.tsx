@@ -3,7 +3,7 @@ import { DocsContent, docPages } from "../../components/DocsContent";
 import { pageMetadata } from "../../lib/metadata";
 export const metadata = pageMetadata(
   "Get started with Kozmo",
-  "Explore the demo, meet your bots and learn what you need to run the desktop app.",
+  "Build the desktop app, connect an agent CLI, open a project and send your first message.",
   "/docs/",
 );
 
