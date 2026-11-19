@@ -132,7 +132,7 @@ function History({
       <div
         className="table-scroll"
         role="region"
-        aria-labelledby="history-title"
+        aria-label="History, table"
         tabIndex={0}
       >
         <table className="data-table">
@@ -233,7 +233,7 @@ function WalletContent() {
   return (
     <>
       <section className="account-section" aria-labelledby="balance-title">
-        <h2 id="balance-title">Balance</h2>
+        <h2 id="balance-title">Credit balance</h2>
         <dl className="stat-list">
           <div>
             <dt>Spendable credits</dt>

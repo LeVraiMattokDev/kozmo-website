@@ -3,33 +3,60 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@kozmo/ui";
-import { UserRound } from "lucide-react";
+import {
+  LogIn,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { useAccount } from "../lib/account/session";
 
-const ACCOUNT_PATHS = [
-  "/account/",
-  "/login/",
-  "/register/",
-  "/pricing/",
-  "/komets/",
-];
+const ACCOUNT_PATHS = ["/account/", "/pricing/", "/komets/"];
 
-function AccountLink() {
+/**
+ * Sign-in links for visitors; the account, and the console for
+ * administrators, once the service has said who is signed in.
+ */
+function UserMenu() {
   const path = usePathname();
   const account = useAccount();
-  const signedIn = account.status === "signed-in";
-  const current = ACCOUNT_PATHS.some((prefix) => path.startsWith(prefix));
+  const profile = account.status === "signed-in" ? account.profile : null;
+  const links: [string, string, LucideIcon, boolean][] = profile
+    ? [
+        [
+          "Account",
+          "/account/",
+          UserRound,
+          ACCOUNT_PATHS.some((prefix) => path.startsWith(prefix)),
+        ],
+        ...(profile.role === "admin"
+          ? ([
+              ["Admin", "/admin/", ShieldCheck, path.startsWith("/admin/")],
+            ] as [string, string, LucideIcon, boolean][])
+          : []),
+      ]
+    : [
+        ["Login", "/login/", LogIn, path.startsWith("/login/")],
+        ["Register", "/register/", UserPlus, path.startsWith("/register/")],
+      ];
   return (
-    <Link
-      className="header-account"
-      href={signedIn ? "/account/" : "/login/"}
-      aria-current={current ? "location" : undefined}
-    >
-      <UserRound size={20} aria-hidden="true" />
-      <span className="header-account-label">
-        {signedIn ? "Account" : "Sign in"}
-      </span>
-    </Link>
+    <nav className="user-menu" aria-label="User menu">
+      <ul>
+        {links.map(([label, href, Icon, current]) => (
+          <li key={href}>
+            <Link
+              className="header-account"
+              href={href}
+              aria-current={current ? "location" : undefined}
+            >
+              <Icon size={20} aria-hidden="true" />
+              <span className="header-account-label">{label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -67,7 +94,7 @@ export function Header() {
           <Logo size={32} />
         </Link>
         <div className="header-actions">
-          <AccountLink />
+          <UserMenu />
           <Link className="site-button primary header-cta" href="/download/">
             Build from source
           </Link>

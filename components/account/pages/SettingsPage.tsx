@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
 import { api, downloadExport, type Profile } from "../../../lib/account/api";
 import { errorMessage, isSignedOut } from "../../../lib/account/errors";
 import { setSignedIn, setSignedOut } from "../../../lib/account/session";
@@ -9,7 +10,9 @@ import {
   currentPasswordError,
   nameError,
 } from "../../../lib/account/validation";
+import { setNotice } from "../../../lib/account/notice";
 import { AccountNav, AccountPage, RequireAccount } from "../AccountLayout";
+import { Dialog } from "../Dialog";
 import { Field, FormError, FormStatus, SubmitButton } from "../Form";
 
 function useRequest() {
@@ -187,11 +190,20 @@ function ExportButton() {
   );
 }
 
-function DeleteForm({ onDeleted }: { onDeleted: () => void }) {
+function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const request = useRequest();
+
+  function close() {
+    if (request.pending) return;
+    setOpen(false);
+    setPassword("");
+    setError(null);
+    request.setFailure(null);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -205,61 +217,65 @@ function DeleteForm({ onDeleted }: { onDeleted: () => void }) {
       await api.deleteAccount(password);
     }, "delete");
     if (deleted) onDeleted();
-    else setPassword("");
+    else {
+      setPassword("");
+      input.current?.focus();
+    }
   }
 
   return (
-    <form
-      className="form-stack"
-      onSubmit={submit}
-      noValidate
-      aria-busy={request.pending || undefined}
-    >
-      {request.failure && <FormError>{request.failure}</FormError>}
-      <Field
-        label="Password"
-        type="password"
-        name="password"
-        autoComplete="current-password"
-        inputRef={input}
-        value={password}
-        error={error}
-        hint="Enter your password to confirm. This cannot be undone."
-        onChange={(event) => {
-          setPassword(event.target.value);
-          if (error) setError(currentPasswordError(event.target.value));
-        }}
-      />
+    <>
       <div className="actions">
-        <SubmitButton
-          pending={request.pending}
-          label="Delete account"
-          pendingLabel="Deleting account…"
-          variant="danger"
-        />
+        <button
+          type="button"
+          className="site-button danger"
+          onClick={() => setOpen(true)}
+        >
+          Delete account…
+        </button>
       </div>
-    </form>
-  );
-}
-
-function Deleted() {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-  return (
-    <section className="account-section" aria-labelledby="deleted-title">
-      <h2 id="deleted-title" ref={heading} tabIndex={-1}>
-        Your account was deleted
-      </h2>
-      <p>
-        Its sessions, wallet, Komet look and analytics signals are gone. Desktop
-        apps that used it are signed out.
-      </p>
-      <div className="actions">
-        <Link className="site-button primary" href="/">
-          Back to Kozmo
-        </Link>
-      </div>
-    </section>
+      <Dialog open={open} title="Delete your Kozmo account?" onClose={close}>
+        <p>
+          This deletes your profile, sessions, wallet and remaining credits,
+          Komet look and analytics signals at once, and signs out every desktop
+          app. It cannot be undone.
+        </p>
+        <form
+          className="form-stack"
+          onSubmit={submit}
+          noValidate
+          aria-busy={request.pending || undefined}
+        >
+          {request.failure && <FormError>{request.failure}</FormError>}
+          <Field
+            label="Password"
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            autoFocus
+            inputRef={input}
+            value={password}
+            error={error}
+            hint="Enter your password to confirm."
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (error) setError(currentPasswordError(event.target.value));
+            }}
+          />
+          <div className="actions">
+            <SubmitButton
+              pending={request.pending}
+              label="Permanently delete account"
+              pendingLabel="Deleting account…"
+              variant="danger"
+            />
+            <button type="button" className="site-button" onClick={close}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      </Dialog>
+    </>
   );
 }
 
@@ -319,36 +335,33 @@ function Settings({
           look and analytics signals, and signs out every desktop app. Kozmo
           Cloud keeps anonymous accounting records of past charges.
         </p>
-        <DeleteForm onDeleted={onDeleted} />
+        <DeleteAccount onDeleted={onDeleted} />
       </section>
     </>
   );
 }
 
 export function SettingsPage() {
-  const [deleted, setDeleted] = useState(false);
+  const router = useRouter();
   return (
     <AccountPage
       title="Settings."
       lead="Your profile, analytics choice and account data."
       aside={<AccountNav />}
     >
-      {deleted ? (
-        <Deleted />
-      ) : (
-        <RequireAccount returnPath="/account/settings/">
-          {(profile) => (
-            <Settings
-              key={profile.id}
-              profile={profile}
-              onDeleted={() => {
-                setDeleted(true);
-                setSignedOut();
-              }}
-            />
-          )}
-        </RequireAccount>
-      )}
+      <RequireAccount returnPath="/account/settings/">
+        {(profile) => (
+          <Settings
+            key={profile.id}
+            profile={profile}
+            onDeleted={() => {
+              setNotice("account-deleted");
+              setSignedOut();
+              router.replace("/login/");
+            }}
+          />
+        )}
+      </RequireAccount>
     </AccountPage>
   );
 }

@@ -71,7 +71,7 @@ function SessionsContent() {
   return (
     <section className="account-section" aria-labelledby="sessions-title">
       <h2 id="sessions-title" ref={heading} tabIndex={-1}>
-        Signed in now
+        Active sessions
       </h2>
       <p>
         Browser sessions last 7 days and desktop app sessions 30 days. Revoking
@@ -83,7 +83,7 @@ function SessionsContent() {
       <div
         className="table-scroll"
         role="region"
-        aria-labelledby="sessions-title"
+        aria-label="Active sessions, table"
         tabIndex={0}
       >
         <table className="data-table stack-table" role="table">

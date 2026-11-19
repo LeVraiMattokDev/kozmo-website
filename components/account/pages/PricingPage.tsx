@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { api, type Model } from "../../../lib/account/api";
-import { errorMessage } from "../../../lib/account/errors";
 import { billingBasisLabel, formatCount } from "../../../lib/account/format";
+import { useEffect } from "react";
+import { errorMessage, isSignedOut } from "../../../lib/account/errors";
+import { useAccount } from "../../../lib/account/session";
 import {
   AccountNav,
   AccountPage,
   Loading,
-  RequireAccount,
+  SignInPrompt,
 } from "../AccountLayout";
 import { FormError } from "../Form";
 import { useApiData } from "../useApiData";
@@ -21,7 +23,7 @@ function ModelTable({ models }: { models: Model[] }) {
     <div
       className="table-scroll"
       role="region"
-      aria-labelledby="rates-title"
+      aria-label="Cloud model rates, table"
       tabIndex={0}
     >
       <table className="data-table model-table stack-table" role="table">
@@ -88,10 +90,29 @@ function ModelTable({ models }: { models: Model[] }) {
   );
 }
 
+/**
+ * Asks for the catalog straight away: the service answers 401 to a visitor
+ * without a session, and the page then offers to sign in.
+ */
 function Prices() {
   const models = useApiData(loadModels);
+  const account = useAccount();
+  const signedIn = account.status === "signed-in";
+  const refused =
+    models.state.status === "failed" && isSignedOut(models.state.error);
+  const { reload } = models;
+  useEffect(() => {
+    // Signing in from another tab makes the catalog available here too.
+    if (signedIn && refused) reload();
+  }, [signedIn, refused, reload]);
   if (models.state.status === "loading")
     return <Loading>Loading model prices…</Loading>;
+  if (refused)
+    return (
+      <SignInPrompt returnPath="/pricing/">
+        Sign in to see the models Kozmo Cloud offers and their credit prices.
+      </SignInPrompt>
+    );
   if (models.state.status === "failed")
     return (
       <div className="account-prompt">
@@ -119,12 +140,7 @@ export function PricingPage() {
           fee. When you confirm, it holds that many credits and returns what the
           reply did not use.
         </p>
-        <RequireAccount
-          returnPath="/pricing/"
-          prompt="Sign in to see the models Kozmo Cloud offers and their credit prices."
-        >
-          {(profile) => <Prices key={profile.id} />}
-        </RequireAccount>
+        <Prices />
       </section>
       <section className="account-section" aria-labelledby="charges-title">
         <h2 id="charges-title">What you are charged</h2>

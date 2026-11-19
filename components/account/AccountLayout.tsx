@@ -7,6 +7,7 @@ import type { Profile } from "../../lib/account/api";
 import { refreshAccount, useAccount } from "../../lib/account/session";
 import { signInHref } from "../../lib/account/validation";
 import { SiteShell } from "../SiteChrome";
+import { SignOutButton } from "./SignOutButton";
 
 export function AccountPage({
   title,
@@ -46,6 +47,7 @@ const ACCOUNT_LINKS = [
 
 export function AccountNav() {
   const path = usePathname();
+  const account = useAccount();
   return (
     <nav className="account-nav" aria-label="Account">
       <span className="small-label">Your account</span>
@@ -58,6 +60,14 @@ export function AccountNav() {
           </li>
         ))}
       </ul>
+      {account.status === "signed-in" && (
+        <div className="account-nav-sign-out">
+          <SignOutButton />
+          <p className="section-note">
+            Signs out this browser only. Revoke desktop apps in Sessions.
+          </p>
+        </div>
+      )}
     </nav>
   );
 }

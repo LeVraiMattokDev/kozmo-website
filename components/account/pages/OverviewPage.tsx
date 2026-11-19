@@ -7,7 +7,6 @@ import { errorMessage } from "../../../lib/account/errors";
 import { formatCredits } from "../../../lib/account/format";
 import { AccountNav, AccountPage, RequireAccount } from "../AccountLayout";
 import { FormError } from "../Form";
-import { SignOutButton } from "../SignOutButton";
 import { useApiData } from "../useApiData";
 
 const loadWallet = (signal: AbortSignal) => api.wallet(null, signal);
@@ -87,14 +86,6 @@ function Overview({ profile }: { profile: Profile }) {
             </Link>
           </li>
         </ul>
-      </section>
-      <section className="account-section" aria-labelledby="sign-out-title">
-        <h2 id="sign-out-title">Sign out</h2>
-        <p>
-          Signs out this browser only. Desktop apps stay signed in until you
-          revoke them in <Link href="/account/sessions/">Sessions</Link>.
-        </p>
-        <SignOutButton />
       </section>
     </>
   );

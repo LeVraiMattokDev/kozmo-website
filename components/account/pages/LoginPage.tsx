@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { takeNotice } from "../../../lib/account/notice";
 import { useAccount } from "../../../lib/account/session";
 import { AccountPage, Loading } from "../AccountLayout";
 import { RegisterForm, SignInForm } from "../AuthForms";
+import { FormStatus } from "../Form";
 import { useReturnPath } from "../useReturnPath";
 
 function CloudAside() {
@@ -38,6 +40,8 @@ export function LoginPage() {
   const router = useRouter();
   const next = useReturnPath();
   const account = useLeaveWhenSignedIn(next);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => setNotice(takeNotice()), []);
   const registerHref =
     next === "/account/"
       ? "/register/"
@@ -53,6 +57,7 @@ export function LoginPage() {
       ) : (
         <section className="account-section" aria-labelledby="sign-in-title">
           <h2 id="sign-in-title">Sign in to Kozmo</h2>
+          <FormStatus>{notice}</FormStatus>
           <SignInForm onSignedIn={() => router.replace(next)} />
           <p className="form-footer">
             New to Kozmo? <Link href={registerHref}>Create an account</Link>
