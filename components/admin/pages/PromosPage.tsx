@@ -54,6 +54,9 @@ function CreatePromo({ onCreated }: { onCreated: () => void }) {
   const [created, setCreated] = useState<{ code: string; promo: Promo } | null>(
     null,
   );
+  // A generated code that an earlier attempt created before its reply was
+  // lost: the service only says it exists, so it is shown from here.
+  const [recovered, setRecovered] = useState<string | null>(null);
   // A code made here for promos without a custom one, kept until the
   // service confirms, so a retry after a lost reply cannot make a second
   // promo: the service refuses a code that already exists.
@@ -69,6 +72,7 @@ function CreatePromo({ onCreated }: { onCreated: () => void }) {
     event.preventDefault();
     if (action.pending) return;
     setCreated(null);
+    setRecovered(null);
     const checked = checkPromo(form, Math.floor(Date.now() / 1000));
     if (!checked.ok) {
       setErrors(checked.errors);
@@ -88,6 +92,18 @@ function CreatePromo({ onCreated }: { onCreated: () => void }) {
       generated.current = null;
       setForm(EMPTY);
       setCreated(outcome.result);
+      onCreated();
+    } else if (
+      checked.value.code === null &&
+      isApiError(outcome.error) &&
+      outcome.error.code === "promo_exists"
+    ) {
+      // Only an earlier attempt from this form can have made this random
+      // code, so the promo is the one whose reply was lost.
+      generated.current = null;
+      action.setFailure(null);
+      setForm(EMPTY);
+      setRecovered(code);
       onCreated();
     } else if (
       isApiError(outcome.error) &&
@@ -111,11 +127,23 @@ function CreatePromo({ onCreated }: { onCreated: () => void }) {
     >
       {action.failure && <FormError>{action.failure}</FormError>}
       <FormStatus>
-        {created && (
+        {(created || recovered) && (
           <>
-            Created promo code{" "}
-            <code className="admin-code">{created.code}</code>. Copy it now: the
-            service keeps only a fingerprint and cannot show it again.
+            {created && (
+              <>
+                Created promo code{" "}
+                <code className="admin-code">{created.code}</code>. Copy it now:
+                the service keeps only a fingerprint and cannot show it again.
+              </>
+            )}
+            {!created && recovered && (
+              <>
+                Your earlier attempt created promo code{" "}
+                <code className="admin-code">{recovered}</code> before its reply
+                was lost. Copy it now, and check its credits and limits in the
+                list below: they are the ones from that attempt.
+              </>
+            )}
           </>
         )}
       </FormStatus>

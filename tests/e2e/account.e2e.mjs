@@ -917,6 +917,44 @@ describe("operator console", { concurrency: false }, () => {
     await shot(page, "console-adjustments");
   });
 
+  it("shows the code of a promo whose creation reply was lost", async () => {
+    const { page } = operatorPage;
+    await page.goto("/admin/promos/");
+    const before = (
+      await api(await operatorClient(), "GET", "/api/admin/promos")
+    ).body.promos.length;
+    const codes = [];
+    await page.route("**/api/admin/promos", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      codes.push(route.request().postDataJSON().code);
+      await route.fetch();
+      await route.abort("failed");
+    });
+    await page.getByLabel("Credits per redemption").fill("9");
+    await page.getByRole("button", { name: "Create promo" }).click();
+    await expect(
+      page.getByText("Could not reach Kozmo Cloud. Try again."),
+    ).toBeVisible();
+    await page.unroute("**/api/admin/promos");
+    await page.getByRole("button", { name: "Create promo" }).click();
+    await expect(page.locator(".admin-code")).toHaveText(codes[0]);
+    await expect(page.getByText("Your earlier attempt created")).toBeVisible();
+    await expect(page.locator(".form-error")).toHaveCount(0);
+    const after = (
+      await api(await operatorClient(), "GET", "/api/admin/promos")
+    ).body.promos;
+    assert.equal(after.length, before + 1);
+
+    await memberPage.page.goto("/account/wallet/");
+    await memberPage.page
+      .getByLabel("Promo code", { exact: true })
+      .fill(codes[0]);
+    await memberPage.page.getByRole("button", { name: "Redeem code" }).click();
+    await expect(
+      memberPage.page.getByText("Added 9 credits to your wallet."),
+    ).toBeVisible();
+  });
+
   it("shows every console page to the operator at both widths", async () => {
     const { page } = operatorPage;
     for (const width of [360, 1280]) {
