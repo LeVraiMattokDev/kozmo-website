@@ -38,6 +38,23 @@ const shots = {
     caption:
       "Pick a side for each conflict, then continue the merge from Changes.",
   },
+  blame: {
+    file: "blame.webp",
+    width: 2880,
+    height: 1800,
+    title: "Blame in the editor",
+    alt: "An editor tab for pricing.ts with blame on: each block of lines shows its author and age, and a card shows the commit Free shipping from 50.00 with Open commit, File history and Copy hash.",
+    caption: "Blame shows who last changed each line, and when.",
+  },
+  references: {
+    file: "references.webp",
+    width: 2880,
+    height: 1800,
+    title: "Find References in the editor",
+    alt: "An editor tab for pricing.ts with a list of six references to lineTotal, grouped by file across pricing.ts, checkout.ts and receipt.ts, answered by typescript-language-server.",
+    caption:
+      "Find References lists every use, grouped by file. The footer names the language server.",
+  },
   setup: {
     file: "setup.webp",
     width: 1112,

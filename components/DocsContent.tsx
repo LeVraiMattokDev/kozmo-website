@@ -100,7 +100,12 @@ export const docPages: DocPage[] = [
             <Link href="/docs/source-control/">
               Worktrees and source control
             </Link>
-            : parallel tasks, branches, commits and pull requests.
+            : parallel tasks, branches, commits, merge conflicts and pull
+            requests.
+          </li>
+          <li>
+            <Link href="/docs/review/">Review and editor</Link>: diffs, line
+            comments, code navigation, blame and file history.
           </li>
           <li>
             <Link href="/docs/komets/">Komets</Link>: experimental agents that
@@ -363,7 +368,10 @@ export const docPages: DocPage[] = [
         <h2 id="history">History graph</h2>
         <p>
           The <strong>History</strong> tab draws the commit graph with branches
-          and remotes. Open a commit to read its diff.
+          and remotes. Open a commit to read its diff. To see the commits that
+          changed one file, use{" "}
+          <Link href="/docs/review/#file-history">file history</Link> in the
+          editor.
         </p>
         <h2 id="pull-requests">Pull requests</h2>
         <p>
@@ -380,7 +388,7 @@ export const docPages: DocPage[] = [
     slug: "review",
     title: "Review and edit.",
     navTitle: "Review and editor",
-    lead: "Read what the agent did, comment on a line, and edit files yourself when that is quicker.",
+    lead: "Read what the agent did, comment on a line, and edit, navigate and trace files yourself when that is quicker.",
     group: "Using Kozmo",
     body: (
       <>
@@ -407,6 +415,78 @@ export const docPages: DocPage[] = [
           a text file in an editor tab, change it and save. Create, rename and
           delete files from the same tree. <code>Ctrl / ⌘ P</code> goes to a
           file and <code>Ctrl / ⌘ Shift F</code> finds text across the project.
+        </p>
+        <h2 id="navigation">Code navigation</h2>
+        <p>
+          <strong>Go to Definition</strong> (<code>F12</code>, or{" "}
+          <code>Ctrl / ⌘</code> and click) opens the definition of the symbol
+          under the caret, or a short list when there are several.{" "}
+          <strong>Find References</strong> (<code>Shift F12</code>) lists every
+          use, grouped by file. <strong>Go Back</strong> (
+          <code>Ctrl Alt -</code>, <code>Ctrl Option -</code> on macOS) returns
+          to where you were. Both are also in the selection toolbar and the
+          command palette, and all three keys can be changed in{" "}
+          <strong>Settings → Keybindings</strong>.
+        </p>
+        <ProductFigure shot="references" />
+        <p>
+          Kozmo asks the language server already installed on your computer for
+          the file’s language, and starts it on the first request. Hovering a
+          symbol then shows its signature and documentation. The editor footer
+          names the server that serves the file.
+        </p>
+        <ul>
+          <li>
+            <strong>TypeScript and JavaScript:</strong>{" "}
+            <code>typescript-language-server</code>
+          </li>
+          <li>
+            <strong>Rust:</strong> <code>rust-analyzer</code>
+          </li>
+          <li>
+            <strong>Python:</strong> <code>pyright</code>,{" "}
+            <code>basedpyright</code> or <code>pylsp</code>
+          </li>
+          <li>
+            <strong>Go:</strong> <code>gopls</code>
+          </li>
+          <li>
+            <strong>C and C++:</strong> <code>clangd</code>
+          </li>
+        </ul>
+        <p>
+          Kozmo never installs a server. Without one, it falls back to the
+          file’s syntax and relative imports, then to a project search whose
+          results are labelled <strong>Possible definitions</strong> or{" "}
+          <strong>Possible references</strong>. Remote projects always use this
+          fallback. A language server may run the project’s own code, such as
+          build scripts; <strong>Settings → Chat → Language servers</strong>{" "}
+          turns them off. See{" "}
+          <Link href="/docs/security/#language-servers">
+            Security and storage
+          </Link>
+          .
+        </p>
+        <h2 id="blame">Blame</h2>
+        <p>
+          <strong>Blame</strong> in the editor footer, or{" "}
+          <code>Ctrl / ⌘ Shift L</code>, shows who last changed each line and
+          when. Hover an annotation, or use the footer, for the commit’s
+          message, author and date, with <strong>Open commit</strong>,{" "}
+          <strong>File history</strong> and <strong>Copy hash</strong>. Lines
+          edited since the last save show as <strong>Not saved</strong>, and new
+          lines as <strong>Not committed yet</strong>.
+        </p>
+        <ProductFigure shot="blame" />
+        <h2 id="file-history">File history</h2>
+        <p>
+          <strong>History</strong> in the editor footer,{" "}
+          <strong>File History</strong> in the file tree’s menu and{" "}
+          <strong>Show File History</strong> in the command palette list the
+          commits that changed a file, following renames, a page at a time. Pick
+          a commit to see its changes to the file, the file as it was then
+          (read-only), or its full commit, or to copy its hash. File history and
+          blame also work in remote projects.
         </p>
         <h2 id="terminal">The terminal</h2>
         <p>
@@ -700,8 +780,8 @@ export const docPages: DocPage[] = [
           Click <strong>+</strong> next to Projects, choose{" "}
           <strong>Open folder on a machine…</strong>, pick the machine and an
           existing checkout, then send a message. Explorer, the editor, Changes,
-          the history graph, commits, pushes and pull requests work on the
-          host’s files.
+          the history graph, file history, blame, commits, pushes and pull
+          requests work on the host’s files.
         </p>
         <h2 id="limits">Not available remotely</h2>
         <p>
@@ -877,6 +957,18 @@ export const docPages: DocPage[] = [
             and Codex profiles use separate stores.
           </li>
         </ul>
+        <h2 id="language-servers">Language servers</h2>
+        <p>
+          Code navigation in the editor starts the language server installed for
+          a file’s language, and that server may run the project’s own code,
+          such as build scripts. Kozmo looks for servers only among the programs
+          installed on your computer, never inside the project folder, so a
+          project you merely open cannot choose the program Kozmo runs. Servers
+          start on the first Go to Definition or Find References, not when a
+          file opens. Turn them off in{" "}
+          <strong>Settings → Chat → Language servers</strong>; navigation then
+          matches text instead.
+        </p>
         <h2 id="operator">App access for agents</h2>
         <p>
           An agent can drive Kozmo only in a thread where you started a message

@@ -27,6 +27,7 @@ export default function Features() {
       <div className="feature-index wrap">
         <a href="#sessions">Sessions</a>
         <a href="#review">Review & Git</a>
+        <a href="#editor">Editor</a>
         <a href="#komets">Komets</a>
         <a href="#automations">Automations</a>
         <a href="#inbox">Inbox</a>
@@ -103,14 +104,75 @@ export default function Features() {
           Agents run as your user account. Kozmo adds no sandbox of its own.
         </p>
       </section>
-      <section className="feature-notes wrap" id="tools">
-        <div id="editor">
-          <h2>An editor when you need one.</h2>
+      <section className="feature-story wrap" id="conflicts">
+        <div className="story-copy">
+          <h2>
+            Conflicts, resolved
+            <br />
+            where you review.
+          </h2>
+          <p>
+            When a merge, rebase, cherry-pick or revert stops on conflicts, the
+            Changes panel says so and lists the files left. Open one to see both
+            sides under their real branch names, and pick a side for each
+            conflict or for the whole file.
+          </p>
+          <p>
+            Or let the agent in the current session resolve what is left. Then
+            continue, abort, or skip a commit during a rebase.
+          </p>
+          <Link className="text-link" href="/docs/source-control/#conflicts">
+            Resolve merge conflicts
+          </Link>
+        </div>
+        <div className="story-detail">
+          <h3>Each conflict, your call.</h3>
+          <dl className="capability-list">
+            <div>
+              <dt>Per conflict</dt>
+              <dd>Current, incoming, or both in either order.</dd>
+            </div>
+            <div>
+              <dt>Whole file</dt>
+              <dd>One side, or keep or delete a file removed on one side.</dd>
+            </div>
+            <div>
+              <dt>By hand</dt>
+              <dd>Open the file with its markers in the editor.</dd>
+            </div>
+          </dl>
+        </div>
+        <ProductFigure shot="conflicts" className="story-wide" />
+      </section>
+      <section className="feature-story wrap" id="editor">
+        <div className="story-copy">
+          <h2>An editor that knows your code.</h2>
           <p>
             Browse the project in Explorer, open files in editor tabs and save
             them. Go to File and Find in Files work across the project.
           </p>
+          <p>
+            Go to a definition with <code>F12</code>, list every reference with{" "}
+            <code>Shift F12</code> and go back where you were. Turn on blame to
+            see who last changed each line, or open a file’s history to read
+            each commit that touched it.
+          </p>
+          <Link className="text-link" href="/docs/review/#navigation">
+            Navigate and trace code
+          </Link>
         </div>
+        <div className="story-detail">
+          <h3>Uses the language servers you have.</h3>
+          <p>
+            Kozmo asks the server already installed for TypeScript and
+            JavaScript, Rust, Python, Go or C and C++. Without one, it matches
+            text and labels the results as possible matches. A server may run
+            the project’s own code, so you can turn them off.
+          </p>
+        </div>
+        <ProductFigure shot="references" className="story-wide" />
+      </section>
+      <section className="feature-notes wrap" id="tools">
         <div id="terminal">
           <h2>
             A terminal.
@@ -252,7 +314,8 @@ export default function Features() {
             <li>Automatic updates wait for signed releases.</li>
             <li>
               Komets and remote sessions are experimental. Remote projects have
-              no terminal, <code>@</code> mentions or <code>/operator</code>.
+              no terminal, <code>@</code> mentions, <code>/operator</code>,
+              conflict resolution or language servers.
             </li>
             <li>The phone app needs your own Expo build.</li>
           </ul>
