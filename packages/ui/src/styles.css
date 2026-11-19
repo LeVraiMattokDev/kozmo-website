@@ -1,4 +1,4 @@
-/* Shared UI: brand, buttons, badges, empty state and package dialog. Host defaults live in desktop base.css; values come from design-tokens. */
+/* Shared UI: brand, buttons, badges, empty state and dialog. */
 .k-logo {
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,4 @@
-/* Shared foundations only. Product/demo styles live in their own package. */
+/* Shared foundations only. Page styles live in editorial.css. */
 html {
   background: #2f3cff;
   scrollbar-gutter: stable;
@@ -68,10 +68,10 @@ a {
 }
 
 /* Host foundations, scoped so desktop layers keep control of their own controls. */
-:where(.site, .demo-page, .site *, .demo-page *) {
+:where(.site, .site *) {
   box-sizing: border-box;
 }
-:where(.site a, .demo-bar a) {
+:where(.site a) {
   color: inherit;
 }
 .site :is(button, input, textarea, select) {

@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useId } from "react";
 import { X } from "lucide-react";
 
-// Nomi: one shared silhouette; eye shapes give the agent family its roles.
+// The Kozmo mascot: one shared silhouette; eye shapes give each Komet face its character.
 const mascotBody =
   "M28 30 C80 35 134 42 181 69 C215 89 234 117 230 151 C225 192 191 220 150 220 C106 220 75 190 75 152 C75 142 78 132 81 125 L28 84 Q20 78 32 75 L65 70 L23 38 Q15 28 28 30 Z";
 const mascotEyes: Record<string, string> = {

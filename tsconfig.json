@@ -12,9 +12,7 @@
     "allowJs": false,
     "noEmit": true,
     "paths": {
-      "@kozmo/ui": ["./packages/ui/src/index.tsx"],
-      "@kozmo/types": ["./packages/types/src/index.ts"],
-      "@kozmo/api-client": ["./packages/api-client/src/index.ts"]
+      "@kozmo/ui": ["./packages/ui/src/index.tsx"]
     },
     "plugins": [
       {

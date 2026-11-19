@@ -4,12 +4,7 @@ const config: NextConfig = {
   output: "export",
   trailingSlash: true,
   images: { unoptimized: true },
-  transpilePackages: [
-    "@kozmo/ui",
-    "@kozmo/demo",
-    "@kozmo/api-client",
-    "@kozmo/types",
-  ],
+  transpilePackages: ["@kozmo/ui"],
   turbopack: { root: process.cwd() },
   outputFileTracingRoot: process.cwd(),
   reactStrictMode: true,
