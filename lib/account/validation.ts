@@ -176,6 +176,15 @@ const RETURN_PATHS = [
   "/account/settings/",
   "/pricing/",
   "/komets/",
+  "/admin/",
+  "/admin/finance/",
+  "/admin/settlement/",
+  "/admin/models/",
+  "/admin/promos/",
+  "/admin/adjustments/",
+  "/admin/users/",
+  "/admin/activity/",
+  "/admin/analytics/",
 ] as const;
 
 export const DEFAULT_RETURN_PATH = "/account/";
