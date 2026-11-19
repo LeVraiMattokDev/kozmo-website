@@ -109,6 +109,11 @@ export default function Home() {
               commit. The history graph, branches and pull requests are in the
               same place.
             </p>
+            <p>
+              When a merge or rebase stops on conflicts, pick a side for each
+              one there, or ask the agent to resolve them. In the editor, go to
+              a definition, find references, and see who changed each line.
+            </p>
             <Link className="text-link" href="/docs/source-control/">
               Worktrees and source control
             </Link>
