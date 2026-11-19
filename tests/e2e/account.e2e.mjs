@@ -41,7 +41,18 @@ const csp = /add_header Content-Security-Policy "([^"]+)" always;/.exec(
 )?.[1];
 assert.ok(csp, "deploy/nginx.conf must set a Content-Security-Policy");
 const accountPath =
-  /^\/(login|register|forgot-password|reset-password|account|pricing|komets|native)(\/|$)/;
+  /^\/(login|register|forgot-password|reset-password|account|pricing|komets|native|admin)(\/|$)/;
+const consolePages = [
+  ["/admin/", "Wallet totals"],
+  ["/admin/finance/", "Global credits"],
+  ["/admin/settlement/", "Credit conversion"],
+  ["/admin/models/", "Model catalog"],
+  ["/admin/promos/", "Create a promo code"],
+  ["/admin/adjustments/", "Adjust a wallet"],
+  ["/admin/users/", "User directory"],
+  ["/admin/activity/", "Registrations"],
+  ["/admin/analytics/", "Reporting accounts per day"],
+];
 
 let browser;
 let callbackServer;
@@ -227,8 +238,11 @@ describe(
 
     it("creates an account, with inline validation first", async () => {
       await page.goto("/");
-      const header = page.getByRole("banner");
-      await header.getByRole("link", { name: "Sign in", exact: true }).click();
+      const header = page.getByRole("navigation", { name: "User menu" });
+      await expect(
+        header.getByRole("link", { name: "Register", exact: true }),
+      ).toBeVisible();
+      await header.getByRole("link", { name: "Login", exact: true }).click();
       await expect(page).toHaveURL(`${origin}/login/`);
       await page.getByRole("link", { name: "Create an account" }).click();
       await expect(page).toHaveURL(`${origin}/register/`);
@@ -258,6 +272,8 @@ describe(
       await expect(
         header.getByRole("link", { name: "Account", exact: true }),
       ).toBeVisible();
+      // Only administrators get the console link.
+      await expect(header.getByRole("link", { name: "Admin" })).toHaveCount(0);
 
       const cookie = (await context.cookies()).find(
         (item) => item.name === "kozmo_session",
@@ -291,7 +307,9 @@ describe(
       await page.getByRole("button", { name: "Sign out", exact: true }).click();
       await expect(page).toHaveURL(`${origin}/login/`);
       await expect(
-        page.getByRole("banner").getByRole("link", { name: "Sign in" }),
+        page
+          .getByRole("navigation", { name: "User menu" })
+          .getByRole("link", { name: "Login", exact: true }),
       ).toBeVisible();
       assert.equal((await api(context.request, "GET", "/api/me")).status, 401);
 
@@ -317,6 +335,7 @@ describe(
       await page.getByRole("button", { name: "Sign out", exact: true }).click();
       await expect(page).toHaveURL(`${origin}/login/`);
       await page.getByRole("link", { name: "Forgot your password?" }).click();
+      await expect(page).toHaveURL(`${origin}/forgot-password/`);
       await page.getByLabel("Email address", { exact: true }).fill(email);
       await page.getByRole("button", { name: "Send reset link" }).click();
       await expect(
@@ -656,23 +675,41 @@ describe(
       assert.equal(exported.komet.palette, "ember");
       await shot(page, "settings");
 
-      await page
+      const opener = page.getByRole("button", { name: "Delete account…" });
+      const dialog = page.getByRole("dialog", {
+        name: "Delete your Kozmo account?",
+      });
+      await opener.click();
+      await expect(
+        dialog.getByRole("textbox", { name: "Password", exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      await opener.click();
+      await dialog
         .getByRole("textbox", { name: "Password", exact: true })
         .fill("Wrong password 123");
-      await page.getByRole("button", { name: "Delete account" }).click();
-      await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      await dialog
+        .getByRole("button", { name: "Permanently delete account" })
+        .click();
+      await expect(dialog.getByRole("alert")).toHaveText(
         "Password is incorrect.",
       );
-      await page
+      await shot(page, "delete-dialog");
+      await dialog
         .getByRole("textbox", { name: "Password", exact: true })
         .fill(newPassword);
-      await page.getByRole("button", { name: "Delete account" }).click();
-      await expect(
-        page.getByRole("heading", { name: "Your account was deleted" }),
-      ).toBeFocused();
+      await dialog
+        .getByRole("button", { name: "Permanently delete account" })
+        .click();
+      await expect(page).toHaveURL(`${origin}/login/`);
+      await expect(page.getByText("Your account was deleted.")).toBeVisible();
       assert.equal((await api(context.request, "GET", "/api/me")).status, 401);
       await expect(
-        page.getByRole("banner").getByRole("link", { name: "Sign in" }),
+        page
+          .getByRole("navigation", { name: "User menu" })
+          .getByRole("link", { name: "Login", exact: true }),
       ).toBeVisible();
     });
 
@@ -712,3 +749,241 @@ describe(
     });
   },
 );
+
+describe("operator console", { concurrency: false }, () => {
+  const memberEmail = "console-member@example.invalid";
+  let operatorPage;
+  let memberPage;
+  let memberApi;
+  let memberId;
+  let adminRequests = [];
+
+  before(async () => {
+    await operatorClient();
+    operatorPage = await newPage();
+    memberPage = await newPage();
+    memberPage.page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/admin/"))
+        adminRequests.push(new URL(request.url()).pathname);
+    });
+    memberApi = memberPage.context.request;
+    const registered = await api(memberApi, "POST", "/api/register", {
+      email: memberEmail,
+      password,
+      name: "Console Member",
+    });
+    assert.equal(registered.status, 201);
+    memberId = registered.body.id;
+  });
+  after(async () => {
+    await operatorPage?.context.close();
+    await memberPage?.context.close();
+    assert.deepEqual(problems, []);
+  });
+
+  it("sends a signed-out visitor to sign in and back to the console", async () => {
+    const { page } = operatorPage;
+    await page.goto("/admin/models/");
+    await expect(
+      page.getByText("Sign in with an administrator account"),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(`${origin}/login/?next=%2Fadmin%2Fmodels%2F`);
+    await signIn(page, adminEmail, password);
+    await expect(page).toHaveURL(`${origin}/admin/models/`);
+    await expect(
+      page.getByRole("heading", { name: "Model catalog", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "User menu" })
+        .getByRole("link", { name: "Admin", exact: true }),
+    ).toBeVisible();
+  });
+
+  it("adds a model and validates the form first", async () => {
+    const { page } = operatorPage;
+    await page.getByRole("button", { name: "Add model" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a model" });
+    await dialog.getByRole("button", { name: "Add model" }).click();
+    await expect(
+      dialog.getByText("Enter the OpenRouter model ID."),
+    ).toBeVisible();
+    await expect(
+      dialog.getByLabel("OpenRouter model ID", { exact: true }),
+    ).toBeFocused();
+    for (const [label, value] of [
+      ["OpenRouter model ID", "fixture/console-model"],
+      ["Display name", "Console Model"],
+      ["Input rate", "2,000"],
+      ["Output rate", "4000"],
+      ["Max output tokens", "128"],
+      ["Context length (optional)", "64"],
+    ])
+      await dialog.getByLabel(label, { exact: true }).fill(value);
+    await dialog.getByRole("button", { name: "Add model" }).click();
+    await expect(
+      dialog.getByText("Use a context length of at least the output limit."),
+    ).toBeVisible();
+    await dialog
+      .getByLabel("Context length (optional)", { exact: true })
+      .fill("8192");
+    await dialog.getByLabel("Charge based on").selectOption("tokens");
+    await shot(page, "console-model-dialog");
+    await dialog.getByRole("button", { name: "Add model" }).click();
+    await expect(page.getByText("Added Console Model.")).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    const listed = (await api(memberApi, "GET", "/api/models")).body.models;
+    const created = listed.find((item) => item.id === "fixture/console-model");
+    assert.equal(created?.input_rate, 2000);
+    assert.equal(created?.billing_basis, "tokens");
+  });
+
+  it("creates a promo that a member redeems once", async () => {
+    const { page } = operatorPage;
+    await page.goto("/admin/promos/");
+    await page.getByLabel("Credits per redemption").fill("40");
+    await page.getByLabel("Total redemption limit").fill("2");
+    await expect(
+      page.getByText("This code can add up to 80 credits in total."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Create promo" }).click();
+    const code = page.locator(".admin-code");
+    await expect(code).toHaveText(/^KOZMO-[0-9A-F]{24}$/);
+    const value = await code.textContent();
+    await shot(page, "console-promos");
+
+    await memberPage.page.goto("/account/wallet/");
+    await memberPage.page.getByLabel("Promo code", { exact: true }).fill(value);
+    await memberPage.page.getByRole("button", { name: "Redeem code" }).click();
+    await expect(
+      memberPage.page.getByText("Added 40 credits to your wallet."),
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("row").filter({ hasText: "1 of 2" }),
+    ).toBeVisible();
+  });
+
+  it("does not credit twice when an adjustment reply is lost", async () => {
+    const { page } = operatorPage;
+    await page.goto(`/admin/adjustments/?account=${memberId}`);
+    await expect(page.getByLabel("Account ID")).toHaveValue(memberId);
+    await page.getByLabel("Credit adjustment").fill("15");
+    await page.getByLabel("Reason").fill("Console e2e refund");
+    await expect(
+      page.getByText(`Applying adds 15 credits to account ${memberId}.`),
+    ).toBeVisible();
+    const keys = [];
+    await page.route("**/api/admin/adjustments", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      keys.push(await route.request().headerValue("Idempotency-Key"));
+      await route.fetch();
+      await route.abort("failed");
+    });
+    await page.getByRole("button", { name: "Apply adjustment" }).click();
+    await expect(
+      page.getByText("Could not reach Kozmo Cloud. Try again."),
+    ).toBeVisible();
+    await page.unroute("**/api/admin/adjustments");
+    assert.equal((await api(memberApi, "GET", "/api/wallet")).body.balance, 55);
+
+    await page.reload();
+    await page.getByLabel("Account ID").fill(memberId);
+    await page.getByLabel("Credit adjustment").fill("15");
+    await page.getByLabel("Reason").fill("Console e2e refund");
+    const [retry] = await Promise.all([
+      page.waitForRequest(
+        (request) =>
+          request.method() === "POST" &&
+          request.url().endsWith("/api/admin/adjustments"),
+      ),
+      page.getByRole("button", { name: "Apply adjustment" }).click(),
+    ]);
+    assert.equal(await retry.headerValue("Idempotency-Key"), keys[0]);
+    await expect(
+      page.getByText(
+        "Adjustment recorded. The account has 55 spendable credits.",
+      ),
+    ).toBeVisible();
+    const wallet = (await api(memberApi, "GET", "/api/wallet")).body;
+    assert.equal(wallet.balance, 55);
+    assert.equal(
+      wallet.transactions.filter((item) => item.kind === "adjustment").length,
+      1,
+    );
+    const stored = await page.evaluate(() => JSON.stringify(sessionStorage));
+    assert.ok(!stored.includes(memberId) && !stored.includes("refund"));
+    await shot(page, "console-adjustments");
+  });
+
+  it("shows every console page to the operator at both widths", async () => {
+    const { page } = operatorPage;
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, heading] of consolePages) {
+        await page.goto(path);
+        await expect(
+          page.getByRole("heading", { name: heading, exact: true }),
+        ).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await noHorizontalScroll(page);
+        await shot(
+          page,
+          `console-${width}-${path.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "home"}`,
+        );
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+  });
+
+  it("denies a member every console page without asking for admin data", async () => {
+    const { page } = memberPage;
+    adminRequests = [];
+    for (const [path, heading] of consolePages) {
+      await page.goto(path);
+      await expect(
+        page.getByText(
+          /requires an administrator account|administrator access is required|needs administrator access/i,
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: heading, exact: true }),
+      ).toHaveCount(0);
+    }
+    await expect(
+      page
+        .getByRole("navigation", { name: "User menu" })
+        .getByRole("link", { name: "Admin" }),
+    ).toHaveCount(0);
+    // Only the activity report is asked for directly, and the service
+    // refuses it; no other console page sends an admin request.
+    assert.deepEqual(adminRequests, ["/api/admin/activity"]);
+  });
+
+  it("disables the member, which ends their session", async () => {
+    const { page } = operatorPage;
+    await page.goto("/admin/users/");
+    await page
+      .getByRole("button", { name: `Edit access for ${memberEmail}` })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Access status").selectOption("disabled");
+    await expect(dialog.getByText("will be signed out")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    assert.equal((await api(memberApi, "GET", "/api/me")).status, 200);
+    await page
+      .getByRole("button", { name: `Edit access for ${memberEmail}` })
+      .click();
+    await dialog.getByLabel("Access status").selectOption("disabled");
+    await dialog.getByRole("button", { name: "Save access" }).click();
+    await expect(
+      page.getByText(`Access updated for ${memberEmail}.`),
+    ).toBeVisible();
+    assert.equal((await api(memberApi, "GET", "/api/me")).status, 401);
+    await expect(
+      page.getByRole("row").filter({ hasText: "Active → Disabled" }),
+    ).toBeVisible();
+  });
+});
