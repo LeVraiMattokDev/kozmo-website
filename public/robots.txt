@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+# The account API and desktop sign-in requests are not content.
+# Account pages carry a noindex robots tag instead, so crawlers can read it.
+Disallow: /api/
+Disallow: /native/
 
 Sitemap: https://kozmo.ch/sitemap.xml

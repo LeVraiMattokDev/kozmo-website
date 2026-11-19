@@ -52,14 +52,43 @@ test("internal links point to pages that exist", () => {
   }
 });
 
-test("the sitemap lists every page once", () => {
+// Account pages are client-rendered, kept out of search results and the sitemap.
+const privatePages = new Set(
+  files("app", ["page.tsx"])
+    .filter((path) => read(path).includes("privatePageMetadata("))
+    .map((path) => `/${relative("app", path).replace(/page\.tsx$/, "")}`),
+);
+
+test("account pages are private and the rest stay public", () => {
+  for (const page of [
+    "/login/",
+    "/register/",
+    "/forgot-password/",
+    "/reset-password/",
+    "/account/",
+    "/account/wallet/",
+    "/account/sessions/",
+    "/account/settings/",
+    "/pricing/",
+    "/native/authorize/",
+  ])
+    assert.ok(privatePages.has(page), `${page} must use privatePageMetadata`);
+  assert.ok(!privatePages.has("/komets/"));
+  const robots = read("public/robots.txt");
+  assert.match(robots, /^Disallow: \/api\/$/m);
+});
+
+test("the sitemap lists every public page once", () => {
   const listed = [
     ...read("public/sitemap.xml").matchAll(
       /<loc>https:\/\/kozmo\.ch([^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
   assert.equal(new Set(listed).size, listed.length);
-  assert.deepEqual(new Set(listed), pages);
+  assert.deepEqual(
+    new Set(listed),
+    new Set([...pages].filter((page) => !privatePages.has(page))),
+  );
 });
 
 test("screenshots are present and all of them are used", () => {

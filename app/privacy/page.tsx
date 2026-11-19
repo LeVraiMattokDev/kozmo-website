@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SiteShell } from "../../components/SiteChrome";
 import { pageMetadata } from "../../lib/metadata";
 export const metadata = pageMetadata(
@@ -28,6 +29,8 @@ export default function Privacy() {
             Agent requests: your provider.
             <br />
             Cloud requests: OpenRouter.
+            <br />
+            Account: Kozmo Cloud, one cookie.
           </p>
         </aside>
         <div className="prose">
@@ -54,7 +57,7 @@ export default function Privacy() {
             Agents read and change files in the projects you open, and run
             commands as your user account. Kozmo adds no sandbox of its own.
           </p>
-          <h2>Kozmo Cloud</h2>
+          <h2 id="kozmo-cloud">Kozmo Cloud</h2>
           <p>
             Kozmo Cloud is optional. When you send a message with a Cloud model,
             the draft and the conversation messages included in the request go
@@ -62,9 +65,24 @@ export default function Privacy() {
             the reply for seven days so an interrupted send can be recovered.
           </p>
           <p>
-            Your account stores your email, your wallet and its transactions,
-            and an optional Komet look. Usage analytics are recorded only if you
-            opt in. You can export your account data or delete the account.
+            Your account stores your email, an optional display name, a hash of
+            your password, your active sessions, your wallet and its
+            transactions, and an optional Komet look. Usage analytics are
+            recorded only if you opt in, and are kept for up to 31 days. In{" "}
+            <Link href="/account/settings/">Settings</Link> you can export your
+            account data or delete the account. Deletion keeps anonymous
+            accounting records of past charges.
+          </p>
+          <h2 id="account-pages">Account pages on this website</h2>
+          <p>
+            Signing in sets one cookie, <code>__Host-kozmo_session</code>. It is
+            HttpOnly, sent only to kozmo.ch and expires after seven days or when
+            you sign out. Each page asks Kozmo Cloud whether you are signed in,
+            to show <strong>Sign in</strong> or <strong>Account</strong> in the
+            header. Komet Studio remembers your last choices in your browser’s
+            local storage, and a promo code claim in progress keeps a
+            fingerprint of the code and a request key in session storage. There
+            are no other cookies.
           </p>
           <h2>Other machines and your phone</h2>
           <p>

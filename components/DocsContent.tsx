@@ -406,7 +406,9 @@ export const docPages: DocPage[] = [
           With a Kozmo account connected in <strong>Settings → General</strong>,{" "}
           <strong>Save to account</strong> shares a look with your other
           desktops and <strong>Apply account look</strong> brings it back into
-          the preview. Each Komet keeps its own look for offline use.
+          the preview. Each Komet keeps its own look for offline use. You can
+          also design the account look in a browser with{" "}
+          <Link href="/komets/">Komet Studio</Link>.
         </p>
         <h2 id="off">Turn them off</h2>
         <p>
@@ -548,15 +550,20 @@ export const docPages: DocPage[] = [
         <p>
           Open <strong>Kozmo Cloud</strong> in the sidebar or{" "}
           <strong>Settings → General</strong> and choose{" "}
-          <strong>Sign in with browser</strong>. Kozmo stores the desktop’s
-          credentials in your system keyring.
+          <strong>Sign in with browser</strong>. Your browser opens a Kozmo page
+          that asks you to sign in or{" "}
+          <Link href="/register/">create an account</Link>, then to allow the
+          desktop app. Kozmo stores the desktop’s credentials in your system
+          keyring. Your password stays in the browser.
         </p>
         <h2 id="credits">Credits</h2>
         <p>
           Prices are in credits. A new account starts with zero credits. Credits
           are currently added with promo codes or by the service operator; Kozmo
           Cloud does not take card payments yet. The picker only lists models
-          your balance can cover.
+          your balance can cover. Redeem a code in your{" "}
+          <Link href="/account/wallet/">wallet</Link> and see the rates on{" "}
+          <Link href="/pricing/">Model prices</Link> once signed in.
         </p>
         <h2 id="send">Before each send</h2>
         <p>
@@ -573,8 +580,11 @@ export const docPages: DocPage[] = [
         <h2 id="wallet">Wallet and receipts</h2>
         <p>
           The <strong>Kozmo Cloud</strong> view shows your wallet, its
-          transactions and your receipts. You can export or delete your Kozmo
-          account.
+          transactions and your receipts. On this website,{" "}
+          <Link href="/account/">your account</Link> shows the same wallet and
+          lists every browser and desktop app that is signed in, so you can
+          revoke one. <Link href="/account/settings/">Settings</Link> exports or
+          deletes your account.
         </p>
       </>
     ),
