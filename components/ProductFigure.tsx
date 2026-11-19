@@ -4,54 +4,46 @@ import { ProductScreenshot } from "./ProductScreenshot";
 
 // Fixed capture sizes keep replacement images from changing the page geometry.
 const shots = {
-  chat: {
-    file: "agent-chat.webp",
+  workspace: {
+    file: "workspace.webp",
     width: 2880,
     height: 1800,
-    title: "The desktop workspace",
-    alt: "Kozmo workspace with the bot sidebar, a conversation and its command and web activity.",
-    caption: "The desktop workspace. Tools run through your connected Core.",
-  },
-  approval: {
-    file: "approval.webp",
-    width: 1656,
-    height: 780,
-    title: "A command waiting for approval",
-    alt: "Atlas requests node --version on this computer. The conversation shows Decline and Approve once.",
-    caption: "A command waiting for your approval in the conversation.",
-  },
-  capabilities: {
-    file: "capabilities.webp",
-    width: 1524,
-    height: 798,
-    title: "Bot tools and permissions",
-    alt: "Bot settings for memory, web browsing, terminal, workspace files and the command target.",
-    caption: "Choose the tools a bot can use and where commands run.",
-  },
-  delegation: {
-    file: "delegation.webp",
-    width: 2400,
-    height: 1500,
-    title: "Kozmo coordinating the team",
-    alt: "Kozmo conversation with delegated tasks for Atlas, Ada and Muse, and a combined response.",
-    caption: "One conversation, with delegated work and the results together.",
-  },
-  browser: {
-    file: "browser.webp",
-    width: 2400,
-    height: 1500,
-    title: "A bot’s live browser",
-    alt: "Kozmo workspace with a bot’s live Chromium panel, website address, Take control and Stop browser controls.",
+    title: "A coding session in Kozmo",
+    alt: "Kozmo with a project sidebar, five session tabs and a Claude Code conversation that explored the project, ran commands and edited a test file.",
     caption:
-      "Watch a bot’s browser from the workspace, or take control yourself.",
+      "Sessions open as tabs. Each one drives an agent CLI in your project.",
   },
-  character: {
-    file: "character.webp",
-    width: 1524,
-    height: 942,
-    title: "Edit a bot’s character",
-    alt: "Bot character editor showing the preview, shape, colour, expression, accessory and avatar upload controls.",
-    caption: "Change a bot’s character in its editor.",
+  changes: {
+    file: "changes.webp",
+    width: 2880,
+    height: 1800,
+    title: "Changes beside the conversation",
+    alt: "A session with the Changes panel open on the right, listing one modified file with a commit message field and a Commit button.",
+    caption: "Review what the agent changed, then commit from the same window.",
+  },
+  providers: {
+    file: "providers.webp",
+    width: 2880,
+    height: 1800,
+    title: "Provider accounts in Settings",
+    alt: "Settings, Providers page, listing Claude Code, Codex and Devin with their default accounts and an Add account button.",
+    caption: "Kozmo uses the sign-ins of the agent CLIs you install.",
+  },
+  automations: {
+    file: "automations.webp",
+    width: 1798,
+    height: 1240,
+    title: "Automation templates",
+    alt: "New automation screen with templates such as Find critical bugs on weekdays at 09:00 and Scan codebase for vulnerabilities on Mondays.",
+    caption: "Start an automation from a template or from scratch.",
+  },
+  kometAvatar: {
+    file: "komet-avatar.webp",
+    width: 1132,
+    height: 1000,
+    title: "The Komet avatar editor",
+    alt: "Avatar editor with a preview, body, face, colour and accessory choices, an Export PNG button and Save avatar.",
+    caption: "Pick a Komet’s body, face, colour and accessory.",
   },
 } as const;
 
