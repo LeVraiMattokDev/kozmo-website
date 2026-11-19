@@ -362,8 +362,9 @@ export const docPages: DocPage[] = [
           <strong>Resolve with Agent</strong> asks the agent in the current
           session to resolve the files that are left. <strong>Stage All</strong>
           , <strong>Unstage All</strong> and <strong>Discard All</strong> leave
-          conflicted files alone. Projects on a remote machine do not show
-          conflicts yet.
+          conflicted files alone. Conflicts in a project on a remote machine
+          work the same way once its Kozmo Host is up to date; with an older
+          host, <strong>Changes</strong> says so instead of showing them.
         </p>
         <h2 id="history">History graph</h2>
         <p>
@@ -838,12 +839,12 @@ export const docPages: DocPage[] = [
         <p>
           Remote projects have no terminal, <code>@</code> file mentions,{" "}
           <code>/operator</code>, or skills and slash commands other than{" "}
-          <code>/plan</code> and <code>/compact</code>. Merge conflicts are not
-          shown, code navigation matches text instead of asking a language
-          server, and the usage history leaves out remote sessions. Remote file
-          edits are limited to text files up to 1 MiB. Generated commit messages
-          and worktree deletion are not available yet. Source files stay on the
-          host; Kozmo does not sync them.
+          <code>/plan</code> and <code>/compact</code>. Code navigation matches
+          text instead of asking a language server, and the usage history leaves
+          out remote sessions. Merge conflicts need an up-to-date host. Remote
+          file edits are limited to text files up to 1 MiB. Generated commit
+          messages and worktree deletion are not available yet. Source files
+          stay on the host; Kozmo does not sync them.
         </p>
         <h2 id="remove">Remove a machine</h2>
         <p>

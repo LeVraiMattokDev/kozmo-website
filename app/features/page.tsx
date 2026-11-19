@@ -322,8 +322,8 @@ export default function Features() {
             <li>Automatic updates wait for signed releases.</li>
             <li>
               Komets and remote sessions are experimental. Remote projects have
-              no terminal, <code>@</code> mentions, <code>/operator</code>,
-              conflict resolution or language servers.
+              no terminal, <code>@</code> mentions, <code>/operator</code> or
+              language servers.
             </li>
             <li>The phone app needs your own Expo build.</li>
           </ul>
