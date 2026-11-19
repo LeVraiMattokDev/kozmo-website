@@ -87,6 +87,9 @@ export function SignInForm({
     <form
       ref={form}
       className="form-stack"
+      // POST, so a submit before the page script runs never puts the
+      // address or password in the URL, history or server logs.
+      method="post"
       onSubmit={submit}
       noValidate
       aria-busy={pending || undefined}
@@ -203,6 +206,9 @@ export function RegisterForm({
     <form
       ref={form}
       className="form-stack"
+      // POST, so a submit before the page script runs never puts the
+      // address or password in the URL, history or server logs.
+      method="post"
       onSubmit={submit}
       noValidate
       aria-busy={pending || undefined}

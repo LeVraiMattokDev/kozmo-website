@@ -236,6 +236,36 @@ describe(
     after(() => context?.close());
     after(() => assert.deepEqual(problems, []));
 
+    it("keeps credentials out of the URL when a form is sent before its script runs", async () => {
+      const early = await browser.newContext({
+        baseURL: origin,
+        javaScriptEnabled: false,
+      });
+      try {
+        const form = await early.newPage();
+        for (const [path, secretField] of [
+          ["/login/", "password"],
+          ["/register/", "new-password"],
+          ["/forgot-password/", null],
+        ]) {
+          await form.goto(path);
+          await form.fill('input[name="email"]', email);
+          const last = secretField
+            ? `input[name="${secretField}"]`
+            : 'input[name="email"]';
+          if (secretField) await form.fill(last, password);
+          const [sent] = await Promise.all([
+            form.waitForRequest((item) => item.resourceType() === "document"),
+            form.press(last, "Enter"),
+          ]);
+          assert.equal(sent.method(), "POST", path);
+          assert.equal(new URL(sent.url()).search, "", path);
+        }
+      } finally {
+        await early.close();
+      }
+    });
+
     it("creates an account, with inline validation first", async () => {
       await page.goto("/");
       const header = page.getByRole("navigation", { name: "User menu" });
