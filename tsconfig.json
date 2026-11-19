@@ -12,7 +12,8 @@
     "allowJs": false,
     "noEmit": true,
     "paths": {
-      "@kozmo/ui": ["./packages/ui/src/index.tsx"]
+      "@kozmo/ui": ["./packages/ui/src/index.tsx"],
+      "@kozmo/ui/KometAvatar": ["./packages/ui/src/KometAvatar.tsx"]
     },
     "plugins": [
       {
@@ -27,6 +28,8 @@
     "app/**/*.tsx",
     "components/**/*.ts",
     "components/**/*.tsx",
+    "lib/**/*.ts",
+    "lib/**/*.tsx",
     "packages/**/*.ts",
     "packages/**/*.tsx",
     "tests/**/*.ts",
