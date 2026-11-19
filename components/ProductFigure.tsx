@@ -55,6 +55,15 @@ const shots = {
     caption:
       "Find References lists every use, grouped by file. The footer names the language server.",
   },
+  usage: {
+    file: "usage.webp",
+    width: 2880,
+    height: 1800,
+    title: "Usage history in Settings",
+    alt: "Settings, Usage page, with token totals for today, the last 7 and the last 30 days, a chart of tokens per day and a table by provider, where Codex and Cursor costs show as Not reported and Kozmo Cloud shows credits.",
+    caption:
+      "Tokens per turn, and a cost only where the provider reported one.",
+  },
   setup: {
     file: "setup.webp",
     width: 1112,

@@ -5,7 +5,7 @@ import { pageMetadata } from "../../lib/metadata";
 
 export const metadata = pageMetadata(
   "What Kozmo does",
-  "Sessions in tabs and split panes, Git worktrees, a file editor, diff review, source control, a terminal, notes, automations, an inbox for work items, Komets and Kozmo Cloud.",
+  "Sessions in tabs and split panes, Git worktrees, diff review, merge conflict resolution, an editor with code navigation, blame and file history, a terminal, notes, usage history, automations, an inbox for work items, Komets and Kozmo Cloud.",
   "/features/",
 );
 
@@ -189,6 +189,14 @@ export default function Features() {
           <p>
             Keep notes beside your sessions and mention them in a message.
             Search finds files, conversations, messages and projects.
+          </p>
+        </div>
+        <div id="usage">
+          <h2>See what each turn used.</h2>
+          <p>
+            Settings → Usage lists tokens per day, provider, model and project,
+            with a cost only where the agent reported one. It stays on this
+            computer and exports as CSV.
           </p>
         </div>
         <div id="operator">

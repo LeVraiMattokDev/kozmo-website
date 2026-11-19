@@ -731,6 +731,57 @@ export const docPages: DocPage[] = [
     ),
   },
   {
+    slug: "usage",
+    title: "Usage history.",
+    navTitle: "Usage history",
+    lead: "Tokens for each finished turn, and the cost or credits where the provider reported them, kept on this computer.",
+    group: "Accounts and machines",
+    body: (
+      <>
+        <h2 id="what">What it shows</h2>
+        <p>
+          <strong>Settings → Usage</strong> records each turn when it finishes:
+          input, output and cache tokens, and a cost only where the provider
+          stated one. It shows totals for today and the last 7 and 30 days, a
+          chart of tokens per day, and breakdowns by provider, model and
+          project. The context meter’s tooltip also shows the current
+          conversation’s total.
+        </p>
+        <ProductFigure shot="usage" />
+        <h2 id="cost">Cost and credits</h2>
+        <ul>
+          <li>
+            Kozmo never prices tokens itself. A cost appears in dollars only
+            when the agent reports one: Claude Code’s own estimate, or the price
+            OpenCode and Pi report.
+          </li>
+          <li>
+            <Link href="/docs/kozmo-cloud/">Kozmo Cloud</Link> turns show the
+            credits charged, not dollars.
+          </li>
+          <li>
+            Agents that report no figure, such as Cursor, show{" "}
+            <strong>Not reported</strong>. Their turns are still counted.
+          </li>
+        </ul>
+        <h2 id="export">Export and clear</h2>
+        <p>
+          <strong>Export CSV…</strong> saves the visible range, one row per
+          turn. <strong>Clear history</strong> deletes every recorded turn on
+          this computer and leaves your conversations as they are.
+        </p>
+        <h2 id="limits">What it does not include</h2>
+        <p>
+          The history is stored only on this computer and is never sent
+          anywhere. It survives deleting a conversation. Recording starts with
+          the version that added it, so older turns are not included. Sessions
+          on a <Link href="/docs/remote-sessions/">remote machine</Link> are
+          kept by that host and are not included.
+        </p>
+      </>
+    ),
+  },
+  {
     slug: "remote-sessions",
     title: "Remote sessions over SSH.",
     navTitle: "Remote sessions",
@@ -787,9 +838,11 @@ export const docPages: DocPage[] = [
         <p>
           Remote projects have no terminal, <code>@</code> file mentions,{" "}
           <code>/operator</code>, or skills and slash commands other than{" "}
-          <code>/plan</code> and <code>/compact</code>. Remote file edits are
-          limited to text files up to 1 MiB. Generated commit messages and
-          worktree deletion are not available yet. Source files stay on the
+          <code>/plan</code> and <code>/compact</code>. Merge conflicts are not
+          shown, code navigation matches text instead of asking a language
+          server, and the usage history leaves out remote sessions. Remote file
+          edits are limited to text files up to 1 MiB. Generated commit messages
+          and worktree deletion are not available yet. Source files stay on the
           host; Kozmo does not sync them.
         </p>
         <h2 id="remove">Remove a machine</h2>
@@ -943,6 +996,15 @@ export const docPages: DocPage[] = [
           <li>
             Sessions, notes, settings and automations: the app’s data directory
             on your computer.
+          </li>
+          <li>
+            Usage history: one row per finished turn, with its time, session,
+            project folder, provider, model, token counts, and the cost or
+            credits the provider reported. No message text. It is kept in the
+            app’s database on this computer, stays when you delete a
+            conversation, and is never sent anywhere.{" "}
+            <strong>Clear history</strong> in{" "}
+            <Link href="/docs/usage/">Settings → Usage</Link> deletes it.
           </li>
           <li>
             Kozmo account credentials and phone pairing keys: the system
