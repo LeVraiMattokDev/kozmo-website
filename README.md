@@ -27,6 +27,16 @@ The site also serves the browser pages of Kozmo Cloud, the optional account serv
 
 - `lib/account/`: the API client, validation, error copy and the shared sign-in state. The session is an HttpOnly cookie that the pages never read; nothing secret is stored in the browser.
 - `components/account/`: the page components and form parts.
+
+### Operator console
+
+Administrators get an **Admin** link in the header and a console under `/admin/`: an overview of wallet totals and paid requests, finance reports, settlement (credit conversion, chat quotas and unresolved holds), the model catalog, promo codes, wallet adjustments, users and their access log, account activity, and opted-in usage analytics. Each page asks `/api/me` first and requests `/api/admin/...` only once the service says the session belongs to an administrator; the activity page lets the service answer its own report request with 401 or 403, as the Cloud contract test expects. Members see a short "not allowed" message, visitors a sign-in link that returns to the page. Nothing from the console is stored in the browser, except a SHA-256 fingerprint and an `Idempotency-Key` for an adjustment or rate change in progress, so a retry after a lost reply resolves to the same ledger entry.
+
+- `lib/admin/`: the operator API client, form checks, exact number formatting and the pending request keys.
+- `components/admin/`: the console frame, access gate, shared parts and one component per page.
+
+An operator account is an ordinary account promoted with the Cloud CLI; see [deploy/README.md](deploy/README.md#operator-accounts).
+
 - `packages/ui/src/KometAvatar.tsx`: the Komet avatar shared with the desktop app, as specified in the application repository’s `docs/komet-avatars.md`.
 
 Account pages use `privatePageMetadata` (no indexing, no referrer) and stay out of `public/sitemap.xml`; the tests check both. Without the Cloud API, for example under `npm run dev`, they say the service is not available.
@@ -37,7 +47,7 @@ Account pages use `privatePageMetadata` (no indexing, no referrer) and stay out 
 npm run test:e2e
 ```
 
-This builds the site, starts the real Cloud service from the application repository with `--static-dir out` on a disposable database at `http://127.0.0.1:8011` (port 8012 serves the desktop callback), and drives sign-up, sign-out, sign-in, password reset, a desktop sign-in approved and declined, promo redemption, model prices, Komet Studio, settings, export and deletion in a headless browser through Playwright. Reset emails are captured instead of sent, and the account pages get the Content-Security-Policy from `deploy/nginx.conf`. It needs Python 3.11+ and the application repository with its `node_modules` installed, found at `../kozmo-app` or `KOZMO_APP_DIR`; without it the script reports the skip and exits successfully. Screenshots go to `test-results/e2e/`.
+This builds the site, starts the real Cloud service from the application repository with `--static-dir out` on a disposable database at `http://127.0.0.1:8011` (port 8012 serves the desktop callback), and drives sign-up, sign-out, sign-in, password reset, a desktop sign-in approved and declined, promo redemption, model prices, Komet Studio, settings, export and deletion in a headless browser through Playwright. A second suite drives the operator console: sign-in and return to a console page, a new model, a promo a member redeems, an adjustment retried after a lost reply without a second credit, every console page at 360 and 1280 pixels, a member refused on every console page, and disabling that member. Reset emails are captured instead of sent, and the account pages get the Content-Security-Policy from `deploy/nginx.conf`. It needs Python 3.11+ and the application repository with its `node_modules` installed, found at `../kozmo-app` or `KOZMO_APP_DIR`; without it the script reports the skip and exits successfully. Screenshots go to `test-results/e2e/`.
 
 ## Production
 

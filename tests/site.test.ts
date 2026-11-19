@@ -71,11 +71,34 @@ test("account pages are private and the rest stay public", () => {
     "/account/settings/",
     "/pricing/",
     "/native/authorize/",
+    "/admin/",
+    "/admin/finance/",
+    "/admin/settlement/",
+    "/admin/models/",
+    "/admin/promos/",
+    "/admin/adjustments/",
+    "/admin/users/",
+    "/admin/activity/",
+    "/admin/analytics/",
   ])
     assert.ok(privatePages.has(page), `${page} must use privatePageMetadata`);
   assert.ok(!privatePages.has("/komets/"));
   const robots = read("public/robots.txt");
   assert.match(robots, /^Disallow: \/api\/$/m);
+  assert.match(robots, /^Disallow: \/admin\/$/m);
+  // The console gets the account pages' headers, and is never stored.
+  const nginx = read("deploy/nginx.conf");
+  const consoleBlock = /location ~ \^\/admin\(\/\|\$\) \{([^}]+)\}/.exec(
+    nginx,
+  )?.[1];
+  assert.ok(consoleBlock, "deploy/nginx.conf protects /admin/");
+  for (const header of [
+    "Content-Security-Policy",
+    "X-Frame-Options DENY",
+    "Referrer-Policy no-referrer",
+    'Cache-Control "no-store"',
+  ])
+    assert.ok(consoleBlock.includes(header), `/admin/ sends ${header}`);
 });
 
 test("the sitemap lists every public page once", () => {

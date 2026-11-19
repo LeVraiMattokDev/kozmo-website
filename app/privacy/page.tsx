@@ -73,15 +73,26 @@ export default function Privacy() {
             account data or delete the account. Deletion keeps anonymous
             accounting records of past charges.
           </p>
+          <p>
+            The service operator&apos;s administrators can see, in a console on
+            this website, each account&apos;s email, display name, account ID,
+            role, whether it is disabled and when it was created, and the wallet
+            adjustments and promo limits that apply to it. They can disable an
+            account, change its role and add or remove credits with a recorded
+            reason. Usage analytics appear there only as daily and weekly counts
+            with small groups withheld, never per account.
+          </p>
           <h2 id="account-pages">Account pages on this website</h2>
           <p>
             Signing in sets one cookie, <code>__Host-kozmo_session</code>. It is
             HttpOnly, sent only to kozmo.ch and expires after seven days or when
             you sign out. Each page asks Kozmo Cloud whether you are signed in,
-            to show <strong>Sign in</strong> or <strong>Account</strong> in the
-            header. Komet Studio remembers your last choices in your browser’s
-            local storage, and a promo code claim in progress keeps a
-            fingerprint of the code and a request key in session storage. There
+            to show <strong>Login</strong> and <strong>Register</strong> or{" "}
+            <strong>Account</strong> in the header. Komet Studio remembers your
+            last choices in your browser’s local storage, and a promo code claim
+            in progress keeps a fingerprint of the code and a request key in
+            session storage. An administrator&apos;s wallet adjustment in
+            progress keeps only a fingerprint and a request key there too. There
             are no other cookies.
           </p>
           <h2>Other machines and your phone</h2>

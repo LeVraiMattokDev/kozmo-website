@@ -4,5 +4,7 @@ Allow: /
 # Account pages carry a noindex robots tag instead, so crawlers can read it.
 Disallow: /api/
 Disallow: /native/
+# The operator console is for administrators only.
+Disallow: /admin/
 
 Sitemap: https://kozmo.ch/sitemap.xml
