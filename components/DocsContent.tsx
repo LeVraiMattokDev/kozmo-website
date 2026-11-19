@@ -304,7 +304,7 @@ export const docPages: DocPage[] = [
     slug: "source-control",
     title: "Worktrees and source control.",
     navTitle: "Worktrees and Git",
-    lead: "Give parallel tasks their own checkout, then manage branches, commits and pull requests without leaving the app.",
+    lead: "Give parallel tasks their own checkout, then manage branches, commits, merge conflicts and pull requests without leaving the app.",
     group: "Using Kozmo",
     body: (
       <>
@@ -334,6 +334,32 @@ export const docPages: DocPage[] = [
           generate one, and commit. Push from the same panel.
         </p>
         <ProductFigure shot="changes" />
+        <h2 id="conflicts">Merge conflicts</h2>
+        <p>
+          When a merge, rebase, cherry-pick or revert stops on conflicts,{" "}
+          <strong>Changes</strong> says which operation is in progress and how
+          many files are left, and lists the conflicted files above your other
+          changes. <strong>Continue</strong> finishes the operation once every
+          file is resolved, <strong>Abort</strong> undoes it after asking, and
+          during a rebase <strong>Skip</strong> leaves the current commit out.
+        </p>
+        <p>
+          Open a conflicted file to resolve it. Both sides are labelled with
+          their real branch or commit names. For each conflict, accept the
+          current or the incoming side, or both in either order; or accept one
+          side for the whole file. <strong>Edit in Editor</strong> opens the
+          file with its markers, and <strong>Save and Mark Resolved</strong>{" "}
+          stages the result. A file deleted on one side, or a binary file, is
+          resolved as a whole: keep one version or delete the file.
+        </p>
+        <ProductFigure shot="conflicts" />
+        <p>
+          <strong>Resolve with Agent</strong> asks the agent in the current
+          session to resolve the files that are left. <strong>Stage All</strong>
+          , <strong>Unstage All</strong> and <strong>Discard All</strong> leave
+          conflicted files alone. Projects on a remote machine do not show
+          conflicts yet.
+        </p>
         <h2 id="history">History graph</h2>
         <p>
           The <strong>History</strong> tab draws the commit graph with branches

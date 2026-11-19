@@ -29,6 +29,15 @@ const shots = {
     alt: "Settings, Providers page, listing Claude Code, Codex and Devin with their default accounts and an Add account button.",
     caption: "Kozmo uses the sign-ins of the agent CLIs you install.",
   },
+  conflicts: {
+    file: "conflicts.webp",
+    width: 2880,
+    height: 1800,
+    title: "Resolving a merge conflict",
+    alt: "A merge of feature/coupons into main stopped on a conflict. The Changes panel shows Continue, Abort and Resolve with Agent, and a dialog for pricing.ts offers Accept Current, Accept Incoming and both orders for each conflict.",
+    caption:
+      "Pick a side for each conflict, then continue the merge from Changes.",
+  },
   setup: {
     file: "setup.webp",
     width: 1112,
