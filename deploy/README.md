@@ -20,3 +20,16 @@ Run `npm ci`, `npm run check`, and `npm run build` in this repository. Transfer 
 Check the homepage, `/docs/`, `/download/`, a redirect such as `/demo/`, JS/CSS assets, HTTP redirection, and an unknown URL. HTML uses `Cache-Control: no-cache`; hashed Next.js assets are cached for one year.
 
 For rollback, point `current` at the previous release. An Nginx reload is needed only when changing its configuration; run `nginx -t` first. VPS configuration changes should preserve the other Nginx Proxy Manager hosts.
+
+## Kozmo Cloud on the same origin
+
+The account pages call `/api/` on kozmo.ch. [nginx.conf](nginx.conf) proxies it to the Cloud service on `127.0.0.1:8000` and gives the account pages a strict Content-Security-Policy, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`. Before enabling it:
+
+- Run the service from the application repository as described in its `cloud/README.md`: `python3 -m cloud --db /var/lib/kozmo/cloud.db serve --origin https://kozmo.ch --port 8000 --trust-proxy`, as a dedicated user, with the database outside the web root.
+- The service accepts only the host and origin `https://kozmo.ch`. Redirect `www.kozmo.ch` to `https://kozmo.ch` in Nginx Proxy Manager, or sign-in from the www host fails.
+- Make sure Nginx Proxy Manager and Cloudflare pass the `Host`, `Origin`, `Cookie` and `Set-Cookie` headers unchanged and do not cache `/api/`.
+- `--trust-proxy` makes the service rate-limit by `X-Real-IP`. Behind Nginx Proxy Manager and Cloudflare, `$remote_addr` is the proxy, so every visitor would share one limit. Enable the real IP module for the proxy network and Cloudflare's ranges (`set_real_ip_from`, `real_ip_header CF-Connecting-IP` or `X-Forwarded-For`, `real_ip_recursive on`) so `$remote_addr` is the visitor.
+- For password reset emails, set `KOZMO_SMTP_HOST` and `KOZMO_SMTP_FROM` (and the optional settings in `cloud/README.md`). Links point to `https://kozmo.ch/reset-password#token=…`.
+- Paid models also need `OPENROUTER_API_KEY` and `KOZMO_CHAT_FINGERPRINT_KEY`; models, rates and promo codes are set through the admin API.
+
+Check after a deploy: `/api/me` answers `401` with JSON, `/login/` and `/native/authorize/` carry the Content-Security-Policy header, and a desktop app can sign in with **Sign in with browser**.
