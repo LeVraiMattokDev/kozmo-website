@@ -37,7 +37,7 @@ const pages = new Set([
 test("documentation starts with getting started and has unique slugs", () => {
   assert.equal(docSlugs[0], "getting-started");
   assert.equal(new Set(docSlugs).size, docSlugs.length);
-  assert.ok(docSlugs.length >= 10);
+  assert.ok(docSlugs.length >= 8);
 });
 
 test("internal links point to pages that exist", () => {
@@ -52,53 +52,79 @@ test("internal links point to pages that exist", () => {
   }
 });
 
-// Account pages are client-rendered, kept out of search results and the sitemap.
-const privatePages = new Set(
-  files("app", ["page.tsx"])
-    .filter((path) => read(path).includes("privatePageMetadata("))
-    .map((path) => `/${relative("app", path).replace(/page\.tsx$/, "")}`),
-);
+// Kozmo has no account any more: those pages, their service and its proxy are gone,
+// and every address that used to exist is sent to a living page.
+const nginx = read("deploy/nginx.conf");
+const retiredPages = [
+  "/login/",
+  "/register/",
+  "/forgot-password/",
+  "/reset-password/",
+  "/account/",
+  "/account/wallet/",
+  "/account/sessions/",
+  "/account/settings/",
+  "/native/authorize/",
+  "/pricing/",
+  "/komets/",
+  "/admin/",
+  "/admin/finance/",
+  "/admin/users/",
+  "/demo/",
+  "/docs/agent-tools/",
+  "/docs/browser/",
+  "/docs/subscriptions/",
+  "/docs/install/",
+  "/docs/connection/",
+  "/docs/local/",
+  "/docs/docker/",
+  "/docs/architecture/",
+  "/docs/providers/",
+  "/docs/sessions/",
+  "/docs/source-control/",
+  "/docs/review/",
+  "/docs/komets/",
+  "/docs/automations/",
+  "/docs/inbox/",
+  "/docs/kozmo-cloud/",
+  "/docs/usage/",
+  "/docs/remote-sessions/",
+  "/docs/mobile/",
+];
+const redirects = [
+  ...[...nginx.matchAll(/location = (\S+) \{ return 301 (\S+); \}/g)].map(
+    ([, from, to]) => ({ match: (path: string) => path === from, to }),
+  ),
+  ...[...nginx.matchAll(/location ~ (\S+) \{\s*return 301 (\S+);\s*\}/g)].map(
+    ([, pattern, to]) => {
+      const regex = new RegExp(pattern);
+      return { match: (path: string) => regex.test(path), to };
+    },
+  ),
+];
 
-test("account pages are private and the rest stay public", () => {
-  for (const page of [
-    "/login/",
-    "/register/",
-    "/forgot-password/",
-    "/reset-password/",
-    "/account/",
-    "/account/wallet/",
-    "/account/sessions/",
-    "/account/settings/",
-    "/pricing/",
-    "/native/authorize/",
-    "/admin/",
-    "/admin/finance/",
-    "/admin/settlement/",
-    "/admin/models/",
-    "/admin/promos/",
-    "/admin/adjustments/",
-    "/admin/users/",
-    "/admin/activity/",
-    "/admin/analytics/",
-  ])
-    assert.ok(privatePages.has(page), `${page} must use privatePageMetadata`);
-  assert.ok(!privatePages.has("/komets/"));
-  const robots = read("public/robots.txt");
-  assert.match(robots, /^Disallow: \/api\/$/m);
-  assert.match(robots, /^Disallow: \/admin\/$/m);
-  // The console gets the account pages' headers, and is never stored.
-  const nginx = read("deploy/nginx.conf");
-  const consoleBlock = /location ~ \^\/admin\(\/\|\$\) \{([^}]+)\}/.exec(
-    nginx,
-  )?.[1];
-  assert.ok(consoleBlock, "deploy/nginx.conf protects /admin/");
-  for (const header of [
-    "Content-Security-Policy",
-    "X-Frame-Options DENY",
-    "Referrer-Policy no-referrer",
-    'Cache-Control "no-store"',
-  ])
-    assert.ok(consoleBlock.includes(header), `/admin/ sends ${header}`);
+test("every retired address redirects to a living page", () => {
+  for (const path of retiredPages) {
+    assert.ok(!pages.has(path), `${path} is still a page`);
+    const found = redirects.filter((redirect) => redirect.match(path));
+    assert.equal(found.length, 1, `${path} has ${found.length} redirects`);
+    assert.ok(pages.has(found[0].to), `${path} redirects to ${found[0].to}`);
+  }
+  for (const redirect of redirects)
+    assert.ok(pages.has(redirect.to), `a redirect goes to ${redirect.to}`);
+  for (const page of pages)
+    assert.ok(
+      !redirects.some((redirect) => redirect.match(page)),
+      `${page} is a page and also redirected`,
+    );
+});
+
+test("nothing calls or proxies the retired account service", () => {
+  assert.doesNotMatch(nginx, /proxy_pass/);
+  assert.match(nginx, /location \/api\/ \{[^}]*return 410;/);
+  for (const path of sources)
+    assert.doesNotMatch(read(path), /["'`]\/api\//, `${path} calls /api/`);
+  assert.doesNotMatch(read("public/robots.txt"), /Disallow/);
 });
 
 test("the sitemap lists every public page once", () => {
@@ -108,10 +134,7 @@ test("the sitemap lists every public page once", () => {
     ),
   ].map((match) => match[1]);
   assert.equal(new Set(listed).size, listed.length);
-  assert.deepEqual(
-    new Set(listed),
-    new Set([...pages].filter((page) => !privatePages.has(page))),
-  );
+  assert.deepEqual(new Set(listed), pages);
 });
 
 test("screenshots are present and all of them are used", () => {
@@ -130,10 +153,18 @@ test("screenshots are present and all of them are used", () => {
     assert.ok(used.includes(key[1]), `screenshot ${key[1]} is never shown`);
 });
 
-test("the copy does not describe the retired product", () => {
+test("the copy does not describe retired products", () => {
+  // The coding-agent GUI that came before the bots, and its cloud service.
   const retired =
-    /\b(Kozmo Core|Nomi|Atlas|Chromium|Ollama|Gemini CLI|Docker|bots?|browser demo)\b/i;
-  for (const path of [...sources, "README.md"]) {
+    /\b(sessions?|worktrees?|Komets?|Kozmo Cloud|credits?|wallet|phone companion|companion app|Tauri|automations?|inbox|Cursor|Antigravity|Devin|Grok|MonoCode|Nomi|Atlas)\b/i;
+  for (const path of [
+    ...sources,
+    "README.md",
+    "deploy/README.md",
+    "scripts/generate-social.mjs",
+    "packages/ui/src/index.tsx",
+    "packages/ui/src/BotAvatar.tsx",
+  ]) {
     const match = read(path).match(retired);
     assert.equal(match, null, `${path} mentions "${match?.[0]}"`);
   }
