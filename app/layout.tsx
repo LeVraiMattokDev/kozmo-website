@@ -4,8 +4,6 @@ import "./site-tokens.css";
 import "@kozmo/ui/styles.css";
 import "./website.css";
 import "./editorial.css";
-import "./account.css";
-import "./admin.css";
 const inter = localFont({
   src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--website-body",

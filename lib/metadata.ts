@@ -34,19 +34,3 @@ export function pageMetadata(
     },
   };
 }
-
-/**
- * Metadata for account pages: kept out of search results and sending no
- * referrer, so desktop sign-in parameters never leave the page.
- */
-export function privatePageMetadata(
-  title: string,
-  description: string,
-  path: string,
-): Metadata {
-  return {
-    ...pageMetadata(title, description, path),
-    robots: { index: false, follow: false },
-    referrer: "no-referrer",
-  };
-}
