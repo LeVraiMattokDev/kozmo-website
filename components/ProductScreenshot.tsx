@@ -9,11 +9,18 @@ type Props = {
   width: number;
   height: number;
   title: string;
+  /** Pixels per CSS pixel; the enlarged view shows the capture at its CSS size. */
+  density: number;
   className?: string;
   loading?: "lazy" | "eager";
 };
 
-export function ProductScreenshot({ title, className = "", ...image }: Props) {
+export function ProductScreenshot({
+  title,
+  density,
+  className = "",
+  ...image
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [zoomed, setZoomed] = useState(true);
   const backdropPress = useRef(false);
@@ -69,7 +76,7 @@ export function ProductScreenshot({ title, className = "", ...image }: Props) {
             alt={image.alt}
             loading="lazy"
             style={{
-              width: zoomed ? image.width / 2 : "100%",
+              width: zoomed ? image.width / density : "100%",
               minWidth: "100%",
               maxWidth: "none",
               height: "auto",

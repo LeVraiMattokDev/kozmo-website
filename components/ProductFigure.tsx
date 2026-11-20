@@ -2,93 +2,94 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ProductScreenshot } from "./ProductScreenshot";
 
-// Fixed capture sizes keep replacement images from changing the page geometry.
+// Fixed capture sizes keep replacement images from changing the page geometry. The
+// interface captures are 1440 × 900 at twice the pixel density; the real run is 1280 × 820.
+type Shot = {
+  file: string;
+  width: number;
+  height: number;
+  /** Pixels per CSS pixel in the capture; 2 unless given. */
+  density?: number;
+  title: string;
+  alt: string;
+  caption: string;
+};
+
 const shots = {
-  workspace: {
-    file: "workspace.webp",
+  conversation: {
+    file: "conversation.webp",
     width: 2880,
     height: 1800,
-    title: "A coding session in Kozmo",
-    alt: "Kozmo with a project sidebar, five session tabs and a Claude Code conversation that explored the project, ran commands and edited a test file.",
+    title: "A conversation with a bot",
+    alt: "Kozmo with a team of five bots on the left: Ada, Linus waiting for you, Grace not connected, Mira with a computer problem and Otto preparing its computer. Ada, a researcher, answers a question about competitors' prices: a thought, then a group of steps (a web search, three pages fetched, one of which failed, and a Python script run), then a table of prices.",
     caption:
-      "Sessions open as tabs. Each one drives an agent CLI in your project.",
+      "Each bot keeps its own conversations. Every step it takes is listed, and failures are marked.",
   },
-  changes: {
-    file: "changes.webp",
+  computer: {
+    file: "computer.webp",
     width: 2880,
     height: 1800,
-    title: "Changes beside the conversation",
-    alt: "A session with the Changes panel open on the right, listing one modified file with a commit message field and a Commit button.",
-    caption: "Review what the agent changed, then commit from the same window.",
-  },
-  providers: {
-    file: "providers.webp",
-    width: 2880,
-    height: 1800,
-    title: "Provider accounts in Settings",
-    alt: "Settings, Providers page, listing Claude Code, Codex and Devin with their default accounts and an Add account button.",
-    caption: "Kozmo uses the sign-ins of the agent CLIs you install.",
-  },
-  conflicts: {
-    file: "conflicts.webp",
-    width: 2880,
-    height: 1800,
-    title: "Resolving a merge conflict",
-    alt: "A merge of feature/coupons into main stopped on a conflict. The Changes panel shows Continue, Abort and Resolve with Agent, and a dialog for pricing.ts offers Accept Current, Accept Incoming and both orders for each conflict.",
+    title: "A bot's computer, with its terminal",
+    alt: "The same conversation with Ada's computer open on the right: an isolated computer, running, with its CPU, memory, disk and number of programs. The Terminal tab shows root@ada running uname, ls of its home folder and cat reports/pricing.csv.",
     caption:
-      "Pick a side for each conflict, then continue the merge from Changes.",
+      "Open a bot's computer beside the conversation. The terminal runs on that computer, not on yours.",
   },
-  blame: {
-    file: "blame.webp",
+  files: {
+    file: "files.webp",
     width: 2880,
     height: 1800,
-    title: "Blame in the editor",
-    alt: "An editor tab for pricing.ts with blame on: each block of lines shows its author and age, and a card shows the commit Free shipping from 50.00 with Open commit, File history and Copy hash.",
-    caption: "Blame shows who last changed each line, and when.",
-  },
-  references: {
-    file: "references.webp",
-    width: 2880,
-    height: 1800,
-    title: "Find References in the editor",
-    alt: "An editor tab for pricing.ts with a list of six references to lineTotal, grouped by file across pricing.ts, checkout.ts and receipt.ts, answered by typescript-language-server.",
+    title: "Files on a bot's computer",
+    alt: "Ada's computer panel on the Files tab: the home folder /root with the folders notes, projects, reports and scripts, the file pricing.csv inside reports, MEMORY.md, and a Shared folders entry.",
     caption:
-      "Find References lists every use, grouped by file. The footer names the language server.",
+      "Browse a bot's files, preview them, upload from your machine or download what it made.",
   },
-  usage: {
-    file: "usage.webp",
+  sharedFolders: {
+    file: "shared-folders.webp",
     width: 2880,
     height: 1800,
-    title: "Usage history in Settings",
-    alt: "Settings, Usage page, with token totals for today, the last 7 and the last 30 days, a chart of tokens per day and a table by provider, where Codex and Cursor costs show as Not reported and Kozmo Cloud shows credits.",
+    title: "Shared folders",
+    alt: "Ada's computer panel on the Shared tab: Ada can only reach folders of this machine that you share here, each under /shared. One folder, /home/you/Documents/Reports, appears as /shared/reports and is read only, with a switch to change that and a Share another folder button.",
     caption:
-      "Tokens per turn, and a cost only where the provider reported one.",
+      "A bot reaches your files only through folders you share, read only or not.",
   },
-  setup: {
-    file: "setup.webp",
-    width: 1112,
-    height: 1346,
-    title: "The first-launch setup",
-    alt: "Set up Kozmo dialog, step 1 of 3, Agents on this computer. Claude Code and Codex are found, each with its sign-in command; eight other agents are folded away and Kozmo Cloud offers Sign in with browser.",
-    caption: "The first launch checks which agent CLIs are installed.",
+  approval: {
+    file: "approval.webp",
+    width: 2880,
+    height: 1800,
+    title: "A bot asks before it runs a command",
+    alt: "Linus, an engineer bot, waiting for you: Linus wants to run a command, rm -rf node_modules/.cache, with the buttons Allow once (Y), Always allow (A) and Deny (N). The message box says Waiting for you and offers to add a message for when Linus is done.",
+    caption:
+      "When a bot asks first, you answer in the conversation, with a button or a key.",
   },
-  automations: {
-    file: "automations.webp",
-    width: 1798,
-    height: 1240,
-    title: "Automation templates",
-    alt: "New automation screen with templates such as Find critical bugs on weekdays at 09:00 and Scan codebase for vulnerabilities on Mondays.",
-    caption: "Start an automation from a template or from scratch.",
+  newBot: {
+    file: "new-bot.webp",
+    width: 2880,
+    height: 1800,
+    title: "Creating a bot",
+    alt: "The New bot dialog: an avatar built from a shape, face, colour and extra, with a Surprise me button; name Sam, role Support and instructions; the computer, where Its own computer is recommended and This machine works with no isolation; the agent, Claude Code, and its model; and how much it may do alone, set to Works on its own.",
+    caption:
+      "A bot has a face, a job, an agent to think with and a computer to work on.",
   },
-  kometAvatar: {
-    file: "komet-avatar.webp",
-    width: 1132,
-    height: 1000,
-    title: "The Komet avatar editor",
-    alt: "Avatar editor with a preview, body, face, colour and accessory choices, an Export PNG button and Save avatar.",
-    caption: "Pick a Komet’s body, face, colour and accessory.",
+  connections: {
+    file: "connections.webp",
+    width: 2880,
+    height: 1800,
+    title: "Connections",
+    alt: "The Connections page: Claude Code connected with a Claude subscription and used by three bots; Codex signed in with an OpenAI API key, not verified yet; OpenCode, which works without signing in, with a sign-in for ChatGPT, GitHub Copilot or OpenCode Zen, an API key, or the sign-in already on this machine.",
+    caption:
+      "Connect each provider once, with a subscription or an API key. Every bot that uses it gets access.",
   },
-} as const;
+  opencodeReal: {
+    file: "opencode-real.webp",
+    width: 1280,
+    height: 820,
+    density: 1,
+    title: "A real OpenCode bot in an isolated computer",
+    alt: "A capture of Kozmo in its light theme with one bot, Otto, running OpenCode's free model in an isolated computer. Asked to write and run a Python program, it reads /root/MEMORY.md, asks before each command and file, gets Allow once three times, and answers that /root/hello.py printed 55.",
+    caption:
+      "From a real run: OpenCode's free model, no sign-in, asking before each step in its own container.",
+  },
+} satisfies Record<string, Shot>;
 
 export function ProductFigure({
   shot,
@@ -99,7 +100,7 @@ export function ProductFigure({
   className?: string;
   priority?: boolean;
 }) {
-  const { file, caption, ...props } = shots[shot];
+  const { file, caption, density = 2, ...props }: Shot = shots[shot];
   // New views appear after captures are added and the static site is rebuilt.
   // Until then, do not pass an absent asset to the browser or invent a UI.
   if (!existsSync(join(process.cwd(), "public", "shots", file))) return null;
@@ -107,6 +108,7 @@ export function ProductFigure({
     <figure className={`product-figure ${className}`}>
       <ProductScreenshot
         {...props}
+        density={density}
         src={`/shots/${file}`}
         loading={priority ? "eager" : "lazy"}
       />
