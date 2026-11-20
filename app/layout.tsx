@@ -28,11 +28,11 @@ const display = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL("https://kozmo.ch"),
   title: {
-    default: "Kozmo | A GUI for your coding agents",
+    default: "Kozmo | A small team of AI bots, each with its own computer",
     template: "%s | Kozmo",
   },
   description:
-    "A desktop app that opens your projects and drives the coding agent CLIs you already use.",
+    "A desktop app for a small team of AI bots. Each bot has a face, a job, an agent and its own computer.",
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

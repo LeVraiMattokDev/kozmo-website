@@ -19,8 +19,8 @@ export default function NotFound() {
             off course.
           </h1>
           <p>
-            This page does not exist. Head back to the workspace introduction or
-            find your way through the docs.
+            This page does not exist, or it described an earlier Kozmo. Head
+            back to the start or find your way through the docs.
           </p>
           <div className="actions">
             <Link className="site-button primary" href="/">

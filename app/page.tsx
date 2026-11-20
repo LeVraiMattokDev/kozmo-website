@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Mascot } from "@kozmo/ui";
 import { SiteShell } from "../components/SiteChrome";
-import { KometTeam } from "../components/KometTeam";
+import { BotTeam } from "../components/BotTeam";
 import { ProductFigure } from "../components/ProductFigure";
 import { pageMetadata } from "../lib/metadata";
 
 export const metadata = pageMetadata(
-  "Kozmo | A GUI for your coding agents",
-  "A desktop app that opens your projects and drives Claude Code, Codex, Cursor and other agent CLIs with your own sign-ins. Sessions in tabs, Git worktrees, review, automations and Komets.",
+  "Kozmo | A small team of AI bots, each with its own computer",
+  "A desktop app for a small team of AI bots. Each bot has a face, a job, an agent and its own isolated computer. You talk to it, it works on its computer, and you watch and approve. Runs on the subscriptions you already have.",
   "/",
 );
 
@@ -17,14 +17,13 @@ export default function Home() {
       <section className="home-hero wrap">
         <div className="hero-copy">
           <h1 id="content" tabIndex={-1}>
-            A GUI for your
-            <br />
-            coding agents.
+            Bots, each with
+            <br />a computer.
           </h1>
           <p className="hero-lead">
-            Kozmo opens your projects and drives the agent CLIs you already use:
-            Claude Code, Codex, Cursor and more. Run sessions side by side,
-            review what changed and commit from one window.
+            Kozmo is a desktop app for a small team of AI bots. You talk to a
+            bot, it works on its own computer, and you watch, steer and approve.
+            Bots think with the subscriptions and API keys you already have.
           </p>
           <div className="actions">
             <Link className="site-button primary" href="/download/">
@@ -35,7 +34,8 @@ export default function Home() {
             </Link>
           </div>
           <p className="hero-note">
-            Beta. No installer yet. Linux is the tested platform.
+            Early. No installer is published yet. Linux is the platform tested
+            for real.
           </p>
         </div>
         <div className="hero-character" aria-hidden="true">
@@ -43,178 +43,181 @@ export default function Home() {
           <span>
             Kozmo
             <br />
-            Desktop beta
+            Desktop, early
           </span>
         </div>
       </section>
       <div className="edition-line wrap">
-        <span>Kozmo Desktop / Beta</span>
-        <span>Your projects. Your agent sign-ins.</span>
+        <span>Kozmo Desktop / Early</span>
+        <span>Your bots. Your subscriptions.</span>
         <span>MIT licensed</span>
       </div>
       <section className="home-product wrap" aria-label="The desktop app">
-        <ProductFigure shot="workspace" priority />
-      </section>
-
-      <section className="feature-story wrap" aria-labelledby="agents-title">
-        <div className="story-copy">
-          <h2 id="agents-title">
-            Ten agents.
-            <br />
-            One window.
-          </h2>
-          <p>
-            Kozmo runs installed CLIs for Claude Code, Codex, Cursor, Grok
-            Build, OpenCode, Antigravity, Pi, omp, fx and Devin. The model
-            picker lists what your connected providers offer in the current
-            project.
-          </p>
-          <p>
-            Each provider keeps its own sign-in, plan and usage limits. Kozmo
-            starts the CLI; it does not resell its access. On first launch, a
-            short setup finds the CLIs you have installed and opens your first
-            session.
-          </p>
-          <Link className="text-link" href="/docs/providers/">
-            Set up a provider
-          </Link>
-        </div>
-        <div className="story-detail">
-          <p className="small-label">In every session</p>
-          <dl className="capability-list">
-            <div>
-              <dt>Tabs and panes</dt>
-              <dd>Each tab is a session. Split panes right or down.</dd>
-            </div>
-            <div>
-              <dt>Permission mode</dt>
-              <dd>From supervised to full access, as the agent allows.</dd>
-            </div>
-            <div>
-              <dt>Worktrees</dt>
-              <dd>Give a parallel task its own Git checkout.</dd>
-            </div>
-          </dl>
-        </div>
-        <ProductFigure shot="providers" className="story-wide" />
-      </section>
-
-      <section className="approval-story wrap" aria-labelledby="review-title">
-        <div className="section-heading">
-          <h2 id="review-title">Read the diff before you commit.</h2>
-          <div>
-            <p>
-              The Changes panel shows what the agent touched. Open a diff,
-              comment on a line and send it back to the chat, stage files and
-              commit. The history graph, branches and pull requests are in the
-              same place.
-            </p>
-            <p>
-              When a merge or rebase stops on conflicts, pick a side for each
-              one there, or ask the agent to resolve them. In the editor, go to
-              a definition, find references, and see who changed each line.
-            </p>
-            <Link className="text-link" href="/docs/source-control/">
-              Worktrees and source control
-            </Link>
-          </div>
-        </div>
-        <ProductFigure shot="changes" />
-        <p className="safety-note">
-          Agents run as your user account. Kozmo adds no sandbox of its own, so
-          choose the permission mode before you send.
-        </p>
+        <ProductFigure shot="conversation" priority />
       </section>
 
       <section className="team-section wrap" aria-labelledby="team-title">
         <div className="section-heading">
-          <h2 id="team-title">Komets work across your projects.</h2>
+          <h2 id="team-title">Every bot has four things.</h2>
           <p>
-            Komets are experimental agents of your own. Each one has its own
-            conversation, instructions, memory and habits. Give it projects to
-            look after and it can start sessions there for you.
+            Make a bot for each kind of work: one that researches, one that
+            keeps the build green, one that writes. Each keeps its own
+            conversations and its own disk, so their work stays apart.
           </p>
         </div>
-        <KometTeam />
+        <BotTeam />
         <div className="team-after">
           <p>
-            Combine a body, face, colour and accessory in the avatar editor.
-            Export the look as a PNG, or save it to your Kozmo account to use it
-            on another desktop.
+            The team sits on the left of the window, in your order. Each bot
+            shows what it is doing: ready, working, waiting for you, or
+            preparing its computer.
           </p>
-          <Link className="text-link" href="/docs/komets/">
-            Meet Komets
+          <Link className="text-link" href="/docs/bots/">
+            Make a bot
           </Link>
         </div>
-        <ProductFigure shot="kometAvatar" className="compact-shot" />
+        <ProductFigure shot="newBot" />
       </section>
 
-      <section className="feature-story wrap" aria-labelledby="auto-title">
+      <section className="feature-story wrap" aria-labelledby="computer-title">
         <div className="story-copy">
-          <h2 id="auto-title">
-            Work that starts
+          <h2 id="computer-title">
+            Its computer.
             <br />
-            on its own.
+            Not yours.
           </h2>
           <p>
-            Automations run a prompt on a schedule, or when a new issue or pull
-            request appears in your inbox. Each run opens a session in the
-            project you chose, in its checkout or a fresh worktree.
+            By default a bot’s computer is a container on your machine, run by
+            Docker, Podman, OrbStack, Colima or Docker Desktop. It has its own
+            disk that survives restarts. The bot can install software there and
+            change any file in it.
           </p>
           <p>
-            The inbox brings in GitHub, GitLab, Jira, Linear and Azure DevOps
-            work items, and the checks on your pull requests.
+            It reaches its own disk, the folders you share with it and the
+            internet. It cannot see your other files, other bots’ computers or
+            the container engine.
           </p>
-          <Link className="text-link" href="/docs/automations/">
-            Set up an automation
+          <Link className="text-link" href="/docs/computer/">
+            A bot’s computer
           </Link>
         </div>
-        <ProductFigure shot="automations" />
+        <div className="story-detail">
+          <p className="small-label">Open it beside the conversation</p>
+          <dl className="capability-list">
+            <div>
+              <dt>Activity</dt>
+              <dd>Every command it ran and every file it changed.</dd>
+            </div>
+            <div>
+              <dt>Terminal</dt>
+              <dd>A terminal on its computer, for you.</dd>
+            </div>
+            <div>
+              <dt>Files</dt>
+              <dd>Browse, preview, upload and download.</dd>
+            </div>
+            <div>
+              <dt>Shared</dt>
+              <dd>Folders of your machine, read only or not.</dd>
+            </div>
+          </dl>
+        </div>
+        <ProductFigure shot="computer" className="story-wide" />
+      </section>
+
+      <section className="approval-story wrap" aria-labelledby="ask-title">
+        <div className="section-heading">
+          <h2 id="ask-title">You decide how much it does alone.</h2>
+          <div>
+            <p>
+              A bot can ask before it changes files and runs commands, ask only
+              before commands, or work on its own. When it asks, answer in the
+              conversation: allow once, always allow, or deny.
+            </p>
+            <p>
+              A bot with its own computer works on its own by default, because
+              the computer is the boundary. Some agents cannot ask at all: Pi
+              never does, and neither does Codex in its own computer.
+            </p>
+            <Link className="text-link" href="/docs/autonomy/">
+              How much a bot may do alone
+            </Link>
+          </div>
+        </div>
+        <ProductFigure shot="approval" />
+        <p className="safety-note">
+          A bot on this machine instead of its own computer has no isolation: it
+          runs as you and can reach anything your account can. It asks first by
+          default.
+        </p>
+      </section>
+
+      <section className="feature-story wrap" aria-labelledby="connect-title">
+        <div className="story-copy">
+          <h2 id="connect-title">
+            Runs on what
+            <br />
+            you already have.
+          </h2>
+          <p>
+            Connect each provider once, with a subscription or an API key, and
+            every bot that uses it gets access. Claude Code, Codex, OpenCode, Pi
+            and Gemini CLI each sign in their own way; Kozmo shows what each way
+            unlocks.
+          </p>
+          <p>
+            OpenCode’s free models answer with no sign-in at all, so you can try
+            a bot before you connect anything.
+          </p>
+          <Link className="text-link" href="/docs/connections/">
+            Connect a provider
+          </Link>
+        </div>
+        <ProductFigure shot="connections" />
       </section>
 
       <section className="home-bottom wrap">
         <div>
-          <h2>Bring the agents you already pay for.</h2>
+          <h2>Nothing goes through Kozmo.</h2>
           <p>
-            Sign in to each CLI the way its maker documents. Kozmo uses that
-            sign-in, so your plan, billing and limits stay with the provider.
+            There is no Kozmo account and no telemetry. Keys and tokens you
+            paste stay in your system keychain. Each agent program talks to its
+            provider directly, under that provider’s terms and limits.
           </p>
-          <p>
-            Optional: connect a Kozmo account to use paid models through Kozmo
-            Cloud. You see the estimated credits before each message is sent.
-          </p>
-          <Link className="text-link" href="/docs/kozmo-cloud/">
-            How Kozmo Cloud credits work
+          <Link className="text-link" href="/privacy/">
+            Where your data goes
           </Link>
         </div>
         <div>
           <h2>
-            Still a beta.
+            Early.
             <br />
             Here are the limits.
           </h2>
           <ul className="ruled-list">
             <li>
-              No published installer. Building needs source access, which is
-              currently private.
+              No installer is published or signed yet, and the source is not
+              public yet.
             </li>
             <li>
-              Linux is the tested platform. macOS and Windows have not been
-              validated on real machines yet.
+              Linux is the platform tested for real. Windows and macOS have not
+              been tried on a real machine.
             </li>
             <li>
-              Automatic updates stay off until signed releases are published.
+              Subscription sign-ins are tested up to the step that needs a real
+              account. Only OpenCode’s free models have run a real conversation.
             </li>
-            <li>Komets and remote sessions over SSH are experimental.</li>
+            <li>No automatic updates.</li>
           </ul>
         </div>
       </section>
       <section className="end-callout wrap">
-        <h2>Run it on your machine.</h2>
+        <h2>Try it on your machine.</h2>
         <div>
           <p>
-            With source access, two commands start the desktop app. Then open a
-            project folder, choose an agent and send a message.
+            With access to the source and Node.js, two commands start the app.
+            Add a container engine to give bots their own computers, then make a
+            bot and say hello.
           </p>
           <Link className="site-button primary" href="/download/">
             Build from source

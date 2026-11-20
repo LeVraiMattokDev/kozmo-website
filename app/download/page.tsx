@@ -5,33 +5,35 @@ import { ProductFigure } from "../../components/ProductFigure";
 import { pageMetadata } from "../../lib/metadata";
 
 export const metadata = pageMetadata(
-  "Run Kozmo",
-  "Kozmo is in beta with no published installer. Build the desktop app from source on Linux, macOS or Windows with Node.js and Rust.",
+  "Build Kozmo from source",
+  "No Kozmo installer is published yet. With access to the source, build and run the desktop app with Node.js on Linux, Windows or macOS, and see what each platform’s installers will be.",
   "/download/",
 );
+
 const platforms = [
   {
     name: "Linux",
-    status: "Tested platform",
-    text: "Build with Node.js 20+, Rust and the Tauri prerequisites. Setup scripts cover Debian, Ubuntu, Fedora and Enterprise Linux 10.",
-    href: "/docs/build-from-source/#linux",
-    action: "Read the Linux steps",
-  },
-  {
-    name: "macOS",
-    status: "Not yet validated",
-    text: "The app is built with Tauri and supports macOS. Builds on real Macs still need validation before a release.",
-    href: "/docs/build-from-source/#platforms",
-    action: "Read the platform status",
+    status: "Tested for real",
+    text: "Builds deb, rpm, pacman and AppImage packages for x86-64 and arm64. Bots’ computers run on Podman or Docker Engine.",
+    href: "/docs/container-engines/#linux",
+    action: "Container engines on Linux",
   },
   {
     name: "Windows",
-    status: "Not yet validated",
-    text: "The Windows build produces an NSIS installer. It still needs validation on real Windows machines before a release.",
-    href: "/docs/build-from-source/#platforms",
-    action: "Read the platform status",
+    status: "Not tried yet",
+    text: "Builds an installer and a portable zip for Windows 10 and 11, x64 and arm64. Bots’ computers run in WSL 2 with Docker Desktop or Podman Desktop.",
+    href: "/docs/container-engines/#windows",
+    action: "Container engines on Windows",
+  },
+  {
+    name: "macOS",
+    status: "Not tried yet",
+    text: "Builds a dmg for Apple silicon and Intel Macs, macOS 12 and later. Bots’ computers run on Docker Desktop, OrbStack, Colima or Podman Desktop.",
+    href: "/docs/container-engines/#macos",
+    action: "Container engines on macOS",
   },
 ];
+
 export default function Download() {
   return (
     <SiteShell>
@@ -43,9 +45,9 @@ export default function Download() {
         </h1>
         <div>
           <p>
-            Kozmo is in beta. There is no published installer yet, and access to
-            the MIT-licensed source is currently private. With access, the
-            desktop app builds on Linux, macOS and Windows.
+            Kozmo is early, and no installer is published yet. The source, under
+            the MIT license, is not public yet either. With access to it, the
+            app builds and runs with Node.js.
           </p>
           <Link className="site-button primary" href="/docs/build-from-source/">
             Read the build guide
@@ -73,33 +75,60 @@ export default function Download() {
             the source?
           </h2>
           <p>
-            Install Node.js 20 or newer, a stable Rust toolchain and your
-            platform’s Tauri prerequisites. Run these commands from the root of
-            the application repository.
+            Install Node.js 22.13 or newer and npm. In the application folder,
+            the first command installs the dependencies and downloads Electron;
+            the second starts Kozmo.
           </p>
           <p>
-            Then install and sign in to at least one agent CLI, such as Claude
-            Code or Codex. Open a project folder, choose that agent and send a
-            message.
+            For bots with their own computers, install and start a container
+            engine too. Kozmo finds it by itself. Without one, bots can still
+            work in a folder on your machine.
           </p>
-          <Link className="text-link" href="/docs/providers/">
-            Set up a provider
+          <Link className="text-link" href="/docs/">
+            Get started
           </Link>
         </div>
         <div className="source-command">
-          <span className="small-label">In the application source folder</span>
+          <span className="small-label">In the application folder</span>
           <CodeBlock>
-            <code>{"npm ci\nnpm run tauri dev"}</code>
+            <code>{"npm install\nnpm run dev"}</code>
           </CodeBlock>
           <p>
-            Source access is required. There is no public repository or download
-            link yet. Automatic updates stay off until signed releases are
-            published.
+            <code>npm run package</code> builds unsigned installers for the
+            platform you run it on.
           </p>
         </div>
       </section>
+      <section className="feature-story wrap" id="coming">
+        <div className="story-copy">
+          <h2>What is coming.</h2>
+          <p>
+            Releases will be drafted with every installer and a{" "}
+            <code>SHA256SUMS.txt</code> file to check downloads, and published
+            by hand after they have been tried.
+          </p>
+          <p>
+            Until Windows and macOS builds are signed, Windows SmartScreen and
+            macOS Gatekeeper will warn the first time you open Kozmo. Kozmo does
+            not update itself.
+          </p>
+        </div>
+        <div className="story-detail">
+          <h3>Where your data will live.</h3>
+          <p>
+            Your bots, conversations and settings are kept in one folder, which
+            uninstalling leaves in place: <code>~/.config/Kozmo</code> on Linux,{" "}
+            <code>%APPDATA%\Kozmo</code> on Windows and{" "}
+            <code>~/Library/Application Support/Kozmo</code> on macOS. Bots’
+            computers live in your container engine.
+          </p>
+          <Link className="text-link" href="/docs/build-from-source/#data">
+            Where your data lives
+          </Link>
+        </div>
+      </section>
       <section className="home-product wrap" aria-label="What you will see">
-        <ProductFigure shot="workspace" />
+        <ProductFigure shot="conversation" />
       </section>
     </SiteShell>
   );

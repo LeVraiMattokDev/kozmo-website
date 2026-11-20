@@ -3,7 +3,7 @@ import { SiteShell } from "../../components/SiteChrome";
 import { pageMetadata } from "../../lib/metadata";
 export const metadata = pageMetadata(
   "Community and source access",
-  "Kozmo’s source repository is currently private. Find the build guide, provider setup and security notes. No public community channel has been announced.",
+  "Kozmo was just rebuilt and its source repository is not public yet. Find the build guide, the container engine setup, the provider connections and the security notes.",
   "/community/",
 );
 export default function Community() {
@@ -13,12 +13,12 @@ export default function Community() {
         <h1 id="content" tabIndex={-1}>
           A project
           <br />
-          taking shape.
+          starting over.
         </h1>
         <p>
-          Kozmo is MIT licensed and in beta. Its source repository is currently
-          private. No public community channel or contribution route has been
-          announced.
+          Kozmo was rebuilt from the ground up, is MIT licensed and is early.
+          Its source repository is not public yet, and no public community
+          channel or contribution route has been announced.
         </p>
       </header>
       <div className="community-body wrap">
@@ -28,9 +28,8 @@ export default function Community() {
             read the docs.
           </h2>
           <p>
-            The documentation explains what the desktop app does today, what it
-            needs to build and what is still missing. Public source access is
-            not available yet.
+            The documentation explains what the app does today, how to build it,
+            and what is not tested yet. Public source access will come later.
           </p>
         </div>
         <nav className="resource-links" aria-label="Explore Kozmo">
@@ -38,7 +37,8 @@ export default function Community() {
             <span>
               See what Kozmo does
               <small>
-                Sessions, review, Komets, automations and the inbox.
+                Bots, their computers, shared folders, approvals and
+                connections.
               </small>
             </span>
             <span aria-hidden="true">↗</span>
@@ -47,22 +47,33 @@ export default function Community() {
             <span>
               Read the build guide
               <small>
-                Requirements and commands for people with source access.
+                Requirements and commands for people with the source.
               </small>
             </span>
             <span aria-hidden="true">↗</span>
           </Link>
-          <Link href="/docs/providers/">
+          <Link href="/docs/container-engines/">
             <span>
-              Set up your agents
-              <small>The agent CLIs Kozmo runs and how they sign in.</small>
+              Install a container engine
+              <small>Docker, Podman and the others, on each platform.</small>
+            </span>
+            <span aria-hidden="true">↗</span>
+          </Link>
+          <Link href="/docs/connections/">
+            <span>
+              Connect your agents
+              <small>
+                What each provider’s subscription or API key unlocks.
+              </small>
             </span>
             <span aria-hidden="true">↗</span>
           </Link>
           <Link href="/docs/security/">
             <span>
               Read the security notes
-              <small>What runs where, and where your data is stored.</small>
+              <small>
+                What isolation protects against, and what it does not.
+              </small>
             </span>
             <span aria-hidden="true">↗</span>
           </Link>

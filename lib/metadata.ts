@@ -22,7 +22,7 @@ export function pageMetadata(
           url: "/brand/social.png",
           width: 1200,
           height: 630,
-          alt: "Kozmo. A GUI for your coding agents.",
+          alt: "Kozmo. A small team of bots, each with its own computer.",
         },
       ],
     },

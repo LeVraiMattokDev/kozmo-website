@@ -54,9 +54,9 @@ export function Footer() {
             <Logo size={32} />
           </Link>
           <p>
-            A GUI for your coding agents.
+            A small team of AI bots.
             <br />
-            On your desktop. With your accounts.
+            Each with its own computer.
           </p>
         </div>
         <nav className="footer-links" aria-label="Footer">
@@ -64,7 +64,7 @@ export function Footer() {
             <span>Product</span>
             <Link href="/features/">Features</Link>
             <Link href="/download/">Build from source</Link>
-            <Link href="/docs/providers/">Supported agents</Link>
+            <Link href="/docs/connections/">Supported agents</Link>
           </div>
           <div>
             <span>Project</span>
@@ -74,14 +74,15 @@ export function Footer() {
           </div>
           <div>
             <span>Your data</span>
-            <Link href="/docs/security/">Security and storage</Link>
+            <Link href="/docs/computer/">A bot’s computer</Link>
+            <Link href="/docs/security/">Security and limits</Link>
             <Link href="/privacy/">Privacy</Link>
           </div>
         </nav>
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Kozmo contributors</span>
-        <span>Beta. MIT licensed. Source access is currently private.</span>
+        <span>Early. MIT licensed. The source is not public yet.</span>
       </div>
     </footer>
   );
