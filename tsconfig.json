@@ -13,7 +13,7 @@
     "noEmit": true,
     "paths": {
       "@kozmo/ui": ["./packages/ui/src/index.tsx"],
-      "@kozmo/ui/KometAvatar": ["./packages/ui/src/KometAvatar.tsx"]
+      "@kozmo/ui/BotAvatar": ["./packages/ui/src/BotAvatar.tsx"]
     },
     "plugins": [
       {

@@ -5,13 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
-    "./KometAvatar": "./src/KometAvatar.tsx",
+    "./BotAvatar": "./src/BotAvatar.tsx",
     "./styles.css": "./src/styles.css"
   },
   "peerDependencies": {
     "react": "^19.2.0"
-  },
-  "dependencies": {
-    "lucide-react": "^0.468.0"
   }
 }

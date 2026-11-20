@@ -1,13 +1,6 @@
-"use client";
-import React, { useEffect, useRef, useId } from "react";
-import { X } from "lucide-react";
-
-import { KOMET_BODIES, KOMET_FACES } from "./KometAvatar";
-
-export * from "./KometAvatar";
-
-// The Kozmo mascot: the Comet body; eye shapes give each Komet face its character.
-const mascotBody = KOMET_BODIES.comet.path;
+// Kozmo's comet mark, the same path as the desktop app's (src/renderer/ui/frame/Logo.tsx).
+const markPath =
+  "M28 30 C80 35 134 42 181 69 C215 89 234 117 230 151 C225 192 191 220 150 220 C106 220 75 190 75 152 C75 142 78 132 81 125 L28 84 Q20 78 32 75 L65 70 L23 38 Q15 28 28 30 Z M127 128 A14 14 0 0 1 155 128 V150 A14 14 0 0 1 127 150 Z M169 128 A14 14 0 0 1 197 128 V150 A14 14 0 0 1 169 150 Z";
 const wordmarkPaths = [
   "M8 8 H24 V70 L62 32 H85 L43 74 L93 124 H67 L24 81 V124 H8 Z",
   "M139 30 A35 48 0 1 1 139 126 A35 48 0 1 1 139 30 Z M139 46 A19 32 0 1 1 139 110 A19 32 0 1 1 139 46 Z",
@@ -17,17 +10,12 @@ const wordmarkPaths = [
 ];
 
 export function Mascot({
-  kind = "general",
   size = 32,
   className,
 }: {
-  kind?: string;
   size?: number;
   className?: string;
 }) {
-  const eyes = Object.hasOwn(KOMET_FACES, kind)
-    ? KOMET_FACES[kind as keyof typeof KOMET_FACES].path
-    : KOMET_FACES.general.path;
   return (
     <svg
       className={className}
@@ -38,7 +26,7 @@ export function Mascot({
       aria-hidden="true"
       focusable="false"
     >
-      <path d={`${mascotBody} ${eyes}`} fillRule="evenodd" stroke="none" />
+      <path d={markPath} fillRule="evenodd" stroke="none" />
     </svg>
   );
 }
@@ -76,89 +64,5 @@ export function Logo({
     </span>
   );
 }
-export function Button({
-  variant = "secondary",
-  className = "",
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
-}) {
-  return (
-    <button
-      className={`k-button k-button-${variant} ${className}`}
-      {...props}
-    />
-  );
-}
-export function Badge({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return <span className={`k-badge ${className}`}>{children}</span>;
-}
-export function EmptyState({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="k-empty">
-      <Logo wordmark={false} size={38} />
-      <h3>{title}</h3>
-      {description && <p>{description}</p>}
-      {children}
-    </div>
-  );
-}
-export function Modal({
-  open,
-  title,
-  onClose,
-  children,
-}: {
-  open: boolean;
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const d = ref.current;
-    if (open && !d?.open) d?.showModal();
-    if (!open && d?.open) d.close();
-  }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      className="k-modal"
-      aria-labelledby={id}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="k-modal-header">
-        <h2 id={id}>{title}</h2>
-        <button
-          className="k-icon-button"
-          aria-label="Close dialog"
-          onClick={onClose}
-        >
-          <X size={18} />
-        </button>
-      </div>
-      <div className="k-modal-body">{children}</div>
-    </dialog>
-  );
-}
+
+export * from "./BotAvatar";
